@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">"OpenReaper"</string>
+    <string name="main_activity_title">"OpenReaper"</string>
+    <string name="pilot_name">Reaper Pilot</string>
+    <string name="pilot_about">Lässt Reaper den Bildschirm lesen, tippen und schreiben, nur während er etwas tut, worum du ihn gebeten hast. Die Wörter auf dem Bildschirm gehen dann an die KI, die du gewählt hast. Er fragt, bevor er sendet, kauft oder löscht, tippt nie Passwörter und bleibt aus Banking-Apps raus. Mit STOP hältst du ihn an.</string>
+</resources>

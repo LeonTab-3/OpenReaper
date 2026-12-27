@@ -12,7 +12,7 @@ vi.mock('@tauri-apps/api/core', () => ({
 import { answer, routes } from './brain';
 import { onPhone, loadLink } from './phone';
 import { handsNote, handsSaid, recitesHands } from './skills';
-import { onIos, phoneWords } from './platform';
+import { onAndroid, onIos, phoneWords } from './platform';
 import { useVault } from './vault';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ReaperIOS/1.0.7';
@@ -49,4 +49,12 @@ it('never promises Pilot on the iPhone', () => {
   expect(recitesHands(handsSaid())).toBe(true);
   expect(phoneWords().camera).toMatch(/Settings/);
   expect(phoneWords().camera).not.toMatch(/Android/);
+});
+
+it('knows the Android app from a web page on an Android phone', () => {
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 14)' });
+  vi.stubGlobal('window', {});
+  expect(onAndroid()).toBe(false);
+  vi.stubGlobal('window', { __TAURI_INTERNALS__: {} });
+  expect([onAndroid(), onIos()]).toEqual([true, false]);
 });

@@ -5,7 +5,7 @@
  */
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { t } from '../i18n/translate';
-import { onIos } from './platform';
+import { onAndroid, onIos } from './platform';
 import { ownOpening, type OwnArgs, type OwnSettings } from './ownAi';
 import { withImage, type PhoneLink } from './phone';
 import { clearVaultPcKeys, readVaultPcKeys, writeVaultPcKeys, type VaultPcKeys } from './vault';
@@ -335,7 +335,7 @@ export function errorText(e: unknown): string {
 /** Why it didn't answer, in words that say what to do. */
 export function why(name: string, e: unknown): string {
   const m = rawError(e);
-  if (name === 'Gemma' && onIos()) return errorText(e); // its own words say what to do
+  if (name === 'Gemma' && (onIos() || onAndroid())) return errorText(e); // its own words say what to do
   if (/^40[13]$/.test(m) || (name === 'Google' && m === '400')) return t('{} didn’t accept the key. Copy it again, or make a new one. A brand-new key can take a minute to start working.', name);
   if (/^4(00|29)$/.test(m) && /^(Claude|OpenAI)$/.test(name)) return t('{} refused. Check that you have enough credits there, then try again.', name);
   if (m === '402') return t('{} says this key is out of credit.', name);
@@ -367,7 +367,7 @@ export const gemmaState = async (): Promise<GemmaState> =>
 export async function warmGemma(link: PhoneLink, settings?: OwnSettings): Promise<void> {
   const g = await gemmaState();
   if (g.state !== 'ready' || g.lowMemory) return;
-  if (link.gemmaFirst || !navigator.onLine || !cloudNames(link).length) await invoke('plugin:reaperbrain|gemmawarm', settings && onIos() ? ownOpening(settings) : {}).catch(() => undefined);
+  if (link.gemmaFirst || !navigator.onLine || !cloudNames(link).length) await invoke('plugin:reaperbrain|gemmawarm', settings && (onIos() || onAndroid()) ? ownOpening(settings) : {}).catch(() => undefined);
 }
 export const gemmaGet = (): Promise<void> => invoke('plugin:reaperbrain|gemmaget');
 export const gemmaDelete = (): Promise<void> => invoke('plugin:reaperbrain|gemmadelete');

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, Check, X } from 'lucide-react';
 import { errorText } from '../lib/brain';
 import { onPhone } from '../lib/phone';
-import { onIos } from '../lib/platform';
+import { onAndroid, onIos } from '../lib/platform';
 import { checkIsDue, download, findUpdate, install, lastFound, later, mayAsk, phoneApp, type Update } from '../lib/update';
 
 type Step = 'none' | 'checking' | 'newest' | 'found' | 'loading' | 'ready' | 'failed';
@@ -26,7 +26,7 @@ export function useUpdate(free: boolean) {
     try {
       const phone = await phoneApp();
       setMine(phone.version);
-      if (onIos()) return; // Apple lets no app install its own update: a new .ipa brings it
+      if ((onIos() || onAndroid())) return; // Apple lets no app install its own update: a new .ipa brings it
       const u = byHand || checkIsDue() ? await findUpdate(phone) : lastFound(phone);
       setUpdate(u);
       const now = u ? (phone.ready.split('-')[0] === u.version ? 'ready' : 'found') : byHand ? 'newest' : 'none';
@@ -126,6 +126,7 @@ export function UpdateRow({ s }: { s: UpdateState }) {
     : found ? `${s.update?.version} is ready for you`
     : s.step === 'newest' ? 'You have the newest version'
     : onIos() ? 'A new version comes as a new .ipa file'
+    : onAndroid() ? 'A new version comes as a new .apk file'
     : 'Reaper looks for updates by itself';
   return (
     <div className={`up-row ${found ? 'on' : ''}`}>
@@ -134,7 +135,7 @@ export function UpdateRow({ s }: { s: UpdateState }) {
         <b>Reaper {s.mine.split('-')[0]}</b>
         <small role="status">{says}</small>
       </span>
-      {!onIos() && <button className="jv-reset" disabled={s.step === 'checking'} onClick={found ? s.show : s.check}>{found ? 'Update' : 'Check for updates'}</button>}
+      {!(onIos() || onAndroid()) && <button className="jv-reset" disabled={s.step === 'checking'} onClick={found ? s.show : s.check}>{found ? 'Update' : 'Check for updates'}</button>}
     </div>
   );
 }

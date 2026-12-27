@@ -2,7 +2,7 @@
  * What changed in each version of the phone app, newest first. It ships inside the app, so
  * "What's new" works without internet. A test fails when the app's version has no notes here.
  */
-import { onIos } from './platform';
+import { onAndroid, onIos } from './platform';
 
 export type Notes = { version: string; items: [title: string, text: string][] };
 
@@ -173,8 +173,19 @@ const IPHONE_NOTES: Notes[] = [
     ],
   },
 ];
+const ANDROID_NOTES: Notes[] = [
+  {
+    version: '2.7.0',
+    items: [
+      ['Reaper für Android', 'Die erste Testversion: roter Totenkopf, Deutsch, Stimme, Kamera und die eigene KI ohne Internet.'],
+      ['Macht Sachen auf deinem Handy', '„Schreib Max auf WhatsApp: komme später“, „Ruf Lisa an“, „Bring mich nach Köln“, „Trag morgen um 10 Zahnarzt ein“. Bei Nachrichten und Anrufen tippst du am Ende selbst.'],
+      ['Weiß Sachen sofort', 'Wetter, Fußball, Kurse, Feiertage. Ganz ohne KI.'],
+      ['Pilot', 'Reaper tippt und wischt für dich in anderen Apps, wenn du es erlaubst.'],
+    ],
+  },
+];
 /** What's new, for the phone you hold. */
-export const phoneNotes = (): Notes[] => (onIos() ? IPHONE_NOTES : NOTES);
+export const phoneNotes = (): Notes[] => (onIos() ? IPHONE_NOTES : onAndroid() ? ANDROID_NOTES : NOTES);
 
 export const NOTES: Notes[] = [
   {

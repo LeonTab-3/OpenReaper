@@ -1,6 +1,6 @@
 /** The forecast from Open-Meteo: free, no key. It learns the town or a rounded place, nothing else. */
 import { invoke } from '@tauri-apps/api/core';
-import { onIos } from './platform';
+import { onAndroid, onIos } from './platform';
 
 export type Forecast = {
   name: string;
@@ -18,7 +18,7 @@ const DAYS = 7;
 export const lastCity = (): string => localStorage.getItem(CITY) || '';
 
 async function find(city: string, signal: AbortSignal): Promise<Spot | null> {
-  const answer = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=${onIos() ? 'de' : 'en'}&name=${encodeURIComponent(city)}`, { signal })).json();
+  const answer = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=${(onIos() || onAndroid()) ? 'de' : 'en'}&name=${encodeURIComponent(city)}`, { signal })).json();
   const at = answer.results?.[0];
   return at ? { latitude: at.latitude, longitude: at.longitude, name: at.name, region: [at.admin1, at.country].filter(Boolean) } : null;
 }

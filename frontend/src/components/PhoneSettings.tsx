@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { ArrowLeft, AudioLines, ChevronRight, CircleHelp, ExternalLink, Heart, KeyRound, MessageSquareText, Monitor, Palette, PersonStanding, Radio, type LucideIcon, Volume2, FolderCode } from 'lucide-react';
 import { cloudNames, errorText, openKeyPage } from '../lib/brain';
 import type { PhoneLink } from '../lib/phone';
-import { onIos } from '../lib/platform';
+import { onAndroid, onIos } from '../lib/platform';
 import { t } from '../i18n/translate';
 import { useWide } from '../lib/useWide';
 import { Skull } from './Skull';
@@ -118,7 +118,7 @@ export function PhoneSettings(p: Props) {
   const menu = (
     <>
       <Card>
-        <Row icon={KeyRound} name="AI and keys" now={(gemma?.state === 'ready' && onIos() ? [t('My own AI'), ...clouds] : clouds).join(', ') || (gemma?.state === 'ready' ? 'Gemma on this phone' : onIos() ? 'Get my own AI' : 'Add a free key')} {...at('ai')} />
+        <Row icon={KeyRound} name="AI and keys" now={(gemma?.state === 'ready' && (onIos() || onAndroid()) ? [t('My own AI'), ...clouds] : clouds).join(', ') || (gemma?.state === 'ready' ? 'Gemma on this phone' : (onIos() || onAndroid()) ? 'Get my own AI' : 'Add a free key')} {...at('ai')} />
         <Row icon={Monitor} name="Your PC" now={link.standalone ? 'Not used' : p.linked ? 'Linked' : link.address && link.key ? 'Not answering' : 'Not linked yet'} {...at('pc')} />
       </Card>
       <Card>
@@ -134,7 +134,7 @@ export function PhoneSettings(p: Props) {
       </Card>
     </>
   );
-  const hero = <Hero version={version} chips={[clouds[0] ?? (gemma?.state === 'ready' ? (onIos() ? t('My own AI') : 'Gemma') : ''), p.linked ? t('Linked') : t('On this phone'), LANGS[s.lang]].filter(Boolean)} />;
+  const hero = <Hero version={version} chips={[clouds[0] ?? (gemma?.state === 'ready' ? ((onIos() || onAndroid()) ? t('My own AI') : 'Gemma') : ''), p.linked ? t('Linked') : t('On this phone'), LANGS[s.lang]].filter(Boolean)} />;
   const deep = pageBefore(page) !== 'menu' && page !== 'menu'; // a page inside a page
 
   return (
@@ -162,7 +162,7 @@ export function PhoneSettings(p: Props) {
           <>
             <div className="pu ps-pu"><KeyStep link={link} onSave={p.onSave} /></div>
             <Card>
-              <Row name={onIos() ? 'My own AI' : 'Gemma on this phone'} now={gemma?.state === 'ready' ? 'Ready, works without internet' : onIos() ? 'Private and free, no key' : 'Private and free, no key. 2.5 GB'} onClick={() => go('gemma')} />
+              <Row name={(onIos() || onAndroid()) ? 'My own AI' : 'Gemma on this phone'} now={gemma?.state === 'ready' ? 'Ready, works without internet' : (onIos() || onAndroid()) ? 'Private and free, no key' : 'Private and free, no key. 2.5 GB'} onClick={() => go('gemma')} />
               <Row name="Another AI" now={link.cloudKey ? 'Key added' : 'Any service with an OpenAI-style address'} onClick={() => go('other')} />
             </Card>
           </>
@@ -246,7 +246,7 @@ export function PhoneSettings(p: Props) {
             <Pick name="Replies" now={s.replyStyle} from={[['short', 'Short'], ['detailed', 'Detailed']]} onPick={(v) => update({ replyStyle: v })} />
             <label>
               Reaper calls you
-              <input value={s.callMe} onChange={(e) => update({ callMe: e.target.value })} placeholder={onIos() ? 'Boss' : 'sir'} />
+              <input value={s.callMe} onChange={(e) => update({ callMe: e.target.value })} placeholder={(onIos() || onAndroid()) ? 'Boss' : 'sir'} />
             </label>
             {p.adhd !== null && (
               <Card>
@@ -291,7 +291,7 @@ export function PhoneSettings(p: Props) {
               <Row name="What’s new" now="What changed in each version" onClick={() => go('notes')} />
               <Row name="What you can say" now="Examples for everything Reaper does" onClick={() => go('help')} />
             </Card>
-            <Links from={[['star', 'OpenReaper on GitHub', 'By LeonTabasco'], ['problem', 'Report a problem', 'Opens GitHub. Never post your AI keys'], ['privacy', 'Privacy', 'What leaves your phone, and where it goes']]} />
+            {!onAndroid() && <Links from={[['star', 'OpenReaper on GitHub', 'By LeonTabasco'], ['problem', 'Report a problem', 'Opens GitHub. Never post your AI keys'], ['privacy', 'Privacy', 'What leaves your phone, and where it goes']]} />}
             <Reset onReset={p.onReset} />
           </>
         )}
@@ -314,7 +314,7 @@ export function PhoneSettings(p: Props) {
                 <Card><Changes notes={n} /></Card>
               </section>
             ))}
-            <Links from={[['releases', 'All versions', 'On GitHub']]} />
+            {!onAndroid() && <Links from={[['releases', 'All versions', 'On GitHub']]} />}
           </>
         )}
       </div>

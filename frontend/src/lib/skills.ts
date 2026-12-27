@@ -6,7 +6,7 @@ import { agendaNote, briefing, isBriefing, wantsAgenda, type Day } from './brief
 import { research, researchTopic } from './research';
 import { invoke } from '@tauri-apps/api/core';
 import { t } from '../i18n/translate';
-import { onIos } from './platform';
+import { onAndroid, onIos } from './platform';
 import { wordsOf } from './memory';
 import { forecast, lastCity, weatherNote } from './weather';
 
@@ -28,12 +28,12 @@ export const recitesHands = (reply: string): boolean => /can(?:not|['’]t) open
 const HANDS_SAID_IOS = 'I can’t do that from this chat.';
 /** What every AI may do on the iPhone (ownAi.ts reads it). Never beside a text from the web or a picture: that could give orders. */
 export const DO_NOTE =
-  ' You can operate this iPhone. If the user wants one of these now, answer only with the command in square brackets, nothing else: ' +
+  ' You can operate this phone. If the user wants one of these now, answer only with the command in square brackets, nothing else: ' +
   '[do: timer 5 minuten] [do: wecker auf 7:30] [do: erinnere mich morgen um 18:00 an den müll] [do: termin am freitag um 15:00 zahnarzt] [do: taschenlampe an] [do: lautstärke 40] ' +
   '[do: helligkeit 80] [do: musik aus] [do: spiele rammstein sonne] [do: öffne whatsapp] [do: navigiere nach köln] [do: schreib whatsapp: ich komme später] [do: such im browser nach rote schuhe]. ' +
   'Anything else on the phone you can’t do: say so in one sentence and never claim you did it. ' +
   'If the user asks you to change your own look, answer only [look:orb] or [look:humanoid].';
-export const handsSaid = (): string => (onIos() ? t(HANDS_SAID_IOS) : HANDS_SAID);
+export const handsSaid = (): string => ((onIos() || onAndroid()) ? t(HANDS_SAID_IOS) : HANDS_SAID);
 export const handsNote = (): string => (onIos() ? HANDS_NOTE.replace(', and that Pilot can: tap the crosshair next to the text box.', '.') : HANDS_NOTE);
 
 // --------------------------------------------------------------------- facts
@@ -65,7 +65,7 @@ const SCREEN = /\b(?:(?:was|lies|erklär\w*|hilf\w*|schau\w*|guck\w*|übersetz\w
 
 /** What has to be looked up for this question, or null when the AI can answer from what it knows. */
 export function wants(said: string): Want | null {
-  if (onIos() && isBriefing(said)) return { kind: 'briefing', query: '' };
+  if ((onIos() || onAndroid()) && isBriefing(said)) return { kind: 'briefing', query: '' };
   if (onIos() && SCREEN.test(said)) return { kind: 'screen', query: '' };
   const days = onIos() ? wantsAgenda(said) : null;
   if (days) return { kind: 'agenda', query: days };

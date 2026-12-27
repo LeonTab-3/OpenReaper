@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "default",
+  "description": "The Reaper HUD: core APIs and the phone own plugins",
+  "windows": ["main"],
+  "permissions": ["core:default", "reapervoice:default", "reaperbrain:default", "reaperpilot:default", "reapercommand:default", "reaperupdate:default"]
+}

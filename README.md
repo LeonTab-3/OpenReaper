@@ -105,6 +105,7 @@ Tests: `npx vitest run` in `frontend/`, `swift test` in `Core/`.
 | `App/` | die iPhone-App. `Bridge.swift` beantwortet, was die Oberfläche vom Handy will |
 | `Voice/` | Reapers Stimme. Die Bibliothek dazu holt `scripts/fetch-speech.sh` |
 | `Core/` | Regeln ohne iPhone-Technik, darum überall testbar |
+| `android/` | kleine Testversion für Android, siehe [android/README.md](android/README.md) |
 
 ## Lizenz
 

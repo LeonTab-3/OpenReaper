@@ -4,6 +4,8 @@ import { t } from '../i18n/translate';
 export const PHONE_AGENT = /Android|ReaperIOS/i;
 const agent = (): string => (typeof navigator === 'undefined' ? '' : (navigator.userAgent ?? ''));
 export const onIos = (): boolean => /ReaperIOS/.test(agent());
+/** The Android app (android/). A web page on an Android phone is not it. */
+export const onAndroid = (): boolean => /Android/.test(agent()) && !onIos() && typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 type PhoneWords = { camera: string; blind: string };
 const ANDROID: PhoneWords = {
@@ -15,4 +17,4 @@ const IPHONE: PhoneWords = {
   blind: 'My camera shows me nothing. Allow the camera for Reaper in the Settings app, or close it and open it again.',
 };
 /** Sentences that name the phone's own settings. */
-export const phoneWords = (): PhoneWords => (onIos() ? { camera: t(IPHONE.camera), blind: t(IPHONE.blind) } : ANDROID);
+export const phoneWords = (): PhoneWords => (onIos() ? { camera: t(IPHONE.camera), blind: t(IPHONE.blind) } : { camera: t(ANDROID.camera), blind: t(ANDROID.blind) });

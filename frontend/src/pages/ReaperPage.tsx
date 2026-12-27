@@ -44,7 +44,7 @@ import { quick } from '../lib/quick';
 import { routineCommand } from '../lib/routines';
 import { fly, pilotState } from '../lib/pilot';
 import { lessons, parseTask, runTask } from '../lib/teach';
-import { onIos, phoneWords } from '../lib/platform';
+import { onAndroid, onIos, phoneWords } from '../lib/platform';
 import { setGerman, t } from '../i18n/translate';
 import { cleanForSpeech, personaExample, systemPrompt } from '../lib/persona';
 import { nextClause } from '../lib/clauses';
@@ -124,21 +124,21 @@ export type Settings = {
 const DEFAULTS: Settings = {
   accent: 'ultron',
   ears: 'browser',
-  lang: onIos() ? 'de-DE' : 'en-IN', // the iPhone app is German from the start
+  lang: (onIos() || onAndroid()) ? 'de-DE' : 'en-IN', // the iPhone app is German from the start
   engine: 'ultron',
   browserVoice: '',
   kokoroVoice: 'bm_george',
   rate: 1.05,
   model: 'ultron-free',
   replyStyle: 'short',
-  callMe: onIos() ? 'Boss' : 'sir',
+  callMe: (onIos() || onAndroid()) ? 'Boss' : 'sir',
   autoListen: false,
   wakeWord: false,
   sensitivity: 3,
   pauseMs: 1600,
   bargeIn: true,
   look: 'orb',
-  orb: onIos() ? 'skull' : 'neural',
+  orb: (onIos() || onAndroid()) ? 'skull' : 'neural',
 };
 
 /** iPhone, without the PC: it listens for its name the whole time. */
@@ -182,7 +182,7 @@ function loadSettings(): Settings {
     // Phone, once: everyone starts with the neural orb, then chooses their own default in Settings.
     if (onPhone() && !saved.look) Object.assign(saved, { look: 'orb', orb: DEFAULTS.orb });
     // iPhone, once: this app used to start in the phone's language and called you "sir".
-    if (onIos() && saved.german !== 1) Object.assign(saved, { german: 1, lang: 'de-DE', callMe: !saved.callMe || saved.callMe === 'sir' ? 'Boss' : saved.callMe });
+    if ((onIos() || onAndroid()) && saved.german !== 1) Object.assign(saved, { german: 1, lang: 'de-DE', callMe: !saved.callMe || saved.callMe === 'sir' ? 'Boss' : saved.callMe });
     return { ...DEFAULTS, ...saved };
   } catch {
     return DEFAULTS;
@@ -1076,7 +1076,7 @@ export function ReaperPage() {
       if (newLook === 'skull') update({ orb: 'skull' });
       if (newLook === 'orb' && settingsRef.current.orb === 'skull') update({ orb: 'neural' });
       const routine = onPhone() && !task && !newLook ? await routineCommand(text, () => runId === runIdRef.current) : null;
-      const own = onIos() && !isSynced(); // the iPhone does it all itself
+      const own = (onIos() || onAndroid()) && !isSynced(); // the iPhone does it all itself
       const reply = own ? answered(text, settingsRef.current.lang === 'de-DE') : null;
       const meant = reply ? [reply] : onPhone() && !task && !newLook && !routine ? chain(text, new Date(), isSynced()) : null;
       const guess = own && !meant && !task && !newLook && !routine ? intent(text) : null;
@@ -1257,7 +1257,7 @@ export function ReaperPage() {
       const plain = isSynced() ? '' : withoutAi(found, s.lang); // for when no AI answers
       if (!isSynced() && !alone.length && !plain) {
         historyRef.current.pop();
-        const need = onIos() ? t('I need a brain first: get my own AI, or add a free AI key.') : 'I need a brain first: link your PC, add a free AI key, or use Gemma on this phone.';
+        const need = (onIos() || onAndroid()) ? t('I need a brain first: get my own AI, or add a free AI key.') : 'I need a brain first: link your PC, add a free AI key, or use Gemma on this phone.';
         say({ role: 'system', text: need });
         setSetup('start');
         go('speaking');
@@ -1287,7 +1287,7 @@ export function ReaperPage() {
         replyRef.current = cleanForSpeech(full);
         setLog((l) => [...l.slice(0, -1), { role: 'ultron', text: shown }]);
         // The iPhone's voice needs no time to start, so the first words may be half a sentence.
-        for (let next = nextClause(pending, onIos() && !started); next; next = nextClause(pending, false)) {
+        for (let next = nextClause(pending, (onIos() || onAndroid()) && !started); next; next = nextClause(pending, false)) {
           speak(next.say);
           started = true;
           pending = next.rest;
@@ -1377,7 +1377,7 @@ export function ReaperPage() {
       const reasons: string[] = [];
       const think = (route: (typeof alone)[number], signal: AbortSignal, onlyWords = false) =>
         // Gemma gets the short rules and no worked example: every word costs it time.
-        route.name === 'Gemma' && onIos()
+        route.name === 'Gemma' && (onIos() || onAndroid())
           ? ownAnswer(ownArgs(s, historyRef.current, { found, memory: memoryNote(), now: new Date(), image, longest: body.max_tokens, onlyWords }), signal)
           : answer(route, route.name === 'Gemma' ? [{ role: 'system', content: systemPrompt(s, true) + looked + language }, ...historyRef.current.slice(-HISTORY_LIMIT)] : messages, image, signal);
       const noAnswer = ({ name }: (typeof alone)[number], e: unknown) => void reasons.push(e ? why(name, e) : t('{} had no answer.', name));
@@ -1408,7 +1408,7 @@ export function ReaperPage() {
         if (!full) reasons.push(errorText(e));
       }
       if (image && reasons.length && !loadLink().google) reasons.push(t('A free Google key helps with photos: Settings, AI and keys.'));
-      if (!alone.length) reasons.push(onIos() ? t('For real answers get my own AI or add a free AI key: Settings, AI and keys.') : 'For real answers link your PC, or add a free AI key: Settings, AI and keys.');
+      if (!alone.length) reasons.push((onIos() || onAndroid()) ? t('For real answers get my own AI or add a free AI key: Settings, AI and keys.') : 'For real answers link your PC, or add a free AI key: Settings, AI and keys.');
       const failed = !isSynced() && !full;
       if (failed && plain) feed(plain);
       if (failed)

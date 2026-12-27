@@ -1,7 +1,7 @@
 /**
  * Instant phone commands, understood here without an AI: they work at once, offline and with no key.
  * Each pattern must cover the whole sentence; anything longer goes to the AI or to Pilot.
- * Adapted from Vikas Kashyap's Reaper phone app (mobile/src/phone/commands.ts). CommandPlugin.kt does them.
+ * Adapted from Vikas Kashyap's Ultron phone app (mobile/src/phone/commands.ts). CommandPlugin.kt does them.
  */
 import { invoke } from '@tauri-apps/api/core';
 import { remember } from './lately';
@@ -9,7 +9,7 @@ import { imperative, tidy } from './wording';
 import { awaitAnswer, awaitChoice, awaitWho, awaitWords, sendsNow, setSendsNow } from './confirm';
 import { GERMAN, ON_IPHONE_DE, plainGerman } from './commandsDe';
 import { ON_IOS, ON_IOS_DE } from './commandsIos';
-import { onIos } from './platform';
+import { onAndroid, onIos } from './platform';
 import { SWITCHES, SWITCHES_DE } from './switches';
 
 export type Command = { action: string; text?: string; number?: number; hour?: number; minute?: number; date?: string; from?: string; kind?: string; who?: string; days?: number[]; lang?: 'de'; fromAi?: boolean; steps?: Command[] };
@@ -114,18 +114,18 @@ export function parseCommand(said: string, linked = false, now = new Date()): Co
   const words = tidy(said.trim().replace(FILLER, ''));
   if (linked && !ON_PHONE.test(words) && !ON_IPHONE_DE.test(words)) return null;
   const text = words.replace(ON_PHONE, '').trim();
-  for (const [pattern, act] of onIos() ? [...SWITCHES, ...ON_IOS, ...RULES] : RULES) {
+  for (const [pattern, act] of onIos() ? [...SWITCHES, ...ON_IOS, ...RULES] : onAndroid() ? [...ON_IOS, ...RULES] : RULES) {
     const m = text.match(new RegExp(`^(?:${pattern})$`, 'iu'));
     const command = m && act(m, now);
     if (command) return command;
   }
   const german = plainGerman(words.replace(ON_IPHONE_DE, ''));
-  for (const [pattern, act] of onIos() ? [...SWITCHES_DE, ...ON_IOS_DE, ...GERMAN] : GERMAN) {
+  for (const [pattern, act] of onIos() ? [...SWITCHES_DE, ...ON_IOS_DE, ...GERMAN] : onAndroid() ? [...ON_IOS_DE, ...GERMAN] : GERMAN) {
     const m = german.match(new RegExp(`^(?:${pattern})$`, 'iu'));
     const command = m && act(m, now);
     if (command) return { ...command, lang: 'de' };
   }
-  const other = onIos() ? imperative(words) : null;
+  const other = onIos() || onAndroid() ? imperative(words) : null;
   return other ? parseCommand(other, false, now) : null;
 }
 

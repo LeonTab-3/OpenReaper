@@ -1,7 +1,7 @@
 /** "Mach die Taschenlampe an und stell einen Timer auf 5 Minuten": several instant commands in one sentence. */
 import { parseCommand, runCommand, type Command } from './commands';
 import { later } from './later';
-import { onIos } from './platform';
+import { onAndroid, onIos } from './platform';
 import { SWITCH } from './switches';
 
 const MOST = 4;
@@ -22,7 +22,7 @@ export function chain(said: string, now = new Date(), linked = false): Command[]
   const then = !linked && onIos() ? later(said, now) : null;
   if (then) return [then];
   const whole = parseCommand(said, linked, now);
-  if (linked || !onIos() || (whole && OWN_WORDS.has(whole.action))) return whole && [whole];
+  if (linked || !(onIos() || onAndroid()) || (whole && OWN_WORDS.has(whole.action))) return whole && [whole];
   const parts = apart(said);
   const each = parts.length > 1 && parts.length <= MOST ? parts.map((part) => parseCommand(part, false, now)) : [];
   const all = each.filter((c): c is Command => c !== null);
