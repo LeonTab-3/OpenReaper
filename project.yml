@@ -8,7 +8,7 @@ packages:
   ReaperCore: { path: Core }
 settings:
   base:
-    MARKETING_VERSION: "2.5.0"
+    MARKETING_VERSION: "2.6.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1,2"
@@ -75,7 +75,8 @@ targets:
         NSCalendarsFullAccessUsageDescription: Reaper reads your calendar when you ask what is on, and adds what you tell it to.
         NSCalendarsUsageDescription: Reaper reads your calendar when you ask what is on, and adds what you tell it to.
         NSRemindersFullAccessUsageDescription: Reaper reads your reminders and lists when you ask, and adds to them.
-        NSLocationWhenInUseUsageDescription: Reaper tells you where you are, sends your place when you ask, and remembers where you parked.
+        NSLocationWhenInUseUsageDescription: Reaper tells you where you are and the weather there, sends your place when you ask, and remembers where you parked.
+        NSMotionUsageDescription: Reaper tells you how many steps you took when you ask.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         NSContactsUsageDescription: Reaper looks up the number when you ask it to call or write somebody.

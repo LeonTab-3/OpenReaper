@@ -37,6 +37,11 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(LookupRules.url(kind: "news", query: "", region: "DE")?.absoluteString, "https://news.google.com/rss?hl=de&gl=DE&ceid=DE:de")
         XCTAssertEqual(LookupRules.url(kind: "news", query: "Tesla", region: "US")?.absoluteString, "https://news.google.com/rss/search?q=Tesla&hl=en-US&gl=US&ceid=US:en")
         XCTAssertNil(LookupRules.url(kind: "file", query: "x", region: nil))
+        XCTAssertEqual(LookupRules.url(kind: "matches", query: "Köln/..", region: "DE")?.absoluteString, "https://api.openligadb.de/getmatchesbyteam/K%C3%B6ln%2F%2E%2E/3/6")
+        XCTAssertEqual(LookupRules.url(kind: "table", query: "bl1/2026", region: "DE")?.absoluteString, "https://api.openligadb.de/getbltable/bl1/2026")
+        XCTAssertEqual(LookupRules.url(kind: "rate", query: "USD/EUR", region: "DE")?.absoluteString, "https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR")
+        XCTAssertEqual(LookupRules.url(kind: "coin", query: "bitcoin", region: "DE")?.host, "api.coingecko.com")
+        for (kind, query) in [("table", "bl1/../x"), ("rate", "USD/EUR&x=1"), ("coin", "bitcoin&a"), ("matches", ""), ("coin", "bitcoin\n")] { XCTAssertNil(LookupRules.url(kind: kind, query: query, region: nil), query) }
     }
 
     // MARK: Files of the app

@@ -13,6 +13,8 @@ const load = (): string[] => {
 const save = (items: string[]) => localStorage.setItem(MEMORY, JSON.stringify(items.slice(-50)));
 /** Everything it remembers, newest first. */
 export const memories = (): string[] => [...new Set(load())].reverse();
+/** Keeps one line, in the place of what `instead` finds: you live in one city. */
+export const keepMemory = (line: string, instead: RegExp): void => save([...load().filter((x) => !instead.test(x) && x !== line), line]);
 export const forgetMemory = (what: string): void => save(load().filter((x) => x !== what));
 export const wordsOf = (s: string): string[] => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 // What Reaper remembers goes to your AI with each question, so these never get in.

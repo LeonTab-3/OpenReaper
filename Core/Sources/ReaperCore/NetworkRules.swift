@@ -14,7 +14,7 @@ public enum CloudRules {
     }
 }
 
-/// The two pages the phone looks things up on. A web page can't send Reaper anywhere else.
+/// The pages the phone looks things up on. A web page can't send Reaper anywhere else.
 public enum LookupRules {
     static let longestQuery = 200
 
@@ -25,9 +25,17 @@ public enum LookupRules {
         case "news":
             let edition = newsEdition(region)
             return URL(string: query.isEmpty ? "https://news.google.com/rss?\(edition)" : "https://news.google.com/rss/search?q=\(words)&\(edition)")
+        case "matches": return words.isEmpty ? nil : URL(string: "https://api.openligadb.de/getmatchesbyteam/\(words)/3/6")
+        case "table": return fits(query, "^bl[123]/20\\d{2}$") ? URL(string: "https://api.openligadb.de/getbltable/\(query)") : nil
+        case "rate":
+            guard fits(query, "^[A-Z]{3}/[A-Z]{3}$") else { return nil }
+            return URL(string: "https://api.frankfurter.dev/v1/latest?base=\(query.prefix(3))&symbols=\(query.suffix(3))")
+        case "coin": return fits(query, "^[a-z]{3,20}$") ? URL(string: "https://api.coingecko.com/api/v3/simple/price?ids=\(query)&vs_currencies=eur&include_24hr_change=true") : nil
         default: return nil
         }
     }
+
+    private static func fits(_ query: String, _ shape: String) -> Bool { query.range(of: shape, options: .regularExpression) == query.startIndex..<query.endIndex }
 
     private static func newsEdition(_ region: String?) -> String {
         switch region {

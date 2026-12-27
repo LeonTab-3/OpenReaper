@@ -12,7 +12,7 @@ enum AddressBook {
 
     private static let namesKey = "people.names"
     private static var keys: [CNKeyDescriptor] { [CNContactGivenNameKey, CNContactFamilyNameKey, CNContactNicknameKey, CNContactOrganizationNameKey,
-                               CNContactPhoneNumbersKey, CNContactBirthdayKey] as [CNKeyDescriptor] }
+                               CNContactPhoneNumbersKey, CNContactBirthdayKey, CNContactPostalAddressesKey] as [CNKeyDescriptor] }
 
     static func find(_ name: String, landline: Bool = false) async -> Answer {
         guard let people = await everybody() else { return .notAllowed }
@@ -29,6 +29,21 @@ enum AddressBook {
         let (found, _) = People.match(meant(name), among: known.map(\.person))
         guard let person = found.first, found.allSatisfy({ $0.name == person.name }) else { return nil }
         return known.first { $0.person.name == person.name }?.birthday.map { (person.name, $0) }
+    }
+
+    /// Who has a birthday within so many days. Nil when you don't share your contacts.
+    static func birthdays(within days: Int) async -> [Birthdays.Next]? {
+        guard let people = await everybody() else { return nil }
+        let known = people.compactMap { one in one.birthday.map { (name: one.person.name, day: $0) } }
+        return Birthdays.next(known, from: Date(), within: days, calendar: .current)
+    }
+
+    /// Where somebody lives, when it is in your contacts and only one person fits.
+    static func home(of name: String) async -> String? {
+        let known = await everybody()?.filter { $0.home != nil } ?? []
+        let (found, _) = People.match(meant(name), among: known.map(\.person))
+        guard let person = found.first, found.allSatisfy({ $0.name == person.name }) else { return nil }
+        return known.first { $0.person.name == person.name }?.home
     }
 
     static func add(_ name: String, number: String) async -> Bool {
@@ -64,6 +79,7 @@ enum AddressBook {
     private struct Entry: Sendable {
         let person: Person
         let birthday: DateComponents?
+        let home: String?
     }
 
     private static func isAllowed() async -> Bool { (try? await CNContactStore().requestAccess(for: .contacts)) == true }
@@ -77,11 +93,18 @@ enum AddressBook {
         }.value
     }
 
+    private static func address(_ contact: CNContact) -> String? {
+        let all = contact.postalAddresses
+        guard let at = (all.first { $0.label == CNLabelHome } ?? all.first)?.value else { return nil }
+        let whole = [at.street, [at.postalCode, at.city].filter { !$0.isEmpty }.joined(separator: " ")].filter { !$0.isEmpty }.joined(separator: ", ")
+        return whole.isEmpty ? nil : whole
+    }
+
     private static func entry(_ contact: CNContact) -> Entry {
         let full = [contact.givenName, contact.familyName].filter { !$0.isEmpty }.joined(separator: " ")
         let others = [contact.givenName, contact.familyName, contact.nickname, contact.organizationName].filter { !$0.isEmpty }
         let mobile = [CNLabelPhoneNumberMobile, CNLabelPhoneNumberiPhone]
         let numbers = contact.phoneNumbers.map { Person.Number($0.value.stringValue, isMobile: mobile.contains($0.label ?? "")) }
-        return Entry(person: Person(name: full.isEmpty ? others.first ?? "" : full, others: others, numbers: numbers), birthday: contact.birthday)
+        return Entry(person: Person(name: full.isEmpty ? others.first ?? "" : full, others: others, numbers: numbers), birthday: contact.birthday, home: address(contact))
     }
 }

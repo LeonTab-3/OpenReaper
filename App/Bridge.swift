@@ -204,8 +204,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             return ["page": try await Lookups.page(kind: a.kind, query: a.query)]
         case "agenda":
             let a: Days = try read(args)
-            guard let day = AgendaDay(rawValue: a.day) else { throw Refusal("Unknown day") }
+            guard let day = AgendaDay(rawValue: a.day) else { return ["items": try await agenda.lines(on: a.day)] }
             return ["items": try await agenda.lines(day)]
+        case "here": return await Whereabouts.town()
         case "called": // by Siri, the Action button or a shortcut
             guard let question = Calls.take() else { return [:] }
             return ["question": question]

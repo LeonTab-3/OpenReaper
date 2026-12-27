@@ -5,6 +5,7 @@ final class OutLinksTests: XCTestCase {
     func testRoutesAndPages() {
         XCTAssertEqual(OutLinks.route(to: "Köln Dom")?.absoluteString, "https://maps.apple.com/?daddr=K%C3%B6ln%20Dom")
         XCTAssertNil(OutLinks.route(to: ""))
+        XCTAssertEqual(OutLinks.route(to: "Bonn", by: .bike)?.absoluteString, "https://maps.apple.com/?daddr=Bonn&dirflg=b")
         XCTAssertEqual(OutLinks.web("wikipedia.de")?.absoluteString, "https://wikipedia.de")
         XCTAssertEqual(OutLinks.web("https://github.com/a")?.absoluteString, "https://github.com/a")
         XCTAssertEqual(OutLinks.web("rote & blaue Schuhe")?.absoluteString, "https://duckduckgo.com/?q=rote%20%26%20blaue%20Schuhe")

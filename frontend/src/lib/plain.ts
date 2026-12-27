@@ -63,9 +63,14 @@ function finds(note: string, heading: RegExp, title: string): string {
   return list.length ? `${title} ${list.join(' ')}` : '';
 }
 
+/** What was looked up, in words. '' when there is nothing to tell. */
+export function inWords(note: string, lang: string): string {
+  const w = lang.startsWith('de') ? GERMAN : ENGLISH;
+  return [agenda(note, w), weather(note, w), finds(note, /News \(/, w.news), finds(note, /Found on the web|You researched/, w.found)].filter(Boolean).join(' ');
+}
+
 /** `note` is what lib/skills.ts found. '' when there is nothing to tell. */
 export function withoutAi(note: string, lang: string): string {
-  const w = lang.startsWith('de') ? GERMAN : ENGLISH;
-  const parts = [agenda(note, w), weather(note, w), finds(note, /News \(/, w.news), finds(note, /Found on the web|You researched/, w.found)].filter(Boolean);
-  return parts.length ? [w.sorry, ...parts].join(' ') : '';
+  const told = inWords(note, lang);
+  return told ? `${(lang.startsWith('de') ? GERMAN : ENGLISH).sorry} ${told}` : '';
 }

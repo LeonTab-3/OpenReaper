@@ -1,0 +1,52 @@
+/** Live questions answered at once, without any AI. Null: the AI gets the question. Never throws. */
+import { asked } from '../instant/asked';
+import { isBriefing } from '../briefing';
+import { inWords } from '../plain';
+import { facts, lookup, wants } from '../skills';
+import { weatherNote } from '../weather';
+import { dayAsked, daySaid } from './days';
+import { moneyAsked, moneySaid } from './money';
+import { skyAsked, skyFor, skySaid } from './sky';
+import { matchSaid, sportAsked, tableSaid } from './sport';
+import { wiki, wikiAsked } from './wiki';
+
+/** `note`: what the windows show. */
+export type Live = { say: string; note?: string };
+const PATIENCE_MS = 9_000;
+
+async function weather(said: string, place: string, now: Date, signal: AbortSignal): Promise<Live> {
+  const found = await skyFor(place, signal);
+  if (!found) return { say: place ? `${place} finde ich nicht. Welche Stadt meinst du?` : 'Für welche Stadt? Sag zum Beispiel: Ich wohne in Köln. Dann weiß ich es immer.' };
+  const say = skySaid(found, skyAsked(said, place, now), now);
+  return { say: say ?? 'Das weiß ich gerade nicht.', note: weatherNote(found) };
+}
+
+const line = (say: string | null): Live | null => (say ? { say } : null);
+
+async function answer(said: string, now: Date, signal: AbortSignal): Promise<Live | null> {
+  const text = asked(said);
+  const day = dayAsked(text, now);
+  if (day) return { say: await daySaid(day) };
+  const money = moneyAsked(text);
+  if (money) return line(moneySaid(await lookup(money.kind, money.query), money));
+  const sport = sportAsked(text, now);
+  if (sport) return line('team' in sport ? matchSaid(await lookup('matches', sport.team), sport.kind, now) : tableSaid(await lookup('table', sport.query), sport.kind));
+  const want = wants(said);
+  if (want?.kind === 'weather') return weather(text, want.query, now, signal);
+  if (want?.kind === 'agenda' || want?.kind === 'news' || want?.kind === 'briefing') {
+    const note = await facts(said, signal);
+    const told = inWords(note, 'de');
+    return told ? { say: isBriefing(said) ? `${now.getHours() < 11 ? 'Guten Morgen' : 'Hier ist dein Überblick'}. ${told}` : told, note } : null;
+  }
+  if (want) return null;
+  const topic = wikiAsked(text);
+  return topic ? line(await wiki(topic, signal)) : null;
+}
+
+export async function live(said: string, signal: AbortSignal, now = new Date()): Promise<Live | null> {
+  try {
+    return await answer(said, now, AbortSignal.any([signal, AbortSignal.timeout(PATIENCE_MS)]));
+  } catch {
+    return null; // no internet, or the service changed: the AI and the web search are still there
+  }
+}

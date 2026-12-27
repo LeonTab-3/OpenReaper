@@ -21,6 +21,8 @@ final class InstantCommands {
         var place: String?
         /// An AI or a routine asks for it, not you.
         var careful: Bool?
+        /// "later": what to do then.
+        var steps: [Request]?
     }
 
     private static let day = 86_400
@@ -54,6 +56,16 @@ final class InstantCommands {
         return p.say("iOS lets nobody send later. So\(day) at \(time) I bring you the message to \(who), one tap opens it.", "Später senden lässt iOS keine App. Darum bringe ich dir die Nachricht an \(who)\(day) um \(time), ein Tipp öffnet sie fertig.")
     }
 
+    /// "Call Max at six": then a message comes, and one tap does it.
+    private func later(_ r: Request, _ label: String, _ p: Phrases) async -> String? {
+        guard let order = r.steps?.first, order.steps == nil, let parts = r.date.flatMap(Moment.parts), let date = Calendar.current.date(from: parts), date > Date(), !label.isEmpty else { return nil }
+        let rings = await reminders.ring(.reminder, title: p.say("Now: tap here and I do it", "Jetzt: Tipp hier, dann mache ich es"), text: label, at: date, stop: "", order: order)
+        if rings == .notAllowed { return Self.notAllowed(p) }
+        let clock = Calendar.current.dateComponents([.hour, .minute], from: date)
+        let time = Calendar.current.isDateInToday(date) ? p.say("At ", "Um ") + p.clock(clock.hour ?? 0, clock.minute ?? 0) : p.say("On ", "Am ") + p.day(date)
+        return p.say("\(time) I'll call for you: \(label). One tap does it.", "\(time) melde ich mich: \(label). Ein Tipp, und es passiert.")
+    }
+
     let phone = PhoneActions()
     /// iOS lets Reaper open another app only while Reaper itself is in front.
     private static let needsFront: Set<String> = ["open", "call", "playthis", "settings", "route", "web", "message", "shortcut", "lock", "sendplace", "findcar", "store"]
@@ -85,6 +97,7 @@ final class InstantCommands {
             if rings == .notAllowed { return Self.notAllowed(p) }
             return p.say("I'll remind you on \(p.day(date)): \(text).", "Ich erinnere dich am \(p.day(date)): \(text).")
         case "letterat": return await letter(r, text, p)
+        case "later": return await later(r, text, p)
         case "pause", "play", "next", "previous": return await music(r.action, p)
         case "louder", "quieter", "volume": return await volume(r, p)
         case "torch": return torch(on: r.number == 1, p)

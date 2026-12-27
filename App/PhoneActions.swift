@@ -27,7 +27,11 @@ final class PhoneActions {
             return p.say("Copied.", "Kopiert.")
         case "event": return await enter(text, at: r.date, p)
         case "route":
-            return await open(OutLinks.route(to: text), p) ? p.say("Here is the way to \(text).", "Hier ist der Weg nach \(text).") : nil
+            var place = text
+            if let who = r.who, let home = await AddressBook.home(of: who) { place = home }
+            return await open(OutLinks.route(to: place, by: OutLinks.Way(rawValue: r.kind ?? "")), p) ? p.say("Here is the way: \(text).", "Hier ist der Weg: \(text).") : nil
+        case "steps": return await Steps.said(yesterday: r.kind == "yesterday", p)
+        case "birthdays": return await birthdays(today: r.kind == "today", p)
         case "web":
             return await open(OutLinks.web(text), p) ? p.say("Here you go.", "Hier, bitte.") : nil
         case "message":
@@ -71,6 +75,16 @@ final class PhoneActions {
     }
 
     private static func gigabytes(_ bytes: Int64) -> Int { Int((Double(bytes) / 1_000_000_000).rounded()) }
+
+    private func birthdays(today: Bool, _ p: Phrases) async -> String {
+        guard let next = await AddressBook.birthdays(within: today ? 0 : 60) else { return p.say("Please allow Reaper your contacts in the Settings app.", "Bitte erlaube Reaper deine Kontakte in den Einstellungen.") }
+        guard !next.isEmpty else { return today ? p.say("Nobody today.", "Heute niemand.") : p.say("Nobody in the next 60 days, as far as your contacts know.", "In den nächsten 60 Tagen niemand, der in deinen Kontakten einen Geburtstag stehen hat.") }
+        let style = Date.FormatStyle(locale: Locale(identifier: p.say("en_US", "de_DE"))).day().month(.wide)
+        return next.prefix(4).map { one in
+            let when = one.days == 0 ? p.say("today", "heute") : one.days == 1 ? p.say("tomorrow", "morgen") : p.say("on \(one.date.formatted(style))", "am \(one.date.formatted(style))")
+            return "\(one.name) \(when)"
+        }.joined(separator: ", ") + "."
+    }
 
     // MARK: Your calendar
     private func enter(_ title: String, at date: String?, _ p: Phrases) async -> String? {

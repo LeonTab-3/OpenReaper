@@ -50,6 +50,8 @@ import { cleanForSpeech, personaExample, systemPrompt } from '../lib/persona';
 import { nextClause } from '../lib/clauses';
 import { HEARD, calledName, onlyName } from '../lib/names';
 import { again } from '../lib/again';
+import { bySelf } from '../lib/self';
+import { live, type Live } from '../lib/live';
 import { tip } from '../lib/tips';
 import { DO_NOTE, facts, wants, handsNote, handsSaid, memoryCommand, memoryNote, recitesHands } from '../lib/skills';
 import { PhoneVision } from '../components/PhoneVision';
@@ -1079,7 +1081,19 @@ export function ReaperPage() {
       const meant = reply ? [reply] : onPhone() && !task && !newLook && !routine ? chain(text, new Date(), isSynced()) : null;
       const guess = own && !meant && !task && !newLook && !routine ? intent(text) : null;
       const commands = meant ?? (guess && [guess]);
+      const inGerman = settingsRef.current.lang === 'de-DE';
+      const isFree = own && inGerman && !task && !newLook && !routine;
+      const settled = isFree && !reply && !visionRef.current
+        ? await bySelf(text, {
+          boss: settingsRef.current.callMe || 'Boss',
+          last: [...linesRef.current].reverse().find((l) => l.role === 'ultron' && l.text.trim())?.text ?? '',
+          rate: settingsRef.current.rate,
+          change: (patch) => update(patch),
+        })
+        : null;
+      if (runId !== runIdRef.current) return;
       const did =
+        settled?.text ||
         (onPhone() && onlyName(text) && (settingsRef.current.lang === 'de-DE' ? `Ja, ${settingsRef.current.callMe || 'Boss'}?` : `Yes, ${settingsRef.current.callMe || 'sir'}?`)) ||
         (task && (await runTask(task, known, abort.signal))) ||
         (newLook && lookSaid(newLook, settingsRef.current.lang === 'de-DE')) ||
@@ -1088,13 +1102,20 @@ export function ReaperPage() {
         (onPhone() && !isSynced() && memoryCommand(text)) ||
         (commands && (await runAll(commands))) ||
         (own && again(text, linesRef.current)) ||
-        (own && quick(text, settingsRef.current.lang === 'de-DE')) ||
+        (own && quick(text, inGerman));
+      const current: Live | null = !did && isFree && !commands && !visionRef.current && !flyingRef.current ? await live(text, abort.signal) : null;
+      if (runId !== runIdRef.current) return;
+      if (current?.note) setWindows(windowsFrom(current.note));
+      const done =
+        did || current?.say ||
         (own && !commands && !visionRef.current && settingsRef.current.lang === 'de-DE' && !wants(text) && tip(text));
       if (runId !== runIdRef.current) return;
-      if (did) {
-        say({ role: 'ultron', text: did });
+      if (done) {
+        say({ role: 'ultron', text: done });
+        // So "und morgen?" or "erzähl mehr" is understood. What only you should know stays out of it.
+        if (current) historyRef.current.push({ role: 'user', content: text }, { role: 'assistant', content: done });
         go('speaking');
-        await playBrowser(did, runId);
+        await playBrowser(settled?.aloud ?? done, runId);
         if (runId !== runIdRef.current) return;
         abortRef.current = null;
         return resume();

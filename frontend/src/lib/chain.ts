@@ -1,5 +1,6 @@
 /** "Mach die Taschenlampe an und stell einen Timer auf 5 Minuten": several instant commands in one sentence. */
 import { parseCommand, runCommand, type Command } from './commands';
+import { later } from './later';
 import { onIos } from './platform';
 import { SWITCH } from './switches';
 
@@ -18,6 +19,8 @@ function apart(said: string): string[] {
 
 /** The commands in the sentence, in the order they are done. Null when it is for the AI. */
 export function chain(said: string, now = new Date(), linked = false): Command[] | null {
+  const then = !linked && onIos() ? later(said, now) : null;
+  if (then) return [then];
   const whole = parseCommand(said, linked, now);
   if (linked || !onIos() || (whole && OWN_WORDS.has(whole.action))) return whole && [whole];
   const parts = apart(said);

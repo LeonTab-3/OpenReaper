@@ -8,12 +8,21 @@ final class Agenda {
 
     /// Refuses with "no-access" when you allow neither.
     func lines(_ day: AgendaDay) async throws -> [String] {
+        try await lines(in: day.range(from: Date(), calendar: .current), as: day, overdueToo: day != .tomorrow)
+    }
+
+    /// One day by its date: "2027-01-01".
+    func lines(on date: String) async throws -> [String] {
+        guard let range = AgendaDate.range(date, calendar: .current) else { throw Refusal("Unknown day") }
+        return try await lines(in: range, as: .today, overdueToo: false)
+    }
+
+    private func lines(in range: DateInterval, as day: AgendaDay, overdueToo: Bool) async throws -> [String] {
         let calendar = Calendar.current
-        let range = day.range(from: Date(), calendar: calendar)
         let seesEvents = await allowed(.event)
         let seesReminders = await allowed(.reminder)
         guard seesEvents || seesReminders else { throw Refusal("no-access") }
-        let entries = (seesEvents ? events(in: range) : []) + (seesReminders ? await reminders(until: range.end, calendar: calendar, from: day == .tomorrow ? range.start : nil) : [])
+        let entries = (seesEvents ? events(in: range) : []) + (seesReminders ? await reminders(until: range.end, calendar: calendar, from: overdueToo ? nil : range.start) : [])
         return AgendaEntry.lines(entries, day: day, calendar: calendar)
     }
 

@@ -28,6 +28,18 @@ final class AgendaTests: XCTestCase {
         XCTAssertEqual(AgendaDay.week.range(from: at(5, 14), calendar: berlin), DateInterval(start: at(5, 14), end: at(12, 0)))
     }
 
+    func testOneDate() {
+        XCTAssertEqual(AgendaDate.range("2026-10-07", calendar: berlin), DateInterval(start: at(7, 0), end: at(8, 0)))
+        for bad in ["2026-02-31", "x", ""] { XCTAssertNil(AgendaDate.range(bad, calendar: berlin), bad) }
+    }
+
+    func testBirthdaysThatComeNext() {
+        let all = [(name: "Max", day: DateComponents(month: 10, day: 7)), (name: "Lisa", day: DateComponents(year: 1990, month: 10, day: 5)), (name: "Oma", day: DateComponents(month: 10, day: 4))]
+        let next = Birthdays.next(all, from: at(5, 14), within: 30, calendar: berlin)
+        XCTAssertEqual(next.map(\.name), ["Lisa", "Max"])
+        XCTAssertEqual(next.map(\.days), [0, 2])
+    }
+
     func testOnlyKnownDays() {
         XCTAssertNil(AgendaDay(rawValue: "year"))
     }

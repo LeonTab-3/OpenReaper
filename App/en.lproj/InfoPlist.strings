@@ -9,4 +9,5 @@ NSRemindersUsageDescription = "Reaper reads your reminders and lists when you as
 NSAlarmKitUsageDescription = "Reaper sets the alarms and timers you ask for.";
 NSPhotoLibraryUsageDescription = "Reaper reads your newest screenshot when you ask what is on your screen.";
 NSContactsUsageDescription = "Reaper looks up the number when you ask it to call or write somebody.";
-NSLocationWhenInUseUsageDescription = "Reaper tells you where you are, sends your place when you ask, and remembers where you parked.";
+NSLocationWhenInUseUsageDescription = "Reaper tells you where you are and the weather there, sends your place when you ask, and remembers where you parked.";
+NSMotionUsageDescription = "Reaper tells you how many steps you took when you ask.";

@@ -57,7 +57,7 @@ Reaper hört auf „Reaper“ und „Jarvis“.
 
 ### Datenschutz
 
-Was dabei das iPhone verlässt: Termine und Erinnerungen gehen für die Antwort an die KI, die du eingestellt hast (Titel und Zeit, sonst nichts). Die Domain-Prüfung fragt Googles DNS nach dem erfundenen Markennamen.
+Was dabei das iPhone verlässt: Termine und Erinnerungen gehen für die Antwort an die KI, die du eingestellt hast (Titel und Zeit, sonst nichts). Beim Wetter bekommt Open-Meteo den Ort (dein Standort auf etwa einen Kilometer gerundet), bei Fußball OpenLigaDB den Verein, bei Kursen die Europäische Zentralbank über frankfurter.dev oder CoinGecko die Währung, bei Wissensfragen Wikipedia den Begriff. Notizen und was du über dich erzählst, bleiben auf dem iPhone; was du ihn dir merken lässt, bekommt deine KI als Hinweis mit. Die Domain-Prüfung fragt Googles DNS nach dem erfundenen Markennamen.
 
 ## Was geht und was nicht
 

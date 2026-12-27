@@ -4,9 +4,14 @@ import Foundation
 public enum OutLinks {
     private static let longest = 1500
 
+    public enum Way: String { case car, walk, bike, transit
+        /// What Apple Maps calls it.
+        var flag: String { switch self { case .car: return "d"; case .walk: return "w"; case .bike: return "b"; case .transit: return "r" } }
+    }
+
     /// The way to a place, in Apple Maps.
-    public static func route(to place: String) -> URL? {
-        with("https://maps.apple.com/", ["daddr": place])
+    public static func route(to place: String, by way: Way? = nil) -> URL? {
+        with("https://maps.apple.com/", ["daddr": place].merging(way.map { ["dirflg": $0.flag] } ?? [:]) { $1 })
     }
 
     public static func spotify(_ what: String) -> URL? {

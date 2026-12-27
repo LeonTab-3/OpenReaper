@@ -8,6 +8,18 @@ export type Notes = { version: string; items: [title: string, text: string][] };
 
 const IPHONE_NOTES: Notes[] = [
   {
+    version: '2.6.0',
+    items: [
+      ['Antwortet sofort, ohne KI', 'Wetter („Brauche ich morgen einen Schirm?“), Fußball („Wann spielt Bayern?“), Kurse („100 Dollar in Euro“, „Wie steht Bitcoin?“) und Wissen („Was ist ein Vulkan?“).'],
+      ['Macht Dinge später', '„Ruf Max um 18 Uhr an“, „Mach in 5 Minuten die Musik aus“. Zur Zeit kommt eine Mitteilung, ein Tipp darauf macht es.'],
+      ['Arbeitet mit seiner Antwort weiter', '„Schick das Max“, „Kopier das“, „Merk dir das“, „Teil das“.'],
+      ['Kennt dich', '„Ich heiße Max“, „Ich wohne in Köln“, „Mein Hund heißt Rocky“. Frag ihn später danach.'],
+      ['Kalender, Schritte, Wege', '„Habe ich am Freitag Zeit?“, „Wie viele Schritte bin ich gelaufen?“, „Mit dem Fahrrad nach Köln“, „Wer hat bald Geburtstag?“.'],
+      ['Notizen, Stoppuhr, Spiele', '„Neue Notiz: …“, „Starte die Stoppuhr“, „Schere Stein Papier“, „Zahlenraten“, „Erzähl einen Witz“.'],
+      ['Stell ihn mit der Stimme ein', '„Sprich langsamer“, „Antworte kürzer“.'],
+    ],
+  },
+  {
     version: '2.5.0',
     items: [
       ['Versteht, wie du wirklich redest', '„Digga ruf Max an“, „Kannst mal Max anrufen“, „Licht an“, „Mach Flugmodus rein“.'],

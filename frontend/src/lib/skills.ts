@@ -8,6 +8,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { t } from '../i18n/translate';
 import { onIos } from './platform';
 import { wordsOf } from './memory';
+import { forecast, lastCity, weatherNote } from './weather';
 
 export { memoryCommand, memoryNote } from './memory';
 
@@ -40,7 +41,7 @@ export type Want = { kind: 'weather' | 'news' | 'web' | 'briefing' | 'agenda' | 
 
 /** The same in German: "Wie wird das Wetter in Berlin?", "Nachrichten über Tesla", "Such nach …". */
 function wantsGerman(text: string): Want | null {
-  if (/\b(?:wetter|wettervorhersage|regnet es|wird es regnen|schneit es|regenschirm|regenjacke|wie (?:warm|kalt|heiß) (?:ist|wird) es)\b/i.test(text)) {
+  if (/\b(?:wetter|wettervorhersage|regnet es|wird es regnen|schneit es|(?:regen|brauche ich .{0,30})schirm|regenjacke|brauche ich .{0,20}(?:jacke|mütze)|was soll ich .{0,20}anziehen|sonnen(?:auf|unter)gang|geht .{0,8}die sonne (?:auf|unter)|wie (?:warm|kalt|heiß) (?:ist|wird) es)\b/i.test(text)) {
     const place = text.match(/\b(?:in|für) (?!(?:der|den|dem|die|heute|morgen)\b)([\p{L}\p{M} .'-]{2,50}?)(?= (?:heute|morgen|übermorgen|jetzt|gerade|am (?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|wochenende))\b|$)/iu);
     return { kind: 'weather', query: place ? place[1].trim() : '' };
   }
@@ -111,27 +112,16 @@ export const readNews = (xml: string): string[] =>
     return title ? [`${title}${day ? ` (${day})` : ''}`.slice(0, 250)] : [];
   });
 
-const SKY: Record<number, string> = { 0: 'clear', 1: 'mainly clear', 2: 'partly cloudy', 3: 'overcast', 45: 'fog', 48: 'fog', 51: 'light drizzle', 53: 'drizzle', 55: 'heavy drizzle', 61: 'light rain', 63: 'rain', 65: 'heavy rain', 71: 'light snow', 73: 'snow', 75: 'heavy snow', 80: 'showers', 81: 'showers', 82: 'heavy showers', 95: 'thunderstorm', 96: 'thunderstorm with hail', 99: 'thunderstorm with hail' };
-const CITY = 'ultron.phone.city';
-
 async function weather(place: string, signal: AbortSignal): Promise<string> {
-  const city = place || localStorage.getItem(CITY) || '';
+  const city = place || lastCity();
   if (!city) return ASK_CITY;
-  const get = async (url: string) => (await fetch(url, { signal })).json();
-  const at = (await get(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=${encodeURIComponent(city)}`)).results?.[0];
-  if (!at) return `No place called "${city}" was found. Ask which city is meant.`;
-  const w = await get(
-    `https://api.open-meteo.com/v1/forecast?latitude=${at.latitude}&longitude=${at.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=3`,
-  );
-  localStorage.setItem(CITY, city);
-  const c = w.current, d = w.daily;
-  const day = (i: number) => `${SKY[d.weather_code[i]] ?? 'mixed'}, ${d.temperature_2m_min[i]} to ${d.temperature_2m_max[i]} °C, ${d.precipitation_probability_max[i]}% chance of rain`;
-  return `Weather in ${[at.name, at.admin1, at.country].filter(Boolean).join(', ')}. Now: ${SKY[c.weather_code] ?? 'mixed'}, ${c.temperature_2m} °C, feels like ${c.apparent_temperature}, humidity ${c.relative_humidity_2m}%, wind ${c.wind_speed_10m} km/h. Today: ${day(0)}. Tomorrow: ${day(1)}. The day after: ${day(2)}.`;
+  const found = await forecast(city, signal);
+  return found ? weatherNote(found) : `No place called "${city}" was found. Ask which city is meant.`;
 }
 const ASK_CITY = 'You don’t know the user’s city. Ask which city they mean.';
 
-/** The phone's own code fetches these two: web pages may not. The addresses are fixed there. */
-const lookup = async (kind: 'web' | 'news', query: string): Promise<string> => (await invoke<{ page?: string }>('plugin:reapercommand|lookup', { kind, query })).page ?? '';
+/** The phone's own code fetches these: web pages may not. The addresses are fixed there. */
+export const lookup = async (kind: 'web' | 'news' | 'matches' | 'table' | 'rate' | 'coin', query: string): Promise<string> => (await invoke<{ page?: string }>('plugin:reapercommand|lookup', { kind, query })).page ?? '';
 
 async function web(query: string, signal: AbortSignal): Promise<string[]> {
   const found = readResults(await lookup('web', query).catch(() => ''));

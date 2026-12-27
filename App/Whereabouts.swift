@@ -31,6 +31,14 @@ final class Whereabouts: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// For the weather: the town, and the place about a kilometre exact.
+    @MainActor static func town() async -> [String: Any] {
+        guard let here = await now() else { return [:] }
+        let city = (try? await CLGeocoder().reverseGeocodeLocation(here).first)?.locality
+        let rough = { (n: Double) in (n * 100).rounded() / 100 }
+        return ["latitude": rough(here.coordinate.latitude), "longitude": rough(here.coordinate.longitude), "city": city ?? ""]
+    }
+
     @MainActor private static func wayToCar(_ p: Phrases) async -> String? {
         guard let place = UserDefaults.standard.array(forKey: carKey) as? [Double], place.count == 2 else {
             return p.say("You haven't told me where you parked. Say “Remember where I park”.", "Du hast mir noch nicht gesagt, wo du parkst. Sag beim Parken: „Merk dir, wo ich parke“.")
