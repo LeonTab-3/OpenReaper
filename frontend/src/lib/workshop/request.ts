@@ -17,7 +17,7 @@ const big = (word: string): string => word.charAt(0).toUpperCase() + word.slice(
 export function buildRequest(said: string): BuildRequest | null {
   const text = said.trim().replace(/[\s.!?]+$/, '');
   const m = text.match(FIRST) ?? text.match(LAST);
-  if (!m || (m[4] && NOT.test(m[4]))) return null;
+  if (!m || (m[4] && NOT.test(m[4])) || /\bqr[- ]?code\b/i.test(m[2])) return null; // instant/code.ts draws those
   if (!m[1] && !/^(?:[\p{L}-]+ )?(?:python|java|html|css|php|code|web)/iu.test(m[2]) && !/\b(?:mir|uns)\b/i.test(text)) return null;
   const topic = (m[4] ?? '').split(/[\s,.:]+/).filter((w) => w && !SMALL.test(w)).slice(0, 2);
   return { wish: text, name: [...topic, m[2].split(' ').pop() ?? ''].map(big).join(' ').slice(0, 40), isPage: !!m[3] };

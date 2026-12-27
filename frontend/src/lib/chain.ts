@@ -6,7 +6,7 @@ import { SWITCH } from './switches';
 
 const MOST = 4;
 /** What comes after these is your own text: an "und" in it belongs there. */
-const OWN_WORDS = new Set(['message', 'letterat', 'dictate', 'sendplace', 'copy', 'remindon', 'remindat', 'remindin', 'every', 'event', 'web', 'cancel']);
+const OWN_WORDS = new Set(['message', 'letterat', 'dictate', 'sendplace', 'copy', 'remindon', 'remindat', 'remindin', 'every', 'event', 'eventdrop', 'eventmove', 'web', 'cancel']);
 /** These leave Reaper, and iOS opens the next thing only from the front. */
 const LEAVES = new Set(['open', 'call', 'playthis', 'settings', 'route']);
 const NEXT = /\s*,?\s+(?:und|and)(?:\s+(?:dann|danach|then))?\s+|\s*,\s*(?:dann|danach|then)?\s*|\s+(?:danach|dann|then)\s+/iu;

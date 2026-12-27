@@ -9,6 +9,10 @@ const GO = '(?:bringe?|fahre?|navigiere?|führe?) mich';
 const way = (how: string, to: string): Command => ({ action: 'route', kind: BY.find(([shape]) => shape.test(how))?.[1] ?? 'car', text: to.trim() });
 
 export const WAYS: Rule[] = [
+  ['wie hoch (?:bin ich|ist es hier|liegt das hier)(?: hier| gerade)*|(?:meine )?höhe(?: über (?:dem meer|null))?', () => ({ action: 'whereami', kind: 'height' })],
+  ['wie schnell (?:fahre?|bin|laufe?|gehe?) (?:ich|wir)(?: gerade| hier)*|tacho|mein tempo', () => ({ action: 'whereami', kind: 'speed' })],
+  ['(?:zeige? mir (?:den )?)?kompass|wo ist (?:norden|süden|osten|westen)|in welche (?:himmels)?richtung (?:schaue?|gehe?|laufe?|fahre?) ich(?: gerade)?', () => ({ action: 'compass' })],
+  ['(?:sprich|rede) (?:etwas |ein bisschen |mal )*(lauter|leiser)', (m) => ({ action: /lauter/i.test(m[1]) ? 'louder' : 'quieter' })],
   [`(?:${GO} |(?:der )?weg |route |wie kom(?:me?|m) ich (?:am besten )?)?${HOW} ${TO}`, (m) => way(m[1], m[2])],
   [`(?:${GO}|(?:der )?weg|route|wie kom(?:me?|m) ich|wie lange (?:brauche ich|dauert es)) ${TO} ${HOW}`, (m) => way(m[2], m[1])],
   [`wie weit ist (?:es )?(?:noch )?(?:nach|bis(?: nach| zu[mr]?)?) (?!weihnachten|silvester|ostern)(.{2,60})`, (m) => ({ action: 'route', text: m[1] })],

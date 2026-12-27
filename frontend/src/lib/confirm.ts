@@ -1,7 +1,7 @@
 /** Reaper asked "Abschicken?" or "Wen meinst du?". The iPhone app holds the message (App/Hands.swift); here is only your answer. */
 import type { Command } from './commands';
 
-const YES = /^(?:(?:ja|jo|jap|jawohl|klar|okay|ok|yes|yeah|sure|bitte|mach|passt|genau)[\s,]*)*(?:(?:schicke?|sende?)(?: (?:es|sie|die nachricht|it))?(?: ab| los| raus)?|abschicken|absenden|senden|raus damit|send)?$/i;
+const YES = /^(?:(?:ja|jo|jap|jawohl|klar|okay|ok|yes|yeah|sure|bitte|mach|passt|genau)[\s,]*)*(?:(?:schicke?|sende?)(?: (?:es|sie|die nachricht|it))?(?: ab| los| raus)?|abschicken|absenden|senden|raus damit|send|lösche?n?(?: (?:ihn|es|den))?|verschiebe?n?(?: (?:ihn|es|den))?)?$/i;
 const NO = /^(?:nein|nee|ne|nö|stopp?|abbrechen|abbruch|lass(?: es| das)?|doch nicht|nicht (?:ab)?(?:schicken|senden)|no|nope|cancel|don['’]t(?: send(?: it)?)?)(?:[\s,].*)?$/i;
 const COUNTED = [/^(?:der |die |den )?(?:erste[nr]?|first|eins)$/i, /^(?:der |die |den )?(?:zweite[nr]?|second|zwei)$/i, /^(?:der |die |den )?(?:dritte[nr]?|third|drei)$/i, /^(?:der |die |den )?(?:vierte[nr]?|fourth|vier)$/i];
 const SEND_NOW = 'reaper.send.now';

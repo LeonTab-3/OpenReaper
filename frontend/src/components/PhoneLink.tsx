@@ -1,28 +1,17 @@
 /** @jsxImportSource @/i18n */
 import { onIos, phoneWords } from '../lib/platform';
 import { t } from '../i18n/translate';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScanLine, X } from 'lucide-react';
 import { cloudNames, pcKeys } from '../lib/brain';
 import { readQr, type PhoneLink } from '../lib/phone';
-import { linkCode, parseTailnetAddress, qr, readLinkCode } from '../lib/qr';
+import { linkCode, parseTailnetAddress, readLinkCode } from '../lib/qr';
+import { QrCode } from './windows/QrCode';
 import { CAM_CSS, openCam } from './PhoneVision';
 
 /** On the PC: the code the phone scans. Dark on white, with the quiet border readers need. */
 export function LinkQr({ address, pairKey }: { address: string; pairKey: string }) {
-  const path = useMemo(() => {
-    try {
-      return qr(linkCode(address, pairKey)).flatMap((row, y) => row.map((on, x) => (on ? `M${x + 4} ${y + 4}h1v1h-1z` : ''))).join('');
-    } catch {
-      return ''; // a very long PC name: type it in instead
-    }
-  }, [address, pairKey]);
-  if (!path) return null;
-  return (
-    <svg viewBox="0 0 45 45" role="img" aria-label="QR code that links your phone" shapeRendering="crispEdges" style={{ width: 220, maxWidth: '100%', borderRadius: 12, background: '#fff' }}>
-      <path d={path} fill="#000" />
-    </svg>
-  );
+  return <QrCode text={linkCode(address, pairKey)} label="QR code that links your phone" />; // draws nothing for a very long PC name: type it in instead
 }
 
 /** Validate a manually typed PC link using the same https + *.ts.net rule as the QR code. */

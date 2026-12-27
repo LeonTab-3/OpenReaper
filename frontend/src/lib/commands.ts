@@ -12,7 +12,7 @@ import { ON_IOS, ON_IOS_DE } from './commandsIos';
 import { onIos } from './platform';
 import { SWITCHES, SWITCHES_DE } from './switches';
 
-export type Command = { action: string; text?: string; number?: number; hour?: number; minute?: number; date?: string; kind?: string; who?: string; days?: number[]; lang?: 'de'; fromAi?: boolean; steps?: Command[] };
+export type Command = { action: string; text?: string; number?: number; hour?: number; minute?: number; date?: string; from?: string; kind?: string; who?: string; days?: number[]; lang?: 'de'; fromAi?: boolean; steps?: Command[] };
 
 /** "7", "7:30 am", "19:05", "noon": the next time the clock shows that. */
 export function nextClock(text: string, now: Date, morning = false): Date | null {

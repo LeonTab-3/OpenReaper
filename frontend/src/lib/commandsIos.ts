@@ -2,6 +2,7 @@
 import type { Command } from './commands';
 import { repeats } from './alarms';
 import { EVERYDAY } from './everyday';
+import { APPOINTMENTS } from './appointments';
 import { WAYS } from './ways';
 import { findWhen, stamp } from './when';
 
@@ -34,6 +35,7 @@ const save = (name: string, number: string): Command => ({ action: 'addcontact',
 
 export const ON_IOS_DE: Rule[] = [
   ...WAYS,
+  ...APPOINTMENTS,
   ...EVERYDAY,
   ['wo bin ich(?: hier| gerade| eigentlich)*|(?:wie|was) ist (?:hier die|meine) adresse|(?:sage?|zeige?) mir,? wo ich (?:gerade )?bin', () => ({ action: 'whereami' })],
   ['(?:merke?|speicher[en]?)(?: dir)?,? (?:wo ich (?:gerade )?(?:parke|geparkt habe|stehe)|wo (?:mein|das) auto (?:steht|ist)|(?:meinen|den) parkplatz)|ich (?:parke|habe) hier(?: geparkt)?', () => ({ action: 'park' })],

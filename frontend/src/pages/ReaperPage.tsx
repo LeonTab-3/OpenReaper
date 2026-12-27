@@ -1105,6 +1105,7 @@ export function ReaperPage() {
         (own && quick(text, inGerman));
       const current: Live | null = !did && isFree && !commands && !visionRef.current && !flyingRef.current ? await live(text, abort.signal) : null;
       if (runId !== runIdRef.current) return;
+      if (settled?.windows) setWindows(settled.windows);
       if (current?.note) setWindows(windowsFrom(current.note));
       const done =
         did || current?.say ||

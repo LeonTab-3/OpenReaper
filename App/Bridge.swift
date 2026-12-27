@@ -197,7 +197,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         switch command {
         case "run":
             guard let said = await commands.run(try read(args)) else { return [:] }
-            return ["said": said, "asks": Hands.isAsking, "sure": Hands.isSure, "choices": PeopleActions.choices]
+            return ["said": said, "asks": Hands.isAsking || Appointments.isAsking, "sure": Hands.isSure, "choices": PeopleActions.choices]
         case "gethands":
             try Hands.get(over: webView)
             return nil

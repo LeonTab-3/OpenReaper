@@ -1,3 +1,4 @@
+import { instant } from './index';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { aboutMe, ownCity } from './aboutMe';
 import { chat } from './chat';
@@ -91,4 +92,23 @@ describe('about me', () => {
     expect(aboutMe('Wann habe ich Geburtstag?', NOW)).toContain('4. Juni');
   });
   it.each(['Ich bin müde', 'Mein Passwort ist geheim', 'Ich bin nicht da', 'Mein Name ist nicht wichtig'])('leaves alone: %s', (said) => expect(aboutMe(said)).toBeNull());
+});
+
+describe('quiz and QR codes', () => {
+  it('asks, counts and goes on', () => {
+    const first = instant('Quiz', 'Boss')?.text ?? '';
+    expect(first).toMatch(/\? A: .+\. B: .+\. C: .+\.$/);
+    const { right } = JSON.parse(localStorage.getItem('reaper.quiz') ?? '{}') as { right: string };
+    expect(instant(right, 'Boss')?.text).toBe('Richtig! 1 von 1. Noch eine?');
+    expect(instant('Noch eine', 'Boss')?.text).toMatch(/A: /);
+    expect(instant('Keine Ahnung', 'Boss')?.text).toMatch(/^Nein, es ist .+ 1 von 2/);
+  });
+  it('makes codes for pages and Wi-Fi', () => {
+    expect(instant('Mach einen QR-Code mit www.google.de', 'Boss')?.windows?.[0].code).toBe('https://www.google.de');
+    expect(instant('QR-Code für WLAN Fritz;Box mit Passwort Ab12', 'Boss')?.windows?.[0].code).toBe('WIFI:T:WPA;S:Fritz\\;Box;P:Ab12;;');
+    expect(instant('Mach einen QR-Code für mein WLAN', 'Boss')?.windows).toBeUndefined();
+    expect(instant('Scann den QR-Code', 'Boss')).toBeNull();
+  });
+  it('offers its games', () => expect(instant('Lass uns ein Spiel spielen', 'Boss')?.text).toMatch(/Quiz/));
+  it('spells', () => expect(instant('Wie schreibt man Hase', 'Boss')?.text).toBe('H, A, S, E.'));
 });

@@ -11,6 +11,10 @@ const IPHONE_NOTES: Notes[] = [
     version: '2.7.0',
     items: [
       ['Dein eigenes Modell', 'Lade eine GGUF-Datei aus der App Dateien, dann denkt Reaper damit statt mit Gemma. Gemma, Qwen, Llama und Mistral gehen. Unter Einstellungen, KI und Schlüssel.'],
+      ['Termine ändern', '„Lösch den Termin morgen um 10“, „Verschieb den Friseur auf 11 Uhr“. Er fragt vorher nach.'],
+      ['QR-Codes', '„Mach einen QR-Code mit www.google.de“ oder „für WLAN Fritzbox mit Passwort 1234“.'],
+      ['Quiz', 'Sag „Quiz“ und antworte mit A, B oder C.'],
+      ['Kompass, Höhe, Tempo', '„Wo ist Norden?“, „Wie hoch bin ich?“, „Wie schnell fahre ich?“'],
     ],
   },
   {

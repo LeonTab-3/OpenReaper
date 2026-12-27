@@ -100,3 +100,5 @@ it('gives photos names that code can use', () => {
   expect(pictureName('Süßer Hund (1).HEIC')).toBe('bilder/suesser-hund-1.jpg');
   expect(pictureName('.png')).toBe('bilder/bild.jpg');
 });
+
+it('leaves QR codes to instant/code.ts', () => expect(buildRequest('Mach einen QR-Code mit www.google.de')).toBeNull());

@@ -15,6 +15,8 @@ final class InstantCommands {
         var minute: Int?
         var lang: String?
         var date: String?
+        /// "eventmove": when it is now.
+        var from: String?
         var kind: String?
         var who: String?
         var days: [Int]?
@@ -73,7 +75,10 @@ final class InstantCommands {
     func run(_ r: Request) async -> String? {
         let p = Phrases(code: r.lang)
         PeopleActions.forgetChoices()
-        if r.action != "confirm" { Hands.forget() }
+        if r.action != "confirm" {
+            Hands.forget()
+            Appointments.forget()
+        }
         let text = (r.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if r.action == "open", AppLinks.find(text) == nil { return nil } // no promise for an app it doesn't know
         if Self.needsFront.contains(r.action), UIApplication.shared.applicationState == .background {
@@ -107,6 +112,9 @@ final class InstantCommands {
         case "remindplace": return await lists.remind(text, at: r.place ?? "", whenLeaving: r.kind == "leave", p)
         case "todos": return await lists.read(shopping: r.kind == "shopping", p)
         case "lock": return Hands.lock(p)
+        case "eventdrop", "eventmove": return await Appointments.ask(r, text, p)
+        case "compass": return await Compass.said(p)
+        case "confirm" where Appointments.isAsking: return Appointments.answer(yes: r.number == 1, p)
         case "confirm": return await Hands.answer(yes: r.number == 1, p)
         case "shortcut": return await shortcuts.run(text, isSwitch: r.kind == "switch", p)
         case "settings": return await openSettings(text, p)

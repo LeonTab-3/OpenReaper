@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { t } from '../../i18n/translate';
 import type { Win } from '../../lib/windows/window';
 import { useHit } from '../../lib/feel';
+import { QrCode } from './QrCode';
 import { Beams } from './Beams';
 import { WINDOWS_CSS } from './css';
 import { Rows } from './Rows';
@@ -39,6 +40,7 @@ export function Windows({ items, away, onClose }: { items: Win[]; away: boolean;
               {w.big && <strong>{w.big}</strong>}
               {w.heading && <h3>{w.heading}</h3>}
               {w.text && <p>{w.text}</p>}
+              {w.code && <QrCode text={w.code} />}
               {w.rows && <Rows items={w.rows} />}
             </div>
           </article>

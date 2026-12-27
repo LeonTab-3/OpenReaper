@@ -25,6 +25,14 @@ final class Whereabouts: NSObject, CLLocationManagerDelegate {
             let text = p.say("I am here", "Ich bin hier") + (street.map { ": \($0)" } ?? "") + " " + OutLinks.place(latitude, longitude)
             guard let post = OutLinks.Post(rawValue: kind) else { return await PeopleActions.write(text, to: who, by: kind, p) }
             return await PeopleActions.send(text, to: who, post, spoken: p.say("your location", "dein Standort") + (street.map { ", \($0)" } ?? ""), p)
+        case _ where r.kind == "height":
+            guard here.verticalAccuracy > 0 else { return p.say("I can't tell the height here.", "Die Höhe kann ich hier nicht messen.") }
+            let metres = Int(here.altitude.rounded())
+            return p.say("About \(metres) metres above the sea.", "Etwa \(metres) Meter über dem Meer.")
+        case _ where r.kind == "speed":
+            guard here.speed >= 0 else { return p.say("I can't tell your speed yet. Ask again while you move.", "Dein Tempo sehe ich noch nicht. Frag nochmal, wenn du unterwegs bist.") }
+            let speed = Int((here.speed * 3.6).rounded())
+            return speed < 2 ? p.say("You are standing still.", "Du stehst.") : p.say("About \(speed) kilometres per hour.", "Etwa \(speed) Kilometer pro Stunde.")
         default:
             guard let street = await address(of: here) else { return p.say("I have the place, but no street without internet.", "Ich habe den Ort, aber ohne Internet keine Straße dazu.") }
             return p.say("You are here: \(street).", "Du bist hier: \(street).")

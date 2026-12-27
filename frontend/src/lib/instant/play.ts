@@ -47,6 +47,7 @@ export function play(said: string, random = Math.random): Told | null {
     localStorage.setItem(NUMBER, String(1 + Math.floor(random() * HIGHEST)));
     return only(`Ich denke an eine Zahl von 1 bis ${HIGHEST}. Rate.`);
   }
+  if (/^(?:lass uns |spiel(?:e)?(?: mit mir)? |wollen wir |ich will )?(?:(?:ein|was|etwas|nen) )?(?:spiel(?:en?)?)(?: spielen| spiel)?$/i.test(text) && /spiel/i.test(text)) return only('Gern: Quiz, Zahlenraten oder Schere, Stein, Papier?');
   if (/^\d{1,3}$/.test(text)) return only(guess(Number(text)));
   if (/^(?:ich gebe auf|auflösen|was war die zahl)$/i.test(text)) {
     const wanted = localStorage.getItem(NUMBER);
@@ -62,6 +63,6 @@ export function play(said: string, random = Math.random): Told | null {
   if (down > 0 && down <= MOST_COUNTED) return only(`${Array.from({ length: down }, (_, i) => down - i).join(', ')}. Null!`);
   const two = text.match(DECIDE) ?? text.match(/^(\p{Lu}[\p{L}-]{1,30}) oder (\p{Lu}[\p{L}-]{1,30})$/u) ?? text.match(/^entscheide? zwischen (.{1,40}?) und (.{1,40})$/i);
   if (two) return only(`${big(pick([two[1], two[2]], random))}.`);
-  const word = text.match(/^(?:buchstabier(?:e)?|wie buchstabiert man) (?:mir )?(?:das wort )?(\p{L}{2,30})$/iu);
+  const word = text.match(/^(?:buchstabier(?:e)?|wie (?:buchstabiert|schreibt) man) (?:mir )?(?:das wort )?(\p{L}{2,30})$/iu);
   return only(word ? `${[...word[1].toUpperCase()].join(', ')}.` : null);
 }

@@ -8,7 +8,7 @@ const NICKS: Record<string, string> = { bvb: 'Dortmund', 'fc bayern': 'Bayern', 
 const CLUB = '((?:der |die )?(?:fc |1\\. fc |vfb |vfl |sc |rb |tsg |fsv )?[\\p{L}. ]{2,30}?(?: 04| 05| 96)?)';
 const LAST = new RegExp(`^(?:wie (?:hat|haben) ${CLUB} (?:(?:gestern|heute|zuletzt|am wochenende) )?gespielt|(?:hat|haben) ${CLUB} (?:(?:gestern|heute) )?(?:gewonnen|verloren)|wie steht(?:['’]?s| es)? bei ${CLUB})$`, 'iu');
 const NEXT = new RegExp(`^(?:wann spiel(?:t|en) ${CLUB}(?: (?:wieder|als nächstes|das nächste mal))?|gegen wen spiel(?:t|en) ${CLUB}(?: (?:heute|als nächstes|am wochenende))?|(?:das )?nächstes? spiel (?:von|vom) ${CLUB}|spiel(?:t|en) ${CLUB} heute)$`, 'iu');
-const TABLE = /^(?:(?:zeige?(?: mir)?|wie (?:ist|steht)) )?(?:die )?(?:(?:tabelle (?:der|in der) )?((?:2\. |zweiten? |3\. |dritten? )?)(?:bundesliga|liga)(?:[- ]?tabelle)?|bundesligatabelle)$/i;
+const TABLE = /^(?:(?:zeige?(?: mir)?|wie (?:ist|steht)) )?(?:die )?(?:tabelle|(?:tabelle (?:der|in der) )?((?:2\. |zweiten? |3\. |dritten? )?)(?:bundesliga|liga)(?:[- ]?tabelle)?|bundesligatabelle)$/i;
 const LEADER = /^wer (?:ist (?:gerade )?(?:tabellenführer|erster|auf platz (?:1|eins))|führt)(?: (?:in|die) (?:der )?(?:bundesliga|tabelle)(?: an)?)?$/i;
 const SEASON_STARTS = 6; // July
 
