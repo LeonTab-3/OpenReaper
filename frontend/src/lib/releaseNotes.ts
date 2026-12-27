@@ -8,6 +8,14 @@ export type Notes = { version: string; items: [title: string, text: string][] };
 
 const IPHONE_NOTES: Notes[] = [
   {
+    version: '2.5.0',
+    items: [
+      ['Versteht, wie du wirklich redest', '„Digga ruf Max an“, „Kannst mal Max anrufen“, „Licht an“, „Mach Flugmodus rein“.'],
+      ['Mehr Nachrichten', '„Gratulier Max zum Geburtstag“, „Wünsch Lisa gute Besserung“, „Frag Max und Lisa, ob sie mitkommen“.'],
+      ['Hilft dir auf die Sprünge', 'Versteht er einen Befehl nicht, sagt er dir, wie du ihn sagen kannst.'],
+    ],
+  },
+  {
     version: '2.4.0',
     items: [
       ['Er weiß, wen du meinst', '„Ruf Lisa an“, danach „Schreib ihr, dass ich später komme“ oder „Ruf nochmal an“.'],
