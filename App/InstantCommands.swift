@@ -1,0 +1,262 @@
+import AVFoundation
+import MediaPlayer
+import UIKit
+import ReaperCore
+
+/// The instant commands (frontend/src/lib/commands.ts). `run` gives what Reaper says, or nil when the
+/// iPhone can't do it: the sentence then goes to the AI.
+@MainActor
+final class InstantCommands {
+    struct Request: Codable {
+        let action: String
+        var text: String?
+        var number: Int?
+        var hour: Int?
+        var minute: Int?
+        var lang: String?
+        var date: String?
+        var kind: String?
+        var who: String?
+        var days: [Int]?
+        /// An AI or a routine asks for it, not you.
+        var careful: Bool?
+    }
+
+    private static let day = 86_400
+    private let reminders = Reminders()
+    private let knob = VolumeKnob()
+    private let shortcuts = Shortcuts()
+    private let lists = Lists()
+    init() { reminders.onTap = { [weak self] wanted in Task { await self?.runInFront(wanted) } } }
+
+    /// The tap brings Reaper to the front, which takes iOS a moment.
+    private func runInFront(_ wanted: Request) async {
+        for _ in 0..<30 where UIApplication.shared.applicationState != .active { try? await Task.sleep(for: .milliseconds(100)) }
+        guard UIApplication.shared.applicationState == .active else { return }
+        let p = Phrases(code: wanted.lang)
+        Hands.mayAsk = false
+        defer { Hands.mayAsk = true }
+        let said = await run(wanted) ?? p.say("That didn't work. Is the app installed?", "Das hat nicht geklappt. Ist die App installiert?")
+        try? await Task.sleep(for: .seconds(1))
+        // Still here: nothing opened, so you should hear why.
+        if UIApplication.shared.applicationState == .active { await reminders.tell(said) }
+    }
+
+    let phone = PhoneActions()
+    /// iOS lets Reaper open another app only while Reaper itself is in front.
+    private static let needsFront: Set<String> = ["open", "call", "playthis", "settings", "route", "web", "message", "shortcut", "lock", "sendplace", "findcar", "store"]
+
+    func run(_ r: Request) async -> String? {
+        let p = Phrases(code: r.lang)
+        PeopleActions.forgetChoices()
+        if r.action != "confirm" { Hands.forget() }
+        let text = (r.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if r.action == "open", AppLinks.find(text) == nil { return nil } // no promise for an app it doesn't know
+        if Self.needsFront.contains(r.action), UIApplication.shared.applicationState == .background {
+            guard await reminders.offer(r, title: p.say("Tap here", "Tipp hier"), text: p.say("Then I do it at once.", "Dann mache ich es sofort.")) else { return Self.notAllowed(p) }
+            return p.say("iOS only lets me do that from the front. Tap the message on your screen.", "Das lässt iOS mich nur von vorne machen. Tipp auf die Nachricht auf deinem Bildschirm.")
+        }
+        switch r.action {
+        case "alarm", "remindat", "every":
+            guard let hour = r.hour, let minute = r.minute, (0...23).contains(hour), (0...59).contains(minute) else { return nil }
+            let days = (r.days ?? []).filter { (1...7).contains($0) }
+            return await ring(atHour: hour, minute, days: days, text: text, isAlarm: r.action == "alarm", p)
+        case "cancel", "pending":
+            guard let kind = Pending.Kind(rawValue: r.kind ?? "") else { return nil }
+            return r.action == "cancel" ? await cancel(kind, r, text: text, p) : await pending(kind, p)
+        case "timer", "remindin":
+            guard let seconds = r.number, (1...Self.day).contains(seconds) else { return nil }
+            return await ring(in: seconds, text: text, isTimer: r.action == "timer", p)
+        case "remindon":
+            guard let parts = r.date.flatMap(Moment.parts), let date = Calendar.current.date(from: parts), date > Date(), !text.isEmpty else { return nil }
+            let rings = await reminders.ring(.reminder, title: p.say("Reminder", "Erinnerung"), text: text, at: date, stop: "")
+            if rings == .notAllowed { return Self.notAllowed(p) }
+            return p.say("I'll remind you on \(p.day(date)): \(text).", "Ich erinnere dich am \(p.day(date)): \(text).")
+        case "pause", "play", "next", "previous": return await music(r.action, p)
+        case "louder", "quieter", "volume": return await volume(r, p)
+        case "torch": return torch(on: r.number == 1, p)
+        case "battery": return battery(p)
+        case "todo": return await lists.add(text, shopping: r.kind == "shopping", p)
+        case "todos": return await lists.read(shopping: r.kind == "shopping", p)
+        case "lock": return Hands.lock(p)
+        case "confirm": return await Hands.answer(yes: r.number == 1, p)
+        case "shortcut": return await shortcuts.run(text, isSwitch: r.kind == "switch", p)
+        case "settings": return await openSettings(text, p)
+        case "open":
+            guard let app = AppLinks.find(text), await UIApplication.shared.open(app.url) else { return nil }
+            return p.say("Opening \(app.name).", "Ich öffne \(app.name).")
+        case "call":
+            if r.who != nil { return await callWho(r, text: text, p) }
+            guard let url = PhoneNumber.url(text), await UIApplication.shared.open(url) else { return nil }
+            return p.say("Press call when you're ready.", "Tipp auf Anrufen, wenn du so weit bist.")
+        case "playthis":
+            if r.kind == "spotify", !text.isEmpty, let url = OutLinks.spotify(text), await UIApplication.shared.open(url) {
+                return p.say("Here is \(text) on Spotify.", "Hier ist \(text) auf Spotify.")
+            }
+            guard !text.isEmpty, let url = Self.youtube(text), await UIApplication.shared.open(url) else { return nil }
+            return p.say("Here is \(text) on YouTube.", "Hier ist \(text) auf YouTube.")
+        case "store":
+            guard let url = OutLinks.store(text), await UIApplication.shared.open(url) else { return nil }
+            return p.say("Here is \(text) in the App Store.", "Hier ist \(text) im App Store.")
+        case "message" where r.who != nil && r.kind != "mail": return await PeopleActions.run(r, text: text, p)
+        case "whereami", "park", "findcar", "sendplace": return await Whereabouts.run(r, p)
+        case "contact", "addcontact", "nickname": return await PeopleActions.run(r, text: text, p)
+        default: return await phone.run(r, text: text, p)
+        }
+    }
+
+    /// "Ruf Mama und Papa an": Mama now, and a message on the screen that brings you to Papa.
+    private func callWho(_ r: Request, text: String, _ p: Phrases) async -> String? {
+        let said = await PeopleActions.run(r, text: text, p)
+        guard let said, let next = PeopleActions.later, PeopleActions.choices.isEmpty else { return said }
+        var order = r
+        order.who = next
+        order.text = next
+        guard await reminders.offer(order, title: p.say("Next: \(next)", "Danach: \(next)"), text: p.say("Tap when you have hung up.", "Tipp hier, wenn du aufgelegt hast.")) else { return said }
+        return said + p.say(" After that, tap the message for \(next).", " Danach tippst du auf die Mitteilung für \(next).")
+    }
+
+    private static func youtube(_ what: String) -> URL? {
+        var page = URLComponents(string: "https://www.youtube.com/results")
+        page?.queryItems = [URLQueryItem(name: "search_query", value: String(what.prefix(100)))]
+        return page?.url
+    }
+
+    // MARK: Alarms, timers, reminders
+    private func ring(atHour hour: Int, _ minute: Int, days: [Int] = [], text: String, isAlarm: Bool, _ p: Phrases) async -> String? {
+        guard let next = Calendar.current.nextDate(after: Date(), matching: DateComponents(hour: hour, minute: minute, second: 0), matchingPolicy: .nextTime) else { return nil }
+        let title = isAlarm ? p.say("Alarm", "Wecker") : p.say("Reminder", "Erinnerung")
+        let time = days.isEmpty ? p.clock(hour, minute) : "\(p.repeating(days)), \(p.clock(hour, minute))"
+        let rings = await reminders.ring(isAlarm ? .alarm : .reminder, title: title, text: text, at: next, days: days, stop: p.say("Stop", "Stopp"))
+        if rings == .notAllowed { return Self.notAllowed(p) }
+        if !isAlarm {
+            return days.isEmpty ? p.say("I'll remind you at \(time): \(text).", "Ich erinnere dich um \(time): \(text).") : p.say("I'll remind you \(time): \(text).", "Ich erinnere dich \(time): \(text).")
+        }
+        let set = days.isEmpty ? p.say("Alarm set for \(time).", "Wecker auf \(time) gestellt.") : p.say("Alarm set: \(time).", "Wecker gestellt: \(time).")
+        return rings == .asAlarm ? set : set + p.say(" It comes as a notification, so keep silent mode off.", " Er kommt als Mitteilung, also lass den Ton an.")
+    }
+
+    private func ring(in seconds: Int, text: String, isTimer: Bool, _ p: Phrases) async -> String {
+        let title = isTimer ? p.say("Time's up", "Zeit ist um") : p.say("Reminder", "Erinnerung")
+        let span = p.span(seconds)
+        let at = Date().addingTimeInterval(TimeInterval(seconds))
+        let rings = await reminders.ring(isTimer ? .timer : .reminder, title: title, text: isTimer ? span : text, at: at, stop: p.say("Stop", "Stopp"))
+        if rings == .notAllowed { return Self.notAllowed(p) }
+        return isTimer
+            ? p.say("Timer started: \(span).", "Timer läuft: \(span).")
+            : p.say("I'll remind you in \(span): \(text).", "Ich erinnere dich in \(span): \(text).")
+    }
+
+    /// "Is my alarm on?"
+    private func pending(_ kind: Pending.Kind, _ p: Phrases) async -> String {
+        let due = PendingRules.due(await reminders.pending(), kind)
+        if due.isEmpty { return Self.nothing(kind, p) }
+        return Self.list(due, p) + "."
+    }
+
+    private func cancel(_ kind: Pending.Kind, _ r: Request, text: String, _ p: Phrases) async -> String {
+        switch PendingRules.choose(await reminders.pending(), kind, everything: r.number == 1, hour: r.hour, minute: r.minute, text: text) {
+        case .nothing: return Self.nothing(kind, p)
+        case .which(let some): return p.say("There are several: \(Self.list(some, p)). Tell me which one, or say all.", "Da sind mehrere: \(Self.list(some, p)). Sag mir welchen, oder sag alle.")
+        case .these(let gone):
+            reminders.cancel(gone)
+            return p.say("Deleted: ", "Gelöscht: ") + (kind == .timer ? p.say("the timer", "Timer") : Self.list(gone, p)) + "."
+        }
+    }
+
+    private static func list(_ some: [Pending], _ p: Phrases) -> String {
+        some.prefix(5).map { p.pending($0) }.joined(separator: "; ")
+    }
+
+    private static func nothing(_ kind: Pending.Kind, _ p: Phrases) -> String {
+        switch kind {
+        case .alarm: return p.say("I have no alarm like that.", "So einen Wecker habe ich nicht gestellt. Die aus der Uhr-App sehe ich nicht.")
+        case .timer: return p.say("No timer is running.", "Bei mir läuft kein Timer.")
+        case .reminder: return p.say("I have no reminder like that.", "So eine Erinnerung habe ich nicht.")
+        }
+    }
+
+    private static func notAllowed(_ p: Phrases) -> String {
+        p.say("Please allow notifications for Reaper in the Settings app first.", "Bitte erlaube Reaper zuerst Mitteilungen in den Einstellungen.")
+    }
+
+    // MARK: Music
+    private func music(_ action: String, _ p: Phrases) async -> String {
+        if action == "pause" {
+            guard AudioSession.isMusicPlaying else { return p.say("Nothing is playing.", "Es läuft gerade nichts.") }
+            do { try AudioSession.pauseOthers() } catch { return p.say("I couldn't pause it. Please pause it in its app.", "Das ging nicht. Bitte pausiere es in der App.") }
+            return p.say("Paused.", "Pausiert.")
+        }
+        // Whatever plays, Spotify too: a shortcut may steer it.
+        if Hands.isReady, MPMusicPlayerController.systemMusicPlayer.nowPlayingItem == nil, UIApplication.shared.applicationState == .active {
+            AudioSession.letOthersPlay()
+            let step = action == "previous" ? "back" : action
+            if await Hands.use(.media(step, code: Hands.code)) == .done { return p.say("Done.", "Mach ich.") }
+        }
+        // iOS lets other apps steer Apple Music only.
+        guard await MPMediaLibrary.requestAuthorization() == .authorized else {
+            return p.say("Please allow Reaper to use Apple Music in the Settings app.", "Bitte erlaube Reaper Apple Music in den Einstellungen.")
+        }
+        let player = MPMusicPlayerController.systemMusicPlayer
+        guard player.nowPlayingItem != nil else {
+            return p.say("On the iPhone I can only control Apple Music, and nothing is loaded there.", "Auf dem iPhone kann ich nur Apple Music steuern, und dort ist nichts geladen.")
+        }
+        AudioSession.letOthersPlay()
+        switch action {
+        case "next": player.skipToNextItem()
+        case "previous": player.skipToPreviousItem()
+        default: player.play()
+        }
+        return action == "next" ? p.say("Next one.", "Nächstes Lied.") : action == "previous" ? p.say("The one before.", "Das Lied davor.") : p.say("Playing.", "Läuft.")
+    }
+
+    private func volume(_ r: Request, _ p: Phrases) async -> String? {
+        let step: Float = 0.12
+        let change: (Float) -> Float
+        switch r.action {
+        case "louder": change = { $0 + step }
+        case "quieter": change = { $0 - step }
+        default:
+            guard let percent = r.number, (0...100).contains(percent) else { return nil }
+            change = { _ in Float(percent) / 100 }
+        }
+        guard let level = await knob.turn(change) else { return p.say("Please use the volume buttons.", "Bitte nimm die Lautstärketasten.") }
+        switch r.action {
+        case "louder": return p.say("Louder.", "Lauter.")
+        case "quieter": return p.say("Quieter.", "Leiser.")
+        default:
+            let percent = Int((level * 100).rounded())
+            return percent == 0 ? p.say("Muted.", "Stumm.") : p.say("Volume \(percent) percent.", "Lautstärke \(percent) Prozent.")
+        }
+    }
+
+    // MARK: The phone itself
+    private func torch(on: Bool, _ p: Phrases) -> String {
+        guard let camera = AVCaptureDevice.default(for: .video), camera.hasTorch else { return p.say("This phone has no flashlight.", "Dieses Gerät hat keine Taschenlampe.") }
+        do {
+            try camera.lockForConfiguration()
+            defer { camera.unlockForConfiguration() }
+            guard camera.isTorchModeSupported(on ? .on : .off), !on || camera.isTorchAvailable else { throw Refusal("busy") }
+            camera.torchMode = on ? .on : .off
+        } catch {
+            return p.say("The camera is busy, so I can't switch the flashlight.", "Die Kamera ist belegt, darum geht die Taschenlampe gerade nicht.")
+        }
+        return on ? p.say("Flashlight on.", "Taschenlampe an.") : p.say("Flashlight off.", "Taschenlampe aus.")
+    }
+
+    private func battery(_ p: Phrases) -> String {
+        let device = UIDevice.current
+        device.isBatteryMonitoringEnabled = true
+        guard device.batteryLevel >= 0 else { return p.say("I can't read the battery here.", "Ich kann den Akku hier nicht ablesen.") }
+        let percent = Int((device.batteryLevel * 100).rounded())
+        let charging = device.batteryState == .charging || device.batteryState == .full
+        return p.say("Your battery is at \(percent) percent\(charging ? ", and charging" : "").", "Dein Akku ist bei \(percent) Prozent\(charging ? " und lädt" : "").")
+    }
+
+    /// Apple lets an app open only its own page there.
+    private func openSettings(_ page: String, _ p: Phrases) async -> String? {
+        guard let url = URL(string: UIApplication.openSettingsURLString), await UIApplication.shared.open(url) else { return nil }
+        if page == "main" { return p.say("Opening settings.", "Ich öffne die Einstellungen.") }
+        return p.say("The iPhone only lets me open my own settings page. Tap back there to reach the others.", "Das iPhone lässt mich nur meine eigene Seite öffnen. Tipp dort auf Zurück für den Rest.")
+    }
+}

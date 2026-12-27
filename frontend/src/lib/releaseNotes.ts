@@ -1,0 +1,199 @@
+/**
+ * What changed in each version of the phone app, newest first. It ships inside the app, so
+ * "What's new" works without internet. A test fails when the app's version has no notes here.
+ */
+import { onIos } from './platform';
+
+export type Notes = { version: string; items: [title: string, text: string][] };
+
+const IPHONE_NOTES: Notes[] = [
+  {
+    version: '2.3.0',
+    items: [
+      ['Versteht dich, egal wie du es sagst', '„Schick meinen Standort an Max“, „Kannst du Max auf WhatsApp schreiben, dass ich später komme“. Fehlt etwas, fragt er: „An wen?“'],
+      ['WhatsApp ohne Tippen', 'Für Leute, die du oft erreichst: einmal einrichten, dann schickt und klingelt er allein. Einstellungen, Reaper überall.'],
+      ['Ohne Nachfrage senden', 'Sag „Schick Nachrichten ab jetzt ohne zu fragen“. Zurück geht es mit „Schick Nachrichten nur mit Nachfrage“.'],
+      ['Mehr im Alltag', 'Foto machen, Apps im App Store suchen, Handy stumm. Und wo Apple wirklich Nein sagt, erklärt er dir den kürzesten Weg.'],
+    ],
+  },
+  {
+    version: '2.2.0',
+    items: [
+      ['Baut dir Webseiten, Spiele und Code', '„Bau mir eine Webseite über Hunde“. Code und Bilder liegen in deinem eigenen Ordner, auch in der App „Dateien“. Ansehen, ändern, eigene Fotos dazu, als ZIP teilen.'],
+      ['Mehrere auf einmal', '„Schreib Max, Lisa und Papa ich komme später“. Bei „Ruf Mama und Papa an“ kommt der Zweite nach dem Auflegen dran.'],
+      ['Dein Standort', '„Schick Max meinen Standort“, erst nach deinem Ja. „Wo bin ich?“ und „Merk dir, wo ich parke“ gehen auch.'],
+      ['Mehr Messenger', 'Telegram geht mit fertigem Text auf. Für Signal, Instagram und Snapchat kopiert er den Text, du fügst ihn ein.'],
+    ],
+  },
+  {
+    version: '2.1.0',
+    items: [
+      ['Fragt für dich', '„Frag Max, ob er heute Zeit hat“ wird zu „Hast du heute Zeit?“. „Sag Mama Bescheid, dass ich Brot mitbringe“ wird zu „Ich bringe Brot mit“.'],
+      ['Diktieren', 'Sag nur „Schreib Max“. Er fragt, was drinstehen soll.'],
+      ['Einkaufsliste', '„Setz Milch, Eier und Brot auf die Einkaufsliste“, „Was steht auf der Einkaufsliste?“, „Notiere Paket abholen“. Alles liegt in der App Erinnerungen.'],
+      ['Bringt dich nach Hause', 'Sag einmal „Ich wohne in der Musterstraße 5 in Berlin“. Danach reicht „Bring mich nach Hause“.'],
+      ['Versteht mehr beim Anrufen', '„Ruf Mama zurück“, „FaceTime Max“, „Ruf Oma auf dem Handy an“, „Öffne den Chat mit Max“.'],
+    ],
+  },
+  {
+    version: '2.0.0',
+    items: [
+      ['Er heißt jetzt OpenReaper', 'Neuer Name, neues Startbild, von LeonTabasco. Sag „Reaper“, und er hört zu. „Jarvis“ geht weiter.'],
+      ['Ruft wirklich an', '„Ruf Mama an“ klingelt mit dem neuen Kurzbefehl sofort. Auch „über FaceTime“, „Videoanruf mit Max“ und „auf dem Festnetz“.'],
+      ['Findet deine Kontakte', 'Auch wenn er „Sofie“ hört und sie „Sophie“ heißt. Gibt es zwei, fragt er nach. „Wenn ich Mama sage, meine ich Sabine Müller“ merkt er sich.'],
+      ['Schickt WhatsApp ab', '„Schreib Max ich komme später“, dann „Ja“. Lässt dein WhatsApp das nicht zu, ist der Chat fertig offen. Hol dir dafür den neuen Kurzbefehl: Einstellungen, Reaper überall.'],
+      ['Mehr über deine Kontakte', '„Welche Nummer hat Max?“, „Wann hat Oma Geburtstag?“, „Speicher 0170 1234567 als Max Müller“.'],
+    ],
+  },
+  {
+    version: '1.5.0',
+    items: [
+      ['Ein Kurzbefehl für alles', 'Du musst die Schalter nicht mehr einzeln anlegen. Einstellungen, Reaper überall, Kurzbefehl holen. Danach gehen WLAN, Bluetooth, Flugmodus, Hotspot, Nicht stören, Dunkelmodus und mehr.'],
+      ['Schickt Nachrichten ab', '„Schick Mama eine SMS: Ich komme später“. Er liest sie dir vor, und erst bei „Ja“ geht sie raus, als SMS oder iMessage. In WhatsApp tippst du weiter selbst auf Senden.'],
+      ['Nächstes Lied, auch bei Spotify', 'Weiter, zurück und Pause gehen jetzt auch, wenn die Musik nicht aus Apple Music kommt.'],
+      ['Sperr das Handy', 'Sag es, und es ist gesperrt.'],
+    ],
+  },
+  {
+    version: '1.4.0',
+    items: [
+      ['Hört dich, auch wenn die App zu ist', 'Mit Apples Stimmkurzbefehlen (ab iOS 18) sagst du „Reaper“, und er geht auf und hört zu. Danach öffnet er Apps ohne Tipp. Wie das geht: Einstellungen, Reaper überall.'],
+      ['WLAN, Bluetooth, Flugmodus', 'Leg dir einmal kurze Kurzbefehle wie „WLAN aus“ an, dann startet Reaper sie auf Zuruf. Mit „Starte den Kurzbefehl Filmabend“ geht das mit jedem anderen auch.'],
+      ['Bedient jede App', '„Übernimm die Steuerung“ schaltet Apples Sprachsteuerung ein: „Tippe auf Senden“, „Streiche nach oben“, in jeder App.'],
+      ['Mehreres auf einmal', '„Mach die Taschenlampe an und stell einen Timer auf 5 Minuten“, „WLAN und Bluetooth aus“.'],
+    ],
+  },
+  {
+    version: '1.3.3',
+    items: [
+      ['Wecker und Timer im Griff', '„Lösch den Timer“, „Wann klingelt mein Wecker?“, „Lösch den Wecker um 7“. Sind es mehrere, fragt er nach, statt den falschen zu löschen.'],
+      ['Jeden Tag', '„Weck mich werktags um halb sieben“ oder „Erinnere mich jeden Tag um 7 an die Tabletten“ wiederholt sich jetzt wirklich.'],
+      ['Uhrzeiten richtig', '„Um 5 vor 7“ heißt 6:55. Vorher stellte er den Wecker auf 5 Uhr.'],
+      ['Weiß es sofort', 'Tage bis Weihnachten, welcher Tag übermorgen ist, Kilometer in Meilen, Zufallszahlen.'],
+      ['Mehr Sätze', '„Volle Lautstärke“, „Google Turnschuhe“, „Wo ist die nächste Tankstelle?“, „Spiel Apache auf Spotify“.'],
+    ],
+  },
+  {
+    version: '1.3.2',
+    items: [['Sagt dir, wenn etwas nicht geht', 'Fehlt die App, die du über die Mitteilung öffnen willst, oder ist der Name nicht eindeutig, sagt er dir das jetzt.']],
+  },
+  {
+    version: '1.3.1',
+    items: [
+      ['Apps öffnen von überall', 'Sag „Reaper, öffne WhatsApp“, während eine andere App offen ist: Er schickt dir eine Mitteilung, ein Tipp darauf und sie geht auf.'],
+      ['Ruf Mama an', 'Er kennt jetzt deine Kontakte: „Ruf Mama an“ oder „Schreib Max, dass ich später komme“. Du tippst nur noch auf Anrufen oder Senden. Deine Kontakte bleiben auf dem Gerät.'],
+      ['Schont dein Gerät', 'Hinter anderen Apps gibt seine eigene KI den Speicher frei, und wenn das Gerät zu heiß ist, macht sie Pause.'],
+      ['Hört nach einem Anruf wieder zu', 'Öffne Reaper kurz, dann wartet er wieder auf seinen Namen.'],
+      ['Alle Zahlen', '„Fünfundsiebzig Minuten“ oder „anderthalb Stunden“ versteht er jetzt auch als Wort.'],
+    ],
+  },
+  {
+    version: '1.3.0',
+    items: [
+      ['Seine eigene KI', 'Reaper denkt jetzt selbst, direkt auf deinem Handy: kein Schlüssel, kein Konto, kein Internet. Einmal über WLAN laden: Einstellungen, KI und Schlüssel.'],
+      ['Immer zuhören', 'Sag „Reaper“ oder „Jarvis“, auch wenn eine andere App offen ist oder der Bildschirm aus. Einschalten: Einstellungen, Stimme und Sprache.'],
+      ['Neue Stimme', 'Klar, ruhig und tief. Das Knurren und Dröhnen ist weg.'],
+      ['Er versteht dich', '„Meine Nudeln brauchen neun Minuten“ stellt den Timer, „Ich muss morgen um sechs raus“ den Wecker.'],
+      ['Mehr Hände', 'Termine eintragen, an ein Datum erinnern, Helligkeit, Zwischenablage, Navigation, Nachrichten vorschreiben, Handy-Status, deinen neuesten Screenshot lesen.'],
+      ['Echte Wecker und Siri', 'Ab iOS 26 klingeln Wecker auch im Lautlos-Modus. Und du kannst „Hey Siri, rede mit Reaper“ sagen.'],
+      ['Sofort richtig', 'Uhrzeit, Datum und Rechenaufgaben beantwortet er ohne Nachdenken.'],
+    ],
+  },
+  {
+    version: '1.2.1',
+    items: [['Noch härtere Stimme', 'Tiefer, lauter und dreckiger, mit knurrendem Motor. Die Konsonanten bleiben scharf, damit du jedes Wort verstehst.']],
+  },
+  {
+    version: '1.2.0',
+    items: [
+      ['Maschinen-Stimme', 'Tiefer, härter, mit Motor und Stahl darin. Gemacht für den Lautsprecher im Handy.'],
+      ['Er zeigt es dir', 'Bei Wetter, Nachrichten, Terminen und Recherchen schießen Fenster aus dem Totenkopf.'],
+      ['Zeig mir …', 'Sag „Zeig mir 5 Business-Ideen“ oder „Vergleiche …“. Die Fenster öffnen sich, während er redet.'],
+      ['Neuer Look', 'Der Totenkopf erwacht beim Start. Neue Einrichtung, Einstellungen, Chat und Kamera, auf dem iPad mit zwei Spalten. Und er vibriert, wenn du tippst.'],
+      ['Gedächtnis', 'Im Chat siehst du, was er sich gemerkt hat, und löschst es mit einem Tipp.'],
+      ['Mission wie im Film', 'Turbo Mode, Code live getippt, fünf Lieferanten, sieben Automationen mit Testbestellungen und ein größeres Finale.'],
+    ],
+  },
+  {
+    version: '1.1.0',
+    items: [
+      ['Reapers eigene Stimme', 'Tief, metallisch und auf Deutsch. Sie entsteht auf deinem Handy, ohne Internet und ohne PC.'],
+      ['Antwortet sofort', 'Er spricht schon, während er noch denkt. Ist eine KI langsam, fragt er gleichzeitig die nächste.'],
+      ['Groq', 'Ein kostenloser Schlüssel für das schnellste Gehirn: Einstellungen, KI und Schlüssel.'],
+      ['Alles auf Deutsch', 'Oberfläche, Befehle, Gedächtnis und Routinen. Und er ist frecher geworden, Boss.'],
+      ['Ohne Apple Intelligence', 'Reaper denkt nur noch mit der KI, die du auswählst.'],
+    ],
+  },
+  {
+    version: '1.0.7',
+    items: [
+      ['Reaper auf dem iPhone', 'Stimme, Kamera, Gedächtnis, Routinen, Wetter und Nachrichten.'],
+      ['Timer und Wecker', 'Sie kommen als Mitteilung von Reaper. Im Stummmodus bleiben sie leise.'],
+    ],
+  },
+];
+/** What's new, for the phone you hold. */
+export const phoneNotes = (): Notes[] => (onIos() ? IPHONE_NOTES : NOTES);
+
+export const NOTES: Notes[] = [
+  {
+    version: '1.0.7',
+    items: [
+      ['Routines', 'One phrase does several things. Say “When I say movie time, volume 40 and open Netflix”. Then just say “Movie time”.'],
+      ['Teach Reaper a task', 'Say “Let me teach you to …” and do it once in any app. Reaper repeats it when you ask, without an AI. It asks before it sends, buys or deletes, and never learns passwords.'],
+      ['Pilot with only a Google key', 'When Google’s first AI is overloaded, Pilot asks a second one.'],
+      ['Clearer errors', 'Pilot says which error stopped it.'],
+      ['Fixed', 'Reaper no longer reads its own rules out loud.'],
+    ],
+  },
+  {
+    version: '1.0.6',
+    items: [
+      ['Updates from inside the app', 'Reaper tells you when a new version is out and installs it when you say so. Look yourself in Settings, About and help.'],
+      ['New Settings', 'Every topic has its own page. Your AI keys are under AI and keys.'],
+      ['The voice you choose', 'Male or female now also applies when Reaper speaks with your phone’s own voices.'],
+      ['Your language', 'Reaper answers in the language you speak, English or Hindi.'],
+      ['Your own look', 'The neural orb is the default. Choose another in Settings, Look and theme, or say “humanoid mode” and “orb mode”.'],
+      ['A quicker Pilot', 'It opens the app you name at once and no longer waits for a busy AI at every step. It also swipes through video feeds and does every part of a longer request.'],
+      ['Fixed', 'The humanoid no longer stays black on phones short of memory, and the chat never claims it took a picture or sent a message.'],
+    ],
+  },
+  {
+    version: '1.0.4',
+    items: [
+      ['Pilot works inside apps', 'It taps, scrolls and writes, and asks before it posts, sends, buys or deletes.'],
+      ['Answers without your PC', 'Weather, news and web search.'],
+      ['Memory', 'Say “Remember that I park on level 3”. Later ask “Where did I park?”'],
+      ['Timers, alarms and reminders', 'They also work when your clock app only takes alarms.'],
+    ],
+  },
+  {
+    version: '1.0.3',
+    items: [['Instant commands', 'Alarms, timers, music, volume, flashlight, calls and opening apps, without an AI key.']],
+  },
+  {
+    version: '1.0.2',
+    items: [
+      ['Pilot', 'Tap the crosshair and say what to do. Reaper taps and types for you.'],
+      ['Safer keys', 'Your AI keys are encrypted on the phone.'],
+    ],
+  },
+  {
+    version: '1.0.1',
+    items: [['Reaper on your phone', 'Talk, type or show it something with the camera. On its own, or linked to your PC.']],
+  },
+];
+
+const SEEN = 'ultron.notes.seen';
+
+/** The notes to show once after an update. A first install has nothing to compare, so it gets none. */
+export function unseenNotes(version: string): Notes | null {
+  const mine = version.split('-')[0];
+  if (!mine || localStorage.getItem(SEEN) === mine) return null;
+  const usedBefore = localStorage.getItem(SEEN) || localStorage.getItem('ultron.setup') || localStorage.getItem('ultron.settings');
+  const notes = phoneNotes().find((n) => n.version === mine);
+  if (usedBefore && notes) return notes;
+  notesSeen(mine);
+  return null;
+}
+export const notesSeen = (version: string) => localStorage.setItem(SEEN, version.split('-')[0]);

@@ -1,0 +1,113 @@
+/** "Ruf Mama an", "Schreib Max, dass ich später komme": the name goes to the phone, which finds the number (App/AddressBook.swift). */
+import type { Command } from './commands';
+import { direct, question, request } from './relayed';
+import { message } from './commandsIos';
+import { placeFor, reworded } from './wording';
+
+export { direct };
+
+const NAME = String.raw`(?:(?:an|den|die|der|dem|meine[nmr]?|mein) )?([\p{L}\p{M}][\p{L}\p{M}'’.-]*(?: [\p{L}\p{M}][\p{L}\p{M}'’.-]*){0,2}?)`;
+/** "Max, Lisa und Papa": the last one comes after "und", and every name begins with a capital. */
+const GROUP = /^((?:[\p{L}\p{M}'’.-]+ (?:mal |bitte )?)?)((?:(?:meine[nmr]?|mein) )?\p{Lu}[\p{L}\p{M}'’.-]*(?: \p{Lu}[\p{L}\p{M}'’.-]*)?(?:, (?:(?:meine[nmr]?|mein) )?\p{Lu}[\p{L}\p{M}'’.-]*(?: \p{Lu}[\p{L}\p{M}'’.-]*)?){0,5},? und (?:(?:meine[nmr]?|mein) )?\p{Lu}[\p{L}\p{M}'’.-]*)(?=[ :,]|$)/u;
+const WANT = String.raw`(?:(?:kannst|könntest) du |ich (?:will|möchte|muss|würde gerne?) )`;
+/** Words in the place of a name that are none. */
+const NOBODY = /^(?:mir|mich|dir|dich|uns|euch|ihn|ihm|ihr|sie|ihnen|es|das|was|etwas|alles|jemand(?:e[nm])?|niemand(?:e[nm])?|bescheid|noch|kurz|jetzt|einen?|eine[mr]?|kein.*|(?:den )?letzten?|auf|hier|an|gedicht|text|brief|geschichte|zusammenfassung|code|liste|notiz|e-?mails?|witz|guten?|danke|hallo|ja|nein|weiter|kürzer|länger|neu|nochmal|.* (?:auf|per|über|via|bei) .*)\b/i;
+/** Fire, ambulance and police: 112 reaches all of them, everywhere in Europe. iOS asks before it rings. */
+const HELP = /^(?:(?:den|die|einen?) )?(?:polizei|feuerwehr|notarzt|krankenwagen|rettungswagen|rettungsdienst|notruf)$/i;
+const BY = String.raw`(?: (?:per|über|auf|mit|via|bei) (?:dem )?(facetime|video|whatsapp|festnetz))?`;
+const CALLS = [`(?:rufe?|klingel)(?: bei)? (.{2,60}?)(?: jetzt| kurz| wieder)?${BY}(?: jetzt| kurz)? (?:an|zurück)`, `${WANT}(?:bei )?(.{2,60}?)${BY} (?:anrufen|zurückrufen)`,
+  `(?:telefoniere?|verbinde? mich|anruf|starte einen anruf) (?:mit|bei|an) (.{2,60}?)${BY}`, `(?:starte? (?:einen )?)?(video(?=[ -]?(?:anruf|call))|facetime)(?:[ -]?(?:anruf|call))?(?: (?:mit|bei|an))? (.{2,60})`].map((p) => new RegExp(`^${p}$`, 'iu'));
+const FETCH = /^(?:ruf|rufe|hol|hole) (.{2,40})$/iu;
+const KINDS: Record<string, string> = { facetime: 'facetime', video: 'video', whatsapp: 'whatsapp', festnetz: 'landline' };
+const DO = `^(?:${WANT})?`;
+const WAY = String.raw`(?: (?:auf|per|über|bei|via) (whatsapp|sms|imessage|telegram|signal|insta(?:gram)?|snap(?:chat)?))?`;
+const POST = '(whatsapp(?:[ -]nachricht)?|sms|nachricht|imessage|e-?mail|mail)';
+/** People who speak say no colon: the message starts where a sentence starts. */
+const START = String.raw`(?=(?:ich|wir|er|sie|es|du|ihr|bin|sind|hab|habe|komme?|kommst|hallo|hi|hey|danke|alles|wo|wann|was|wie|warum|kannst|kommt|hast|bist|willst|ob|guten?|bitte|okay|ok|sorry|yo|ey|na|moin|servus|digga|bro|brudi|alter|lass|mach|ruf|melde?|warte|denk|vergiss|frohe|liebe|kein|keine|nicht|viel|happy|heute|morgen|das|der|die)\b)`;
+const SEPARATOR = `(?:(,? dass |[:,] ?| mit(?: dem text)?:? | und sag:? )| ${START})`;
+const ASK = new RegExp(`${DO}frage?(?: mal)? ${NAME}${WAY},? (.{4,300})$`, 'iu');
+/** Only who, not what yet: then Reaper asks. */
+const EMPTY = [new RegExp(`${DO}(?:schreibe?|schicke?|sende?) ${NAME} (?:eine?|ne) ${POST}$`, 'iu'), new RegExp(`${DO}(?:schreibe?|schicke?|sende?)(?: (?:eine?|ne))? ${POST} an ${NAME}$`, 'iu'), new RegExp(`^[Ss]chreibe? (?=\\p{Lu})${NAME}${WAY}$`, 'u')];
+const WRITES = [
+  `(?:schreibe?|sage?|texte?|schicke?|sende?|antworte?) ${NAME}(?: bescheid)?${WAY}${SEPARATOR}(.{1,600})$`,
+  `(?:schreibe?|schicke?|sende?) ${NAME} (?:eine?|ne) ${POST}${SEPARATOR}(.{1,600})$`,
+  `(?:schreibe?|schicke?|sende?|mache?)(?: (?:eine?|ne))? ${POST} an ${NAME}${SEPARATOR}(.{1,600})$`,
+].map((p) => new RegExp(DO + p, 'iu'));
+
+/** What stands beside a name when you call: it always takes the mobile number, and iOS decides about the speaker. */
+const BESIDE = / (?:auf (?:dem |seinem |ihrem )?handy|(?:über|auf|mit) (?:den |dem )?lautsprecher|auf laut)(?= |$)/i;
+
+function call(spoken: string): Command | null {
+  const said = spoken.replace(BESIDE, '');
+  const digits = said.match(/^(?:rufe?|wähle?) (?:die (?:nummer )?)?(\+?\d[\d /()-]{2,20}?)(?: an)?$/i)?.[1];
+  if (digits) return { action: 'call', text: digits.replace(/[^\d+]/g, '') };
+  const fetched = said.match(FETCH)?.[1];
+  const m = CALLS.map((p) => said.match(p)).find(Boolean);
+  const [what, by] = m ? (/^(?:video|facetime)$/i.test(m[1]) ? [m[2], m[1]] : [m[1], m[2]]) : [fetched, undefined];
+  if (what && HELP.test(what)) return { action: 'call', text: '112' };
+  const name = m && what?.match(new RegExp(`^${NAME}$`, 'iu'))?.[1];
+  const kind = by && KINDS[by.toLowerCase()];
+  return name && !NOBODY.test(name) ? { action: 'call', text: name, who: name, ...(kind ? { kind } : {}) } : null;
+}
+
+const channel = (kind?: string): string => (/^(?:insta|snap)/i.test(kind ?? '') ? (/^insta/i.test(kind!) ? 'instagram' : 'snapchat') : /imessage/i.test(kind ?? '') ? 'sms' : (kind ?? 'whatsapp'));
+
+function ask(said: string): Command | null {
+  const m = said.match(ASK);
+  const text = m && !NOBODY.test(m[1]) && question(m[3]);
+  return text ? message(channel(m[2]), text, m[1]) : null;
+}
+
+function begin(said: string): Command | null {
+  const [posted, addressed, bare] = EMPTY.map((p) => said.match(p));
+  const [who, kind] = posted ? [posted[1], posted[2]] : addressed ? [addressed[2], addressed[1]] : bare ? [bare[1], bare[2]] : [];
+  const order = who && !NOBODY.test(who) && !/mail/i.test(kind ?? '') ? message(channel(kind), '…', who) : null;
+  return order && { ...order, action: 'dictate', text: '' };
+}
+
+function shaped(text: string, isClause: boolean, isLiteral: boolean): string {
+  const plain = isClause ? direct(text) : text;
+  if (isLiteral && !isClause) return text;
+  return request(plain) ?? plain.charAt(0).toUpperCase() + plain.slice(1);
+}
+
+function write(said: string): Command | null {
+  const [direkt, posted, addressed] = WRITES.map((p) => said.match(p));
+  const [who, kind, separator, text] = posted ? [posted[1], posted[2], posted[3], posted[4]] : addressed ? [addressed[2], addressed[1], addressed[3], addressed[4]] : direkt ? [direkt[1], direkt[2], direkt[3], direkt[4]] : [];
+  if (!who || !text || NOBODY.test(who)) return null;
+  const isClause = /dass $/i.test(separator ?? '');
+  return message(channel(kind), shaped(text, isClause, !!separator), who);
+}
+
+/** Whoever reads "Schreib Max" and then small letters knows where the name ends. */
+const PLAIN = /^[Ss]chreibe? ((?:de[mrn] |meine[mnr]? )?\p{Lu}[\p{L}'’.-]*(?: \p{Lu}[\p{L}'’.-]*)?) (?!eine?[nmr]? |auf |per |über |bitte$|mal$|um$|zurück$)(\p{Ll}.{2,600})$/u;
+function plainly(said: string): Command | null {
+  const m = said.match(PLAIN);
+  const who = m?.[1].replace(/^(?:de[mrn]|meine[mnr]?) /, '');
+  return m && who && !NOBODY.test(who) && !/^(?:Python|Java|Html|Code|Deutsch|Englisch)/i.test(who) ? message('whatsapp', shaped(m[2], false, false), who) : null;
+}
+const sendPlace = (said: string): Command | null => {
+  const who = placeFor(said);
+  return who === null || (who && NOBODY.test(who)) ? null : { action: 'sendplace', who, kind: 'whatsapp' };
+};
+const WRITTEN = /^(?:message|dictate|sendplace)$/;
+/** Calls know their own "auf WhatsApp". For all else it may stand anywhere, and "kannst du …" is an order too. */
+function either(said: string): Command | null {
+  const ringing = call(said);
+  if (ringing) return ringing;
+  const { text, kind } = reworded(said);
+  const order = sendPlace(text) ?? ask(text) ?? write(text) ?? plainly(text) ?? begin(text);
+  if (!order || !kind || !WRITTEN.test(order.action)) return order;
+  return { ...order, kind: order.action === 'sendplace' && !/^(?:sms|imessage)$/.test(kind) ? 'whatsapp' : channel(kind) };
+}
+
+const one = either;
+const TOGETHER = 'Zusammen';
+/** Several people are read as one name, which then gets theirs back. */
+export function person(said: string): Command | null {
+  const m = said.match(GROUP);
+  const who = m?.[2].replace(/\b(?:meine[nmr]?|mein) /g, '');
+  const order = who && !who.split(/, | und /).some((n) => NOBODY.test(n)) ? one(`${m![1]}${TOGETHER}${said.slice(m![0].length)}`) : null;
+  if (!order || order.who !== TOGETHER) return one(said);
+  return { ...order, who, ...(order.action === 'call' ? { text: who } : {}) };
+}

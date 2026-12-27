@@ -1,0 +1,150 @@
+// Made by make.py
+#include 'actions/a11y'
+#include 'actions/contacts'
+#include 'actions/device'
+#include 'actions/music'
+#include 'actions/settings'
+#include 'actions/sharing'
+#include 'actions/web'
+#define name OpenReaper
+#define color red
+#define glyph robot
+#define inputs text
+#question code "Dein Code: Er ist schon kopiert, setz ihn hier ein. Ohne Code tippst du bei Nachrichten selbst auf Senden." ""
+
+const mine = text(code)
+@said = "{ShortcutInput}"
+if @said contains "steps" {
+	const order = getDictionary(@said)
+	@given = "{order['code']}"
+	@trusted = "no"
+	if mine beginsWith "U-" {
+		if @given == mine {
+			@trusted = "yes"
+		}
+	}
+	@steps = getValue(order, "steps")
+	for step in @steps {
+		const item = getDictionary(step)
+		@what = "{item['do']}"
+		if @what == "wifi-on" {
+			setWifi(true)
+		}
+		if @what == "wifi-off" {
+			setWifi(false)
+		}
+		if @what == "bluetooth-on" {
+			setBluetooth(true)
+		}
+		if @what == "bluetooth-off" {
+			setBluetooth(false)
+		}
+		if @what == "airplane-on" {
+			setAirplaneMode(true)
+		}
+		if @what == "airplane-off" {
+			setAirplaneMode(false)
+		}
+		if @what == "cellular-on" {
+			setCellularData(true)
+		}
+		if @what == "cellular-off" {
+			setCellularData(false)
+		}
+		if @what == "lowpower-on" {
+			setLowPowerMode(true)
+		}
+		if @what == "lowpower-off" {
+			setLowPowerMode(false)
+		}
+		if @what == "rotation-on" {
+			setOrientationLock(true)
+		}
+		if @what == "rotation-off" {
+			setOrientationLock(false)
+		}
+		if @what == "hotspot-on" {
+			setHotspot(true)
+		}
+		if @what == "hotspot-off" {
+			setHotspot(false)
+		}
+		if @what == "nightshift-on" {
+			setNightShift(true)
+		}
+		if @what == "nightshift-off" {
+			setNightShift(false)
+		}
+		if @what == "truetone-on" {
+			setTrueTone(true)
+		}
+		if @what == "truetone-off" {
+			setTrueTone(false)
+		}
+		if @what == "voicecontrol-on" {
+			setVoiceControl(true)
+		}
+		if @what == "voicecontrol-off" {
+			setVoiceControl(false)
+		}
+		if @what == "quiet-on" {
+			DNDOn()
+		}
+		if @what == "quiet-off" {
+			DNDOff()
+		}
+		if @what == "dark-on" {
+			darkMode()
+		}
+		if @what == "dark-off" {
+			lightMode()
+		}
+		if @what == "media-play" {
+			play()
+		}
+		if @what == "media-pause" {
+			pause()
+		}
+		if @what == "media-next" {
+			skipFwd()
+		}
+		if @what == "media-back" {
+			skipBack()
+		}
+		if @what == "lock" {
+			lockScreen()
+		}
+		if @what == "message" {
+			@to = "{item['to']}"
+			@text = "{item['text']}"
+			const people = getPhoneNumbers(@to)
+			if @trusted == "yes" {
+				sendMessage(people, @text, false)
+			} else {
+				sendMessage(people, @text, true)
+			}
+		}
+		if @what == "whatsapp" {
+			@to = "{item['to']}"
+			@text = "{item['text']}"
+			const friend = getPhoneNumbers(@to)
+			if @trusted == "yes" {
+				rawAction("is.workflow.actions.sendmessage", {
+					"IntentAppDefinition": "WhatsApp",
+					"WFSendMessageActionRecipients": friend,
+					"WFSendMessageContent": "{@text}",
+					"ShowWhenRun": false
+				})
+			}
+		}
+		if @what == "call" {
+			@to = "{item['to']}"
+			const person = getPhoneNumbers(@to)
+			if @trusted == "yes" {
+				call(person)
+			}
+		}
+	}
+} else {
+	openURL("reaper://listen")
+}

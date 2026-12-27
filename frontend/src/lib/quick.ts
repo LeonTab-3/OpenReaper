@@ -1,0 +1,82 @@
+import { facts } from './facts';
+
+/** Time, date, sums, a coin, a die: answered at once and always right. A small AI is bad at sums. */
+const CLOCK = /^(?:wie spät (?:ist es|haben wir(?: es)?)|wie ?viel uhr (?:ist es|haben wir)|(?:sag mir )?die uhrzeit|uhrzeit|what(?:'s| is) the time|what time is it)(?: gerade| jetzt| now)?$/i;
+const DATE = /^(?:welche[rns]? (?:tag|datum) (?:ist|haben wir)(?: heute)?|der wievielte ist heute|(?:was|welcher tag) ist heute(?: für ein tag)?|datum|what(?:'s| is) (?:the date|today's date)|what day is (?:it|today))$/i;
+const COIN = /^(?:wirf (?:mir )?(?:eine )?münze|münze werfen|kopf oder zahl|(?:flip|toss) a coin|heads or tails)$/i;
+const DIE = /^(?:würf(?:el|le|ele)|wirf (?:einen )?würfel|roll (?:a |the )?(?:die|dice))$/i;
+const ASKS = /^(?:(?:und )?(?:wie ?viel|was) (?:ist|sind|macht|ergibt|gibt)|rechne(?: mir)?(?: aus)?|berechne|how much is|what(?:'s| is)|calculate)\s+/i;
+const PLACES = 6;
+
+const WORDS: [RegExp, string][] = [
+  [/(\d+(?:\.\d+)?)\s*(?:%|prozent|percent) (?:von|of)\s*/gi, '($1/100)*'],
+  [/\b(?:die )?(?:quadrat)?wurzel (?:aus|von)|\b(?:the )?square root of/gi, 'r'],
+  [/\b(?:geteilt durch|dividiert durch|durch|divided by|over)\b|[:÷]/gi, '/'],
+  [/\b(?:multipliziert mit|mal|times|multiplied by)\b|[x×·]/gi, '*'],
+  [/\bplus\b/gi, '+'],
+  [/\bminus\b|[−–]/gi, '-'],
+  [/\b(?:zum quadrat|squared)\b/gi, '^2'],
+  [/\b(?:hoch|to the power of)\b/gi, '^'],
+];
+
+/** "1.250,50" in German is 1250.50. */
+const digits = (text: string, german: boolean): string =>
+  german ? text.replace(/(?<=\d)\.(?=\d{3}(?:\D|$))/g, '').replace(/(?<=\d),(?=\d)/g, '.') : text.replace(/(?<=\d),(?=\d{3}(?:\D|$))/g, '');
+
+/** A sum of numbers, + - * / ^, roots and brackets. Null for anything else. */
+export function sum(text: string): number | null {
+  const parts = text.match(/\d+(?:\.\d+)?|[-+*/^()r]/g) ?? [];
+  if (parts.join('') !== text.replace(/\s+/g, '')) return null;
+  let i = 0;
+  const atom = (): number => {
+    const p = parts[i++];
+    if (p === '-') return -power();
+    if (p === 'r') return Math.sqrt(atom());
+    if (p === '(') {
+      const v = add();
+      return parts[i++] === ')' ? v : NaN;
+    }
+    return p && /^\d/.test(p) ? Number(p) : NaN;
+  };
+  const power = (): number => {
+    const base = atom();
+    return parts[i] === '^' ? (i++, base ** power()) : base;
+  };
+  const times = (): number => {
+    let v = power();
+    while (parts[i] === '*' || parts[i] === '/') v = parts[i++] === '*' ? v * power() : v / power();
+    return v;
+  };
+  const add = (): number => {
+    let v = times();
+    while (parts[i] === '+' || parts[i] === '-') v = parts[i++] === '+' ? v + times() : v - times();
+    return v;
+  };
+  const v = add();
+  return i === parts.length && !Number.isNaN(v) ? v : null;
+}
+
+function counted(text: string, german: boolean): string | null {
+  const asked = text.match(ASKS);
+  const body = asked ? text.slice(asked[0].length) : text;
+  const formula = WORDS.reduce((s, [word, sign]) => s.replace(word, sign), digits(body, german));
+  if (!/\d\s*[-+*/^]\s*[\d(r-]|\)\s*[-+*/^]|r\s*\d/.test(formula)) return null; // a number alone is no sum
+  const v = sum(formula);
+  if (v === null) return null;
+  if (!Number.isFinite(v)) return german ? 'Durch null teilen? Das schaffe nicht mal ich.' : 'Dividing by zero? Not even I can do that.';
+  const said = v.toLocaleString(german ? 'de-DE' : 'en-US', { maximumFractionDigits: PLACES });
+  return german ? `Das ist ${said}.` : `That is ${said}.`;
+}
+
+export function quick(said: string, german: boolean, now = new Date()): string | null {
+  const text = said.trim().replace(/^(?:(?:hey|ok|okay)\s+)?(?:(?:reaper|jarvis)[\s,.!]+)?/i, '').replace(/[\s.!?]+$/, '').replace(/\s+(?:mal|bitte|please)$/i, '');
+  const pick = (n: number): number => Math.floor(Math.random() * n);
+  if (CLOCK.test(text)) return german ? `Es ist ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')} Uhr.` : `It is ${now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\u202f/g, ' ')}.`;
+  if (DATE.test(text))
+    return german
+      ? `Heute ist ${now.toLocaleDateString('de-DE', { weekday: 'long' })}, der ${now.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}.`
+      : `Today is ${now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.`;
+  if (COIN.test(text)) return german ? ['Kopf.', 'Zahl.'][pick(2)] : ['Heads.', 'Tails.'][pick(2)];
+  if (DIE.test(text)) return german ? `Eine ${1 + pick(6)}.` : `A ${1 + pick(6)}.`;
+  return counted(text, german) ?? (german ? facts(text, now) : null);
+}

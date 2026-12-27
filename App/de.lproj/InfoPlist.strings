@@ -1,0 +1,12 @@
+NSMicrophoneUsageDescription = "Reaper hört zu, wenn du auf den Kern tippst, oder auf seinen Namen, wenn du das einschaltest.";
+NSSpeechRecognitionUsageDescription = "Reaper macht aus dem, was du sagst, Text.";
+NSCameraUsageDescription = "Reaper sieht sich an, was du ihm zeigst, und scannt den Code deines PCs.";
+NSAppleMusicUsageDescription = "Reaper spielt und überspringt Lieder in Apple Music.";
+NSCalendarsFullAccessUsageDescription = "Reaper liest deinen Kalender, wenn du fragst, was ansteht, und trägt ein, was du ihm sagst.";
+NSCalendarsUsageDescription = "Reaper liest deinen Kalender, wenn du fragst, was ansteht, und trägt ein, was du ihm sagst.";
+NSRemindersFullAccessUsageDescription = "Reaper liest deine Erinnerungen und Listen, wenn du fragst, und schreibt neue dazu.";
+NSRemindersUsageDescription = "Reaper liest deine Erinnerungen und Listen, wenn du fragst, und schreibt neue dazu.";
+NSAlarmKitUsageDescription = "Reaper stellt die Wecker und Timer, die du haben willst.";
+NSPhotoLibraryUsageDescription = "Reaper liest deinen neuesten Screenshot, wenn du fragst, was auf deinem Bildschirm ist.";
+NSContactsUsageDescription = "Reaper sucht die Nummer heraus, wenn du jemanden anrufen oder jemandem schreiben willst.";
+NSLocationWhenInUseUsageDescription = "Reaper sagt dir, wo du bist, schickt deinen Standort, wenn du es willst, und merkt sich, wo du geparkt hast.";

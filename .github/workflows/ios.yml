@@ -1,0 +1,99 @@
+# Builds the iPhone app on GitHub's Macs. The finished OpenReaper.ipa is under "Artifacts" on the run's page,
+# and for a tag like v1.1.0 also under Releases.
+name: iPhone app
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --global npm@11 # frontend/package.json asks for it, Node 22 brings 10
+      - run: npm ci
+        working-directory: frontend
+      - run: npx vitest run
+        working-directory: frontend
+      - run: scripts/build-web.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: web
+          retention-days: 1
+
+  ipa:
+    needs: web
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: web
+      - run: brew install xcodegen
+      - run: swift test
+        working-directory: Core
+      - run: scripts/build-ipa.sh
+        if: ${{ !cancelled() }} # shows the app's errors in the same run as the core's
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OpenReaper-ipa
+          path: build/OpenReaper.ipa
+          if-no-files-found: error
+
+  # Uses the app on a simulated iPhone and iPad (UITests/) and keeps the pictures.
+  # Only once the app builds: Mac minutes are scarce in a private repository.
+  # "[ohne Simulator]" in the commit message leaves it out.
+  simulator:
+    needs: ipa
+    if: ${{ !contains(github.event.head_commit.message, '[ohne Simulator]') }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: web
+      - run: brew install xcodegen
+      - run: scripts/run-simulator.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: simulator
+          path: build/simulator
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ipa, simulator]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: OpenReaper-ipa
+      - run: gh release create "$TAG" OpenReaper.ipa --repo "$REPO" --title "OpenReaper $TAG" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}

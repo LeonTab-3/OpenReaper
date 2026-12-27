@@ -1,0 +1,92 @@
+# The Xcode project, made by XcodeGen: `xcodegen generate`
+name: OpenReaper
+options:
+  bundleIdPrefix: com.ultron
+  deploymentTarget: { iOS: "16.4" }
+  developmentLanguage: en
+packages:
+  ReaperCore: { path: Core }
+settings:
+  base:
+    MARKETING_VERSION: "2.3.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  OpenReaper:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: web # built from frontend/ by scripts/build-ipa.sh
+        type: folder
+        buildPhase: resources
+      - path: Voice # Reaper's German voice, see NOTICE
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: ReaperCore
+      - sdk: CoreML.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ultron.phone.ios
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # The library that runs the voice, from scripts/fetch-speech.sh
+        SPEECH: $(SRCROOT)/Vendor/speech
+        SPEECH_SLICE: ios-arm64
+        "SPEECH_SLICE[sdk=iphonesimulator*]": ios-arm64_x86_64-simulator
+        SWIFT_OBJC_BRIDGING_HEADER: App/Voice/Speech-Bridging.h
+        HEADER_SEARCH_PATHS: $(inherited) $(SPEECH)/sherpa-onnx.xcframework/ios-arm64/Headers
+        LIBRARY_SEARCH_PATHS: $(inherited) $(SPEECH)/sherpa-onnx.xcframework/$(SPEECH_SLICE) $(SPEECH)/ios-onnxruntime/1.17.1/onnxruntime.xcframework/$(SPEECH_SLICE)
+        OTHER_LDFLAGS: $(inherited) -lsherpa-onnx -lonnxruntime -lc++
+        # The library that runs Reaper's own AI, from scripts/fetch-mind.sh. It has no part for the simulator.
+        MIND: $(SRCROOT)/Vendor/mind/build-apple/llama.xcframework/ios-arm64
+        "FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]": $(inherited) $(MIND)
+        "OTHER_LDFLAGS[sdk=iphoneos*]": $(inherited) -lsherpa-onnx -lonnxruntime -lc++ -framework llama
+    postBuildScripts:
+      - name: Put the AI library into the app
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "$PLATFORM_NAME" != iphoneos ]; then exit 0; fi
+          to="$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH/llama.framework"
+          mkdir -p "$to"
+          cp "$MIND/llama.framework/llama" "$MIND/llama.framework/Info.plist" "$to/"
+    scheme:
+      testTargets: [ReaperUITests]
+    info:
+      path: build/Info.plist
+      properties:
+        CFBundleDisplayName: OpenReaper
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, de]
+        UILaunchScreen: { UIColorName: LaunchBackground }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [audio]
+        CFBundleURLTypes: [{ CFBundleURLName: com.ultron.phone.ios, CFBundleURLSchemes: [reaper] }]
+        NSAlarmKitUsageDescription: Reaper sets the alarms and timers you ask for.
+        NSPhotoLibraryUsageDescription: Reaper reads your newest screenshot when you ask what is on your screen.
+        NSMicrophoneUsageDescription: Reaper listens when you tap the core, or for its name when you switch that on.
+        NSSpeechRecognitionUsageDescription: Reaper turns what you say into text.
+        NSCameraUsageDescription: Reaper looks at what you show it, and scans your PC's code.
+        NSAppleMusicUsageDescription: Reaper plays and skips songs in Apple Music.
+        NSCalendarsFullAccessUsageDescription: Reaper reads your calendar when you ask what is on, and adds what you tell it to.
+        NSCalendarsUsageDescription: Reaper reads your calendar when you ask what is on, and adds what you tell it to.
+        NSRemindersFullAccessUsageDescription: Reaper reads your reminders and lists when you ask, and adds to them.
+        NSLocationWhenInUseUsageDescription: Reaper tells you where you are, sends your place when you ask, and remembers where you parked.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSContactsUsageDescription: Reaper looks up the number when you ask it to call or write somebody.
+        NSRemindersUsageDescription: Reaper reads your reminders and lists when you ask, and adds to them.
+  ReaperUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: OpenReaper
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ultron.phone.ios.uitests
+        GENERATE_INFOPLIST_FILE: YES

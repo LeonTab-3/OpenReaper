@@ -1,0 +1,67 @@
+/** Dates, units and a random number in German: answered at once. A small AI gets these wrong. */
+import { findWhen } from './when';
+
+const PLACES = 2;
+const DAY_MS = 24 * 3600_000;
+const AHEAD: Record<string, number> = { gestern: -1, heute: 0, morgen: 1, übermorgen: 2 };
+const FEASTS: Record<string, string> = { silvester: '31.12.', weihnachten: '24.12.', heiligabend: '24.12.', neujahr: '1.1.', nikolaus: '6.12.', halloween: '31.10.', valentinstag: '14.2.' };
+
+type Unit = { name: string; kind: string; of: number };
+const unit = (name: string, kind: string, of: number): Unit => ({ name, kind, of });
+/** `of`: metres, grams, litres, metres per second. */
+const UNITS: [RegExp, Unit][] = [
+  [/^(?:km|kilometern?)$/i, unit('Kilometer', 'way', 1000)], [/^(?:m|metern?)$/i, unit('Meter', 'way', 1)], [/^(?:cm|zentimetern?)$/i, unit('Zentimeter', 'way', 0.01)],
+  [/^(?:mm|millimetern?)$/i, unit('Millimeter', 'way', 0.001)], [/^meilen?$/i, unit('Meilen', 'way', 1609.344)], [/^zoll$/i, unit('Zoll', 'way', 0.0254)], [/^(?:fuß|fuss)$/i, unit('Fuß', 'way', 0.3048)],
+  [/^(?:kg|kilo|kilogramm)$/i, unit('Kilogramm', 'weight', 1000)], [/^(?:g|gramm)$/i, unit('Gramm', 'weight', 1)], [/^pfund$/i, unit('Pfund', 'weight', 500)], [/^tonnen?$/i, unit('Tonnen', 'weight', 1e6)],
+  [/^(?:l|litern?)$/i, unit('Liter', 'volume', 1)], [/^(?:ml|millilitern?)$/i, unit('Milliliter', 'volume', 0.001)],
+  [/^(?:grad )?celsius$/i, unit('Grad Celsius', 'heat', 1)], [/^(?:grad )?fahrenheit$/i, unit('Grad Fahrenheit', 'heat', 1)],
+];
+const find = (word: string): Unit | undefined => UNITS.find(([shape]) => shape.test(word))?.[1];
+const german = (n: number): string => n.toLocaleString('de-DE', { maximumFractionDigits: PLACES });
+
+function convert(amount: string, from: string, to: string): string | null {
+  const [a, b] = [find(from), find(to)];
+  const n = Number(amount.replace(/\./g, '').replace(',', '.'));
+  if (!a || !b || a.kind !== b.kind || !Number.isFinite(n)) return null;
+  const heat = a === b ? n : a.name.endsWith('Celsius') ? n * 1.8 + 32 : (n - 32) / 1.8;
+  return `${german(n)} ${a.name} sind ${german(a.kind === 'heat' ? heat : (n * a.of) / b.of)} ${b.name}.`;
+}
+
+function dayIs(word: string, now: Date): string {
+  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + AHEAD[word.toLowerCase()]);
+  const name = word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+  return `${name} ${AHEAD[word.toLowerCase()] < 0 ? 'war' : 'ist'} ${at.toLocaleDateString('de-DE', { weekday: 'long' })}, der ${at.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}.`;
+}
+
+function daysUntil(what: string, now: Date): string | null {
+  const when = findWhen(`am ${FEASTS[what.toLowerCase()] ?? what} um 23:59`, now);
+  if (!when || when.rest) return null;
+  const midnight = (d: Date): number => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.round((midnight(when.at) - midnight(now)) / DAY_MS);
+  return days ? `Noch ${days} ${days === 1 ? 'Tag' : 'Tage'}.` : 'Das ist heute.';
+}
+
+function between(a: number, b: number): string {
+  const [low, high] = [Math.min(a, b), Math.max(a, b)];
+  return `${low + Math.floor(Math.random() * (high - low + 1))}.`;
+}
+
+const AMOUNT = String.raw`(\d+(?:[.,]\d+)*)`;
+const RULES: [RegExp, (m: RegExpMatchArray, now: Date) => string | null][] = [
+  [/^(?:welche[rs]? (?:tag|datum|wochentag)|was) (?:ist|war|haben wir) (gestern|heute|morgen|übermorgen)(?: für ein (?:tag|datum))?$/i, (m, now) => dayIs(m[1], now)],
+  [/^(?:wie ?viele? tage|wie lange) (?:(?:sind|ist|dauert) (?:es )?)?(?:noch )?bis (?:zu[mr]? |nach )?(.{2,30})$/i, (m, now) => daysUntil(m[1], now)],
+  [new RegExp(`^(?:wie ?viel|was) (?:ist|sind) ${AMOUNT} ((?:grad )?\\p{L}+) in ((?:grad )?\\p{L}+)$`, 'iu'), (m) => convert(m[1], m[2], m[3])],
+  [new RegExp(`^(?:rechne )?${AMOUNT} ((?:grad )?\\p{L}+) in ((?:grad )?\\p{L}+)(?: um)?$`, 'iu'), (m) => convert(m[1], m[2], m[3])],
+  [new RegExp(`^wie ?viele? ((?:grad )?\\p{L}+) (?:ist|sind|hat|haben) ${AMOUNT} ((?:grad )?\\p{L}+)$`, 'iu'), (m) => convert(m[2], m[3], m[1])],
+  [/^(?:(?:nenn|gib|sag)e? mir )?(?:eine )?(?:zufallszahl|zufällige zahl|zahl) (?:zwischen|von) (\d{1,9}) (?:und|bis) (\d{1,9})$/i, (m) => between(Number(m[1]), Number(m[2]))],
+];
+
+export function facts(said: string, now = new Date()): string | null {
+  const text = said.trim().replace(/^(?:(?:hey|ok|okay)\s+)?(?:(?:reaper|jarvis)[\s,.!]+)?/i, '').replace(/[\s.!?]+$/, '').replace(/\s+(?:bitte|mal)(?=\s|$)/gi, '');
+  for (const [pattern, answer] of RULES) {
+    const m = text.match(pattern);
+    const found = m && answer(m, now);
+    if (found) return found;
+  }
+  return null;
+}
