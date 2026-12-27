@@ -24,6 +24,16 @@ final class RadioTests: XCTestCase {
         XCTAssertEqual(RadioRules.stations(in: answer, called: "1live").map(\.url.path), ["/4", "/1"])
     }
 
+    func testStationsFromHereGoBeforeNamesakesFarAway() {
+        let answer = Data("""
+        [{"name":"Kiss Energy","url_resolved":"https://a.example/uk","codec":"MP3","countrycode":"GB"},
+         {"name":"Energy","url_resolved":"https://a.example/gr","codec":"MP3","countrycode":"GR"},
+         {"name":"Best of Energy","url_resolved":"https://a.example/at","codec":"MP3","countrycode":"AT"},
+         {"name":"Energy Berlin","url_resolved":"https://a.example/de","codec":"MP3","countrycode":"DE"}]
+        """.utf8)
+        XCTAssertEqual(RadioRules.stations(in: answer, called: "energy").map(\.url.path), ["/de", "/gr", "/at", "/uk"])
+    }
+
     func testAStrangeAnswerIsNoStation() {
         XCTAssertEqual(RadioRules.stations(in: Data("<html>".utf8), called: "x"), [])
     }
