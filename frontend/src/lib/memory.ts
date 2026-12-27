@@ -20,7 +20,7 @@ export const wordsOf = (s: string): string[] => s.toLowerCase().match(/[\p{L}\p{
 // What Reaper remembers goes to your AI with each question, so these never get in.
 const SECRET = /\b(passwords?|passwort|kennwort|kartennummer|geheimzahl|passcode|pin|otp|cvv|card number)\b|पासवर्ड|पिन|(?:\d[ -]?){12,}/iu;
 
-const SMALL = /^(?:where|when|what|who|how|i|my|the|a|an|is|are|was|that|about|of|for|wo|wann|wer|wie|ich|mein|meine|meinen|der|die|das|den|dass|ein|eine|ist|bin|sind|von|über|mit)$/;
+const SMALL = /^(?:where|when|what|who|how|i|my|the|a|an|is|are|was|that|about|of|for|wo|wann|wer|wie|ich|mein|meine|meinen|der|die|das|den|dass|ein|eine|ist|bin|sind|von|über|mit|dem|sache|zu|zum)$/;
 /** The remembered things that hold every word that matters. */
 function hits(items: string[], what: string): string[] {
   const want = wordsOf(what).filter((w) => !SMALL.test(w));

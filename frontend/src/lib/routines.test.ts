@@ -102,3 +102,15 @@ it('starts empty when what was kept is broken', async () => {
   kept.set('ultron.phone.routines', '[{"say":"x"},5,null]');
   expect(await routineCommand('my routines')).toMatch(/no routines yet/);
 });
+
+it('makes, starts and deletes a routine by its German name', async () => {
+  expect(await routineCommand('Reaper, neue Routine Feierabend: Lautstärke 40 und Taschenlampe an')).toBeTruthy();
+  expect(routines()).toHaveLength(1);
+  await routineCommand('Reaper, starte Routine Feierabend');
+  expect(actions()).toEqual(['volume', 'torch']);
+  await routineCommand('Feierabend');
+  expect(phone.ran).toHaveLength(4);
+  await routineCommand('Lösch die Routine Feierabend');
+  expect(routines()).toEqual([]);
+  expect(await routineCommand('Starte Routine Feierabend')).toBeNull();
+});

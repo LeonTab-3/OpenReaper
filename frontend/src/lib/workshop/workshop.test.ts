@@ -102,3 +102,9 @@ it('gives photos names that code can use', () => {
 });
 
 it('leaves QR codes to instant/code.ts', () => expect(buildRequest('Mach einen QR-Code mit www.google.de')).toBeNull());
+
+it.each(['Mach die Webseite blau', 'Reaper, mach das Spiel etwas schwerer', 'Ändere die Überschrift in Willkommen', 'Mach den Hintergrund schwarz'])('changes what is there: %s', (text) => {
+  expect(buildRequest(text)).toBeNull();
+  expect(changeRequest(text)).toBe(text);
+});
+it.each(['Mach das Spiel an', 'Mach die Musik lauter', 'Mach den Bildschirm heller', 'Ändere die Zeit auf 7'])('leaves "%s" alone', (text) => expect(changeRequest(text)).toBeNull());

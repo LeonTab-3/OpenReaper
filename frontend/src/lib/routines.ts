@@ -76,6 +76,9 @@ function define(text: string): { say: string; steps: string[] } | { bad: string 
     if (steps) return { say: after[2], steps };
   }
   const german = text.match(/^(?:immer |jedes mal,? )?wenn ich (?:(?:"|„|“)?(.{2,40}?)(?:"|“|”)? sage|(.{0,26}?(?:komme|bin|fahre|steige|gehe))),? (?:dann |mach(?:e)? |soll(?:st)? du )?(.+)$/i);
+  const titled = text.match(/^(?:(?:neue|erstelle?(?: eine)?(?: neue)?|mache?(?: mir)?(?: eine)?(?: neue)?|speichere?(?: eine)?) )routine (?:namens |mit dem namen )?(?:"|„|“)?(.{2,40}?)(?:"|“|”)?(?::|,| mit| macht| die)+ (.+)$/i);
+  const titledSteps = titled && splitSteps(titled[2]);
+  if (titled && titledSteps) return { say: titled[1], steps: titledSteps };
   const [germanSay, germanSteps] = german ? [german[1] ?? MOMENTS.find(([r]) => r.test(german[2]))?.[1], splitSteps(german[3])] : [];
   if (germanSay && germanSteps) return { say: germanSay, steps: germanSteps };
   let say: ((phrase: string) => string | null) | null = null, rest = '';
@@ -106,7 +109,7 @@ export async function routineCommand(said: string, still = () => true): Promise<
   const w = isGerman() ? GERMAN_ROUTINES : ENGLISH_ROUTINES;
   const same = (phrase: string) => items.find((r) => key(r.say) === key(phrase));
 
-  const run = same(text);
+  const run = same(text) ?? same(text.match(/^(?:starte?|mache?|führe?|run|start) (?:(?:die|meine|the|my) )?(?:routine (.+?)|(.+?)[- ]routine)(?: aus| an)?$/i)?.slice(1).find(Boolean) ?? '');
   if (run) {
     const answers: string[] = [];
     for (const step of run.steps) {
