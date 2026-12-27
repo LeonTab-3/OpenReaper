@@ -1,8 +1,8 @@
 import { facts } from './facts';
 
 /** Time, date, sums, a coin, a die: answered at once and always right. A small AI is bad at sums. */
-const CLOCK = /^(?:wie spät (?:ist es|haben wir(?: es)?)|wie ?viel uhr (?:ist es|haben wir)|(?:sag mir )?die uhrzeit|uhrzeit|what(?:'s| is) the time|what time is it)(?: gerade| jetzt| now)?$/i;
-const DATE = /^(?:welche[rns]? (?:tag|datum) (?:ist|haben wir)(?: heute)?|der wievielte ist heute|(?:was|welcher tag) ist heute(?: für ein tag)?|datum|what(?:'s| is) (?:the date|today's date)|what day is (?:it|today))$/i;
+const CLOCK = /^(?:wie spät (?:ist es|es ist|haben wir(?: es)?)|wie ?viel uhr (?:ist es|haben wir)|(?:sag mir )?die uhrzeit|uhrzeit|what(?:'s| is) the time|what time is it)(?: gerade| jetzt| now)?$/i;
+const DATE = /^(?:welche[rns]? (?:tag|datum) (?:ist|haben wir)(?: heute)?|der wievielte ist heute|den wievielten haben wir(?: heute)?|(?:was|welcher tag) ist heute(?: für ein tag)?|datum|what(?:'s| is) (?:the date|today's date)|what day is (?:it|today))$/i;
 const COIN = /^(?:wirf (?:mir )?(?:eine )?münze|münze werfen|kopf oder zahl|(?:flip|toss) a coin|heads or tails)$/i;
 const DIE = /^(?:würf(?:el|le|ele)|wirf (?:einen )?würfel|roll (?:a |the )?(?:die|dice))$/i;
 const ASKS = /^(?:(?:und )?(?:wie ?viel|was) (?:ist|sind|macht|ergibt|gibt)|rechne(?: mir)?(?: aus)?|berechne|how much is|what(?:'s| is)|calculate)\s+/i;
@@ -75,7 +75,7 @@ function counted(text: string, german: boolean): string | null {
 }
 
 export function quick(said: string, german: boolean, now = new Date()): string | null {
-  const text = said.trim().replace(/^(?:(?:hey|ok|okay)\s+)?(?:(?:reaper|jarvis)[\s,.!]+)?/i, '').replace(/[\s.!?]+$/, '').replace(/\s+(?:mal|bitte|please)$/i, '');
+  const text = said.trim().replace(/^(?:(?:hey|ok|okay)\s+)?(?:(?:reaper|jarvis)[\s,.!]+)?/i, '').replace(/^(?:sag mal|du|weißt du|kannst du mir sagen)[\s,]+(?:reaper[\s,]+)?(?=w)/i, '').replace(/[\s.!?]+$/, '').replace(/\s+(?:mal|bitte|eigentlich|please)$/i, '');
   const pick = (n: number): number => Math.floor(Math.random() * n);
   if (CLOCK.test(text)) return german ? `Es ist ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')} Uhr.` : `It is ${now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\u202f/g, ' ')}.`;
   if (DATE.test(text))
@@ -88,5 +88,9 @@ export function quick(said: string, german: boolean, now = new Date()): string |
   if (german && CAN.test(text)) return CAN_DO;
   if (COIN.test(text)) return german ? ['Kopf.', 'Zahl.'][pick(2)] : ['Heads.', 'Tails.'][pick(2)];
   if (DIE.test(text)) return german ? `Eine ${1 + pick(6)}.` : `A ${1 + pick(6)}.`;
+  if (german && /^(?:wirf |würf(?:el|le) )(?:mit )?(?:zwei|2) würfeln?$|^(?:zwei|2) würfel$/i.test(text)) {
+    const [a, b] = [1 + pick(6), 1 + pick(6)];
+    return `${a} und ${b}, zusammen ${a + b}.`;
+  }
   return counted(text, german) ?? (german ? facts(text, now) : null);
 }

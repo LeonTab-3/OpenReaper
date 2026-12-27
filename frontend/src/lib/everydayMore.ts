@@ -1,6 +1,7 @@
 /** More orders the way people say them: radio, labelled timers, silent mode, lists. Used by commandsIos.ts, before the wider rules. */
 import type { Command } from './commands';
 import { seconds, SPAN } from './commandsDe';
+import { MORE_PLACES } from './everydayPlaces';
 
 type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
 const hint = (text: string): (() => Command) => () => ({ action: 'hint', text });
@@ -19,7 +20,33 @@ const timer = (span: string, text: string): Command | null => {
 const SETTINGS = 'wlan|w-lan|bluetooth|mobilfunk|akku|batterie|ton|display|bildschirm|mitteilungs|datenschutz|sicherheits|speicher|tastatur|hotspot|vpn|standort|kamera|siri';
 const START = '(?:spiele?|starte?|mache?|schalte?|höre?|stelle?)';
 
+/** Longer, or later: the phone knows how long the timer still runs. */
+const shift = (kind: 'timer' | 'alarm', span: string, isLess = false): Command | null => {
+  const s = seconds(span);
+  return s >= 1 && s <= DAY_SECONDS ? { action: 'shift', kind, number: isLess ? -s : s } : null;
+};
+
 export const MORE: Rule[] = [
+  ...MORE_PLACES,
+  [`(?:verlänger[en]?|stelle?|mache?) (?:den |meinen )?timer (?:um |noch )?${SPAN} (?:länger|mehr)|(?:verlängere?|verlänger) (?:den |meinen )?timer um ${SPAN}|(?:gib|mach) (?:mir )?(?:beim timer )?noch ${SPAN} (?:mehr|drauf|dazu)`, (m) => shift('timer', m[1] ?? m[2] ?? m[3])],
+  [`(?:verkürzer?e?|verkürz) (?:den |meinen )?timer um ${SPAN}`, (m) => shift('timer', m[1], true)],
+  [`(?:stelle?|mache?|verschiebe?) (?:den |meinen )?wecker (?:um )?${SPAN} (später|früher|nach hinten|nach vorne)`, (m) => shift('alarm', m[1], /früh|vorne/i.test(m[2]))],
+  ['snooze|schlummern?|noch (?:fünf|5) minuten(?: schlafen)?', () => ({ action: 'timer', number: 300 })],
+  [`(?:noch ?mal|nochmal|weitere) ${SPAN}`, (m) => timer(m[1], '')],
+  ['wie lange (?:dauert es |ist es )?noch|wie viel zeit (?:ist |habe ich )?noch(?: übrig)?', () => ({ action: 'pending', kind: 'timer' })],
+  ['pausiere? (?:den |meinen )?timer|timer pausieren', hint('Pausieren kann ein Timer auf dem iPhone nicht. Sag „Lösch den Timer“, oder „Verlänger den Timer um 5 Minuten“.')],
+  ['(?:(?:setze?|pack|schreibe?|tu) )?(?!was\\b|wie\\b)(.{2,60}) auf die (?:einkaufs)?liste', (m) => ({ action: 'todo', text: m[1].trim(), kind: 'shopping' })],
+  ['wir (?:brauchen|haben (?:kein|keine|keinen)) (?:noch |wieder |neue[ns]? )*(?!(?:eine?n?|noch|wieder|neue[ns]?|zeit|hilfe|geld|urlaub|plan|ruhe|pause|mehr|dich|uns|euch|nicht|nur|lust|platz|glück|strom|internet|licht|idee\\p{L}*|ahnung|kinder|angst|bock|wahl)(?!\\p{L}))(\\p{L}[\\p{L} -]{1,30}?)(?: mehr)?', (m) => ({ action: 'todo', text: m[1].trim(), kind: 'shopping' })],
+  ['(?:neue aufgabe|aufgabe|neues to-?do)[:,]? (.{2,160})', (m) => ({ action: 'todo', text: m[1].trim() })],
+  ['schreibe? (?:mir )?auf,? dass (?:ich|wir) (?:noch )?(.{2,80}) (?:brauchen?|kaufen müssen|kaufen muss)', (m) => ({ action: 'todo', text: m[1].trim(), kind: 'shopping' })],
+  ['was (?:muss|soll|wollte) ich (?:heute |alles |noch )*(?:machen|erledigen|tun)|(?:zeige?|lies)(?: mir)? meine aufgaben(?: vor)?', () => ({ action: 'todos' })],
+  ['(?:noch |etwas |ein bisschen |viel )+(lauter|leiser)', (m) => ({ action: /lauter/i.test(m[1]) ? 'louder' : 'quieter' })],
+  ['(?:noch |etwas |ein bisschen |viel )+(heller|dunkler)', (m) => ({ action: /heller/i.test(m[1]) ? 'brighter' : 'darker' })],
+  ['(?:dunkel ?modus|dark ?mode|flugmodus|nicht stören|stromsparmodus)(?: bis .{1,20})?', (m) => ({ action: 'shortcut', kind: 'switch', text: `${/flug/i.test(m[0]) ? 'Flugmodus' : /stör/i.test(m[0]) ? 'Nicht stören' : /strom/i.test(m[0]) ? 'Stromsparmodus' : 'Dunkelmodus'} an` })],
+  ['(?:spiele? das(?: lied)?(?: nochmal| noch mal| von vorne)+|(?:wiederhole?|spiele?) (?:das |dieses )lied(?: noch ?mal| von vorne)?|(?:lied |nochmal )?von vorne)', () => ({ action: 'restart' })],
+  ['nimm (?:meine stimme|das|ein (?:memo|gespräch)|eine sprachmemo) auf|(?:neue |starte eine )?(?:sprachmemo|sprachaufnahme)', () => ({ action: 'open', text: 'Sprachmemos' })],
+  ['rufe? (?:den|die) letzten? (?:anrufer|nummer|verpassten anruf)(?: zurück)?(?: an)?|wer hat (?:mich )?(?:zuletzt )?angerufen', hint('Deine Anrufliste zeigt Apple keiner App. Sag mir den Namen, dann rufe ich an.')],
+  ['wie (?:ist|hoch ist) mein(?:e)? (?:puls|herzfrequenz|herzschlag)|miss (?:meinen )?puls', hint('Den Puls misst nur eine Uhr. Mit Apple Watch steht er in der App Health.')],
   ['spiele? (?:mir )?(?:einen |meine[nr]? |ein paar )?podcasts?(?: ab)?', () => ({ action: 'open', text: 'Podcasts' })],
   ['spiele? (?:mir )?mein(?:en)? lieblings(?:lied|song)(?: ab)?', hint('Dein Lieblingslied kenne ich noch nicht. Sag den Titel dazu, zum Beispiel: Spiel Thunderstruck.')],
   ['(?:lade?|installiere?) (?:mir )?(?:eine|ne|die|neue) (?:neue )?apps?(?: herunter| runter)?', hint('Welche denn? Sag zum Beispiel: Lade Spotify runter.')],

@@ -59,6 +59,8 @@ export function imperative(said: string): string | null {
 }
 
 const TIDY: [RegExp, string][] = [
+  [/^ich (?:will|möchte),? dass du (.+?)e?st$/i, 'Kannst du $1en'],
+  [/^ich (?:brauche|will|möchte) (?=(?:einen |nen )?(?:timer|wecker)\b)/i, 'Stell '],
   [/^(?:(?:ey|yo|jo|digga|diggah|bro|brudi|bruder|alter|komm|also|äh+m?|so|na|hey|hi)[ ,]+)+(?=\p{L}{3,} )/iu, ''],
   [/^(kannst|könntest)(?:e| mal| bitte)* (?!du\b)/i, '$1 du '],
   [/^((?:kannst|könntest) du )(?:(?:bitte|mal|ganz|kurz|schnell|eben) )+/i, '$1'],

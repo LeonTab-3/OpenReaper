@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { wantsAgenda } from './briefing';
 import { chain } from './chain';
 import { quick } from './quick';
 import { intent } from './intent';
 import { instant } from './instant';
+import { aboutMe } from './instant/aboutMe';
+import { manner } from './instant/manner';
 import { digits, numbers } from './instant/numbers';
 import { talk } from './instant/talk';
+import { moneyAsked } from './live/money';
 import { calledName } from './names';
 import { wants } from './skills';
 
@@ -83,4 +87,52 @@ describe('small talk', () => {
     instant('schreib eine notiz dass ich Öl kaufen muss', 'Boss');
     expect(instant('lies meine notizen vor', 'Boss')?.text).toBe('1. Öl kaufen.');
   });
+});
+
+describe('a second round of everyday words', () => {
+  it.each([
+    ['verlänger den timer um 5 minuten', { action: 'shift', kind: 'timer', number: 300 }],
+    ['stell den wecker eine stunde früher', { action: 'shift', kind: 'alarm', number: -3600 }],
+    ['snooze', { action: 'timer', number: 300 }],
+    ['wie lange noch', { action: 'pending', kind: 'timer' }],
+    ['brot auf die liste', { action: 'todo', text: 'brot', kind: 'shopping' }],
+    ['wir brauchen klopapier', { action: 'todo', text: 'klopapier', kind: 'shopping' }],
+    ['was muss ich noch machen', { action: 'todos' }],
+    ['noch lauter', { action: 'louder' }],
+    ['dunkelmodus', { action: 'shortcut', text: 'Dunkelmodus an' }],
+    ['spiel das nochmal', { action: 'restart' }],
+    ['hat rewe offen', { action: 'web', text: 'rewe Öffnungszeiten' }],
+    ['wann macht aldi zu', { action: 'web', text: 'aldi Öffnungszeiten' }],
+    ['restaurants in der nähe', { action: 'route', text: 'restaurants' }],
+    ['erinnere mich am 15. an die miete', { action: 'remindon', date: '2027-01-15T09:00', text: 'miete' }],
+    ['erinnere mich am 31. an die miete', { action: 'remindon', date: '2026-12-31T09:00' }],
+    ['trag urlaub vom 3. bis 10. august ein', { action: 'event', date: '2027-08-03T09:00', text: 'urlaub (bis 10 august)' }],
+  ])('%s', (text, order) => expect(done(text)).toMatchObject([order]));
+  it.each(['wir brauchen zeit', 'wir haben keine ahnung', 'ist die tür offen', 'ist jemand in der nähe'])('leaves "%s" to the AI', (text) => expect(done(text)).toBeNull());
+  it.each(['was habe ich heute noch vor', 'habe ich heute zeit'])('%s', (text) => expect(wantsAgenda(text)).toBe('today'));
+  it('sees a thunderstorm coming', () => expect(wants('gibt es gewitter')?.kind).toBe('weather'));
+  it('changes what you ask him to', () => {
+    expect(manner('nenn mich chef', 1)).toMatchObject({ callMe: 'Chef' });
+    expect(manner('hör auf zuzuhören', 1)).toMatchObject({ autoListen: false });
+    expect(manner('hör mir immer zu', 1)).toMatchObject({ autoListen: true });
+    expect(manner('hör mir zu', 1)).toBeNull();
+  });
+  it('knows a name that speech wrote small', () => {
+    aboutMe('ich heiße leon');
+    expect(aboutMe('wie heiße ich')).toBe('Du heißt Leon.');
+  });
+});
+
+describe('a third round', () => {
+  it.each([
+    ['Ich möchte dass du Mama anrufst', { action: 'call', who: 'Mama' }],
+    ['Ich brauche einen Timer für 10 Minuten', { action: 'timer', number: 600 }],
+    ['Erinner mich wenn ich losfahre an den Schlüssel', { action: 'remindplace', kind: 'leave', text: 'Schlüssel' }],
+    ['Sag Mama auf WhatsApp dass ich um 8 da bin und bring Brot mit', { action: 'message', text: 'Ich bin um 8 da und bring Brot mit' }],
+  ])('%s', (text, order) => expect(understood(text)).toMatchObject([order]));
+  it('does the orders before a question', () => expect(actions('Weck mich um 6 und erinner mich um 7 an die Tabletten und sag mir das Wetter')).toEqual(['alarm', 'remindat', 'hint']));
+  it('never sends a message together with half a question', () => expect(done('Schreib Max hallo und wie geht es dir')?.some((c) => c.action === 'hint') ?? false).toBe(false));
+  it.each(['Sag mal wie spät ist es eigentlich', 'Du Reaper wie spät ist es', 'Den wievielten haben wir heute', 'Wirf zwei Würfel'])('%s', (text) => expect(quick(calledName(`Reaper ${text}`), true, NOW)).toBeTruthy());
+  it('changes money asked the other way round', () => expect(moneyAsked('Wie viel Euro sind 100 Dollar')).toMatchObject({ amount: 100, to: { code: 'EUR' } }));
+  it('looks up what is on', () => expect(wants('Was läuft heute im Fernsehen')?.kind).toBe('web'));
 });

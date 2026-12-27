@@ -41,7 +41,7 @@ export type Want = { kind: 'weather' | 'news' | 'web' | 'briefing' | 'agenda' | 
 
 /** The same in German: "Wie wird das Wetter in Berlin?", "Nachrichten über Tesla", "Such nach …". */
 function wantsGerman(text: string): Want | null {
-  if (/\b(?:wetter|wettervorhersage|regnet es|wird es regnen|schneit es|(?:regen|brauche ich .{0,30})schirm|regenjacke|brauche ich .{0,20}(?:jacke|mütze)|was soll ich .{0,20}anziehen|sonnen(?:auf|unter)gang|geht .{0,8}die sonne (?:auf|unter)|wie (?:warm|kalt|heiß) (?:ist|wird) es|(?:wird|bleibt) es .{0,40}(?:schön|sonnig|warm|kalt|heiß|windig|trocken|nass))\b/i.test(text)) {
+  if (/\b(?:wetter|gewitter|unwetter|wettervorhersage|regnet es|wird es regnen|schneit es|(?:regen|brauche ich .{0,30})schirm|regenjacke|brauche ich .{0,20}(?:jacke|mütze)|was soll ich .{0,20}anziehen|sonnen(?:auf|unter)gang|geht .{0,8}die sonne (?:auf|unter)|wie (?:warm|kalt|heiß) (?:ist|wird) es|(?:wird|bleibt) es .{0,40}(?:schön|sonnig|warm|kalt|heiß|windig|trocken|nass))\b/i.test(text)) {
     const place = text.match(/\b(?:in|für) (?!(?:der|den|dem|die|heute|morgen)\b)([\p{L}\p{M} .'-]{2,50}?)(?= (?:heute|morgen|übermorgen|jetzt|gerade|am (?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|wochenende))\b|$)/iu);
     return { kind: 'weather', query: place ? place[1].trim() : '' };
   }
@@ -58,7 +58,8 @@ const FRESH = [
   /\b(?:bundesliga|champions league|dfb|formel 1)\b.*\b(?:tabelle|ergebnis\w*|spielstand|heute|gestern)\b|\b(?:tabelle|ergebnis\w*|spielstand)\b.*\b(?:bundesliga|champions league|dfb)\b/i,
   /\b(?:aktuelle[rsnm]?|derzeitige[rsnm]?) (?:kurs|preis|stand|version|platzierung)|\b(?:kurs|preis) (?:von|der|für)\b|^(?:was|wie ?viel) kostet .{3,60}$/i,
   /^wie ?viel (?:ist|sind) [\d.,]+ (?:euro|dollar|pfund|franken|yen|lira|bitcoin|zloty) in (?:euro|dollar|pfund|franken|yen|lira|bitcoin|zloty)$/i,
-  /^wie steht (?:es um )?(?:(?:der|die|das) )?(?:dax|dow jones|nasdaq|goldpreis|gold|ölpreis|\p{L}+[- ]?aktie)$/iu,
+  /^was (?:läuft|kommt) (?:heute |gerade |jetzt |am \w+ )*(?:im|in den?) (?:fernsehen|tv|kino|kinos)(?: heute| abend)*$/i,
+  /^wie (?:steht|ist) (?:es um )?(?:(?:der|die|das) )?(?:dax|dow jones|nasdaq|goldpreis|gold|ölpreis|\p{L}+[- ]?aktie)$/iu,
   /^wann (?:kommt|erscheint|startet) .{3,60}(?:raus|heraus|ins kino|$)/i,
 ];
 

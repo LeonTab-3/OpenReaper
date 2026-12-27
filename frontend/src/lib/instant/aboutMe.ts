@@ -19,6 +19,7 @@ function birthday(m: RegExpMatchArray): Fact | null {
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const TELLS: [RegExp, (m: RegExpMatchArray) => Fact | null][] = [
+  [/^(?:ich heiße|mein name ist) (\p{Ll}[\p{L}'’-]{1,20})$/u, (m) => (NO_NAME.test(m[1]) ? null : { key: /^Mein Name ist /, line: `Mein Name ist ${big(m[1])}`, said: `Freut mich, ${big(m[1])}. Das merke ich mir.` })], // speech writes some names small
   [/^(?:[Ii]ch heiße|[Mm]ein Name ist|[Ii]ch bin de[r]|[Ii]ch bin die) (\p{Lu}[\p{L}'’-]*(?: \p{Lu}[\p{L}'’-]*){0,2})$/u, (m) => (NO_NAME.test(m[1]) ? null : { key: /^Mein Name ist /, line: `Mein Name ist ${m[1]}`, said: `Freut mich, ${m[1]}. Das merke ich mir.` })],
   [/^ich (?:wohne|lebe) (?:in|auf) (\p{Lu}[\p{L}'’ .-]{1,40})$/iu, (m) => ({ key: /^Ich wohne in /, line: `Ich wohne in ${m[1]}`, said: `${m[1]}, gemerkt.` })],
   [new RegExp(`^(?:ich habe? (?:am )?${DATE} geburtstag)$`, 'i'), birthday],
@@ -58,7 +59,7 @@ const ASKS: [RegExp, (m: RegExpMatchArray, now: Date) => string | null][] = [
   [/^(?:wo wohne ich|in welcher stadt (?:wohne|lebe) ich|woher komme ich)$/i, () => { const m = find(/^Ich wohne in (.+)$/); return m ? `Du wohnst in ${m[1]}.` : unknown('Ich wohne in Köln'); }],
   [/^(?:wann habe ich geburtstag|wann ist mein geburtstag|wie (?:lange|viele tage)(?: ist es| sind es)?(?: noch)? bis (?:zu )?meine[mn] geburtstag)$/i, (_, now) => whenBirthday(now)],
   [/^wie alt bin ich$/i, (_, now) => ownAge(now)],
-  [/^(?:gegen was|wogegen|worauf) bin ich allergisch$/i, () => { const m = find(/^Ich bin allergisch gegen (.+)$/); return m ? `Gegen ${m[1]}.` : unknown('Ich bin allergisch gegen Nüsse'); }],
+  [/^(?:gegen was|wogegen|worauf) bin ich allergisch$/i, () => { const m = find(/^(?:dass )?ich (?:bin )?allergisch (?:gegen|auf) (.+?)(?: bin)?$/i); return m ? `Gegen ${m[1]}.` : unknown('Ich bin allergisch gegen Nüsse'); }],
   [/^wie heißt mein(e?) ([\p{L}-]{2,30})$/iu, (m) => { const f = find(new RegExp(`^Meine? ${escaped(m[2])} heißt (.+)$`, 'i')); return f ? `Dein${m[1]} ${big(m[2])} heißt ${f[1]}.` : null; }],
   [/^was (?:ist|sind) mein(e?) (lieblings[\p{L}-]{2,30})$/iu, (m) => { const f = find(new RegExp(`^Meine? ${escaped(m[2])} ist (.+)$`, 'i')); return f ? `${big(f[1])}.` : unknown(`Mein${m[1]} ${big(m[2])} ist, und dann was`); }],
 ];

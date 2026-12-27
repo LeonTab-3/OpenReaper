@@ -15,9 +15,13 @@ const thing = (text: string): string =>
     .replace(/^(?:(?:bitte|mal)\s+)*(?:(?:daran|dran),?\s*)?(?:dass\s+|an\s+(?:(?:die|den|das|meine[nm]?|mein)\s+)?|zu[mr]?\s+|für\s+|to\s+|about\s+|that\s+|wegen\s+)?/i, '')
     .replace(/^[\s,:.-]+|[\s,:.-]+$/g, '');
 
+/** "Urlaub vom 3. bis 10. August" starts on the third, and its title says until when. */
+const fromTo = (text: string): string =>
+  text.replace(/^(.*?)\s*\bvom (\d{1,2}\.)\s?(\p{L}{3,9}|\d{1,2}\.)? ?bis (?:zum )?(\d{1,2}\. ?(?:\d{1,2}\.|\p{L}{3,9}))(.*)$/iu, (_, what: string, from: string, month: string | undefined, to: string, rest: string) => `am ${from} ${month ?? to.replace(/^\d{1,2}\. ?/, '')} ${what} (bis ${to.replace('.', '')})${rest}`);
+
 function dated(action: 'event' | 'remindon', text: string, now: Date): Command | null {
   if (repeats(text)) return null; // alarms.ts knows "every day"
-  const when = findWhen(text, now);
+  const when = findWhen(fromTo(text), now);
   const what = when && thing(when.rest).replace(action === 'event' ? /^bei(?:m| der| dem)? / : /^$/, '');
   return when && what ? { action, date: stamp(when.at), text: what } : null;
 }

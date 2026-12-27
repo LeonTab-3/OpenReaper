@@ -1,8 +1,10 @@
 /** "Sprich langsamer", "Antworte kürzer": changes his own settings. */
-import { asked } from './asked';
+import { asked, big } from './asked';
 
-export type Manner = { rate?: number; replyStyle?: 'short' | 'detailed'; said: string };
+export type Manner = { rate?: number; replyStyle?: 'short' | 'detailed'; callMe?: string; autoListen?: boolean; said: string };
 const [SLOWEST, FASTEST, STEP] = [0.7, 1.5, 0.15];
+
+const DEAF = /^(?:hör(?:e)? (?:auf (?:zu ?zuhören|mich abzuhören|mitzuhören)|(?:mir )?nicht mehr zu)|(?:schalt(?:e)?|mach(?:e)?) dich (?:aus|ab)|geh schlafen|mikro(?:fon)? aus)$/i;
 
 export function manner(said: string, rate: number): Manner | null {
   const text = asked(said);
@@ -12,6 +14,10 @@ export function manner(said: string, rate: number): Manner | null {
     if (next === rate) return { said: speed === 'normal' ? 'Das ist schon mein normales Tempo.' : 'Mehr geht nicht.' };
     return { rate: next, said: speed === 'normal' ? 'Normales Tempo.' : `Okay, ich rede ${speed}.` };
   }
+  const name = text.match(/^nenn(?:e)? mich (?:ab jetzt |bitte )?(\p{L}[\p{L} -]{1,20})$/iu)?.[1];
+  if (name) return { callMe: big(name), said: `Okay, ${big(name)}.` };
+  if (DEAF.test(text)) return { autoListen: false, said: 'Okay, ich höre nicht mehr zu. Tipp mich an, wenn du mich brauchst.' };
+  if (/^(?:hör(?:e)? (?:mir )?(?:immer|dauerhaft|ab jetzt) zu|immer zuhören)$/i.test(text)) return { autoListen: true, said: 'Ab jetzt höre ich immer zu. Sag einfach Reaper.' };
   if (/^(?:rede|laber|quatsch|sprich) nicht so viel$/i.test(text)) return { replyStyle: 'short', said: 'Okay, ab jetzt kurz.' };
   const length = text.match(/^(?:antworte|antwort|fass dich|erklär(?:e)?)(?: mir)?(?: (?:etwas|ab jetzt|immer|bitte|alles))* (kürzer|kurz|ausführlicher|ausführlich|länger|genauer)$/i)?.[1];
   if (!length) return null;

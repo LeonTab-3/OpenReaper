@@ -12,7 +12,9 @@ const IPHONE_NOTES: Notes[] = [
     items: [
       ['Radio', '„Spiel 1LIVE“, „Mach Radio an“, „Radio aus“. Läuft hinter anderen Apps und bei gesperrtem Bildschirm weiter und wird leiser, wenn Reaper spricht. „Welches Lied läuft?“ geht auch, wenn der Sender es verrät.'],
       ['Zwei Befehle auf einmal', '„Reaper, stell den Wecker auf 6 und mach das Licht an“ macht jetzt beides. Vorher ging das mit seinem Namen davor nicht.'],
-      ['Versteht viel mehr', '„Timer 10 Minuten für die Nudeln“, „Erinner mich in drei Tagen an die Rechnung“, „Lösch die Einkaufsliste“, „Ruf bei Papa durch“, „Mach stumm“.'],
+      ['Versteht viel mehr', '„Timer 10 Minuten für die Nudeln“, „Erinner mich in drei Tagen an die Rechnung“, „Lösch die Einkaufsliste“, „Hat Rewe offen?“, „Wir brauchen Klopapier“, „Mach stumm“ und über 100 mehr.'],
+      ['Timer und Wecker ändern', '„Verlänger den Timer um 5 Minuten“, „Stell den Wecker eine Stunde später“, „Snooze“.'],
+      ['Auf dein Wort', '„Nenn mich Chef“, „Hör auf zuzuhören“, „Hör mir immer zu“.'],
       ['Rechnet im Kopf', 'Trinkgeld, Rechnung teilen, BMI, Sternzeichen, „Wie spät ist es in 3 Stunden?“'],
       ['Hört weiter zu', 'Mit „Immer zuhören“ blieb er taub, nachdem er eine Webseite gebaut hatte. Jetzt nicht mehr.'],
     ],

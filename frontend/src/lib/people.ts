@@ -73,9 +73,15 @@ function begin(said: string): Command | null {
 
 /** "dass ich sie liebe" is meant for whoever reads it. Only with words that are about a person. */
 const FEELS = /\b(ich (?:[\p{L}]+ )?)(?:sie|ihn)(?=.*\b(?:lieb\w*|vermiss\w*|brauche?|mag|hasse|abhole|besuche|umarme|anrufe)\b)|\b(ich (?:liebe|vermisse|brauche|mag|hasse|besuche) )(?:sie|ihn)(?= |$)/iu;
+/** "dass ich um 8 da bin und bring Brot mit": the second half is an order already and keeps its words. */
+const AND_ORDER = /^(.+?) (und (?:bring|kauf|ruf|sag|mach|komm|hol|nimm|warte?|denk|vergiss|schick|schreib|gib|lass|pass)(?:e)? .+)$/u;
+function told(text: string): string {
+  const m = text.match(AND_ORDER);
+  return m ? `${direct(m[1])} ${m[2]}` : direct(text);
+}
 function shaped(said: string, isClause: boolean, isLiteral: boolean): string {
   const text = said.replace(FEELS, (_, before?: string, after?: string) => `${before ?? after}dich`);
-  const plain = isClause ? direct(text) : text;
+  const plain = isClause ? told(text) : text;
   if (isLiteral && !isClause) return text;
   return request(plain) ?? plain.charAt(0).toUpperCase() + plain.slice(1);
 }

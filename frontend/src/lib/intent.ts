@@ -47,8 +47,10 @@ const RULES: Rule[] = [
 
 const QUESTION = /^(?:was|wer|wie|warum|wieso|weshalb|wann|welche[rsn]?|ist|sind|muss|soll|darf|kann ich)\b/i;
 
+const CALLED = /^(?:(?:hey|ok|okay)\s+)?(?:(?:reaper|jarvis|boss)[\s,.!]+)?/i;
+
 export function intent(said: string, now = new Date()): Command | null {
-  const text = tidy(said.trim()).replace(/^(?:(?:hey|ok|okay)\s+)?(?:(?:reaper|jarvis|boss)[\s,.!]+)?/i, '').replace(/[\s.!?]+$/, '');
+  const text = tidy(said.trim().replace(CALLED, '')).replace(CALLED, '').replace(/[\s.!?]+$/, '');
   if (text.length > 160) return withPerson(text, now);
   const plain = text.replace(/\s*\b(?:bitte|mal)\b/gi, '').trim();
   for (const [pattern, act] of QUESTION.test(text) ? ALARMS : [...ALARMS, ...RULES]) {

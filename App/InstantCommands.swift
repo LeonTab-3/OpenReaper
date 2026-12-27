@@ -90,6 +90,7 @@ final class InstantCommands {
             guard let hour = r.hour, let minute = r.minute, (0...23).contains(hour), (0...59).contains(minute) else { return nil }
             let days = (r.days ?? []).filter { (1...7).contains($0) }
             return await ring(atHour: hour, minute, days: days, text: text, isAlarm: r.action == "alarm", p)
+        case "shift": return await shift(r, p)
         case "cancel", "pending":
             guard let kind = Pending.Kind(rawValue: r.kind ?? "") else { return nil }
             return r.action == "cancel" ? await cancel(kind, r, text: text, p) : await pending(kind, p)
@@ -103,7 +104,7 @@ final class InstantCommands {
             return p.say("I'll remind you on \(p.day(date)): \(text).", "Ich erinnere dich am \(p.day(date)): \(text).")
         case "letterat": return await letter(r, text, p)
         case "later": return await later(r, text, p)
-        case "pause", "play", "next", "previous": return await music(r.action, p)
+        case "pause", "play", "next", "previous", "restart": return await music(r.action, p)
         case "louder", "quieter", "volume": return await volume(r, p)
         case "torch": return torch(on: r.number == 1, p)
         case "battery": return battery(p)
@@ -180,7 +181,8 @@ final class InstantCommands {
     }
 
     private func ring(in seconds: Int, text: String, isTimer: Bool, _ p: Phrases) async -> String {
-        let title = isTimer ? p.say("Time's up", "Zeit ist um") : p.say("Reminder", "Erinnerung")
+        let up = p.say("Time's up", "Zeit ist um")
+        let title = isTimer ? (text.isEmpty ? up : "\(up): \(text)") : p.say("Reminder", "Erinnerung")
         let span = p.span(seconds)
         let at = Date().addingTimeInterval(TimeInterval(seconds))
         let rings = await reminders.ring(isTimer ? .timer : .reminder, title: title, text: isTimer && text.isEmpty ? span : text, at: at, stop: p.say("Stop", "Stopp"))
@@ -195,6 +197,26 @@ final class InstantCommands {
         let due = PendingRules.due(await reminders.pending(), kind)
         if due.isEmpty { return Self.nothing(kind, p) }
         return Self.list(due, p) + "."
+    }
+
+    /// "Five minutes more", "the alarm an hour later". Only when there is no doubt which one.
+    private func shift(_ r: Request, _ p: Phrases) async -> String? {
+        guard let kind = Pending.Kind(rawValue: r.kind ?? ""), let by = r.number, by != 0, abs(by) <= Self.day else { return nil }
+        let due = PendingRules.due(await reminders.pending(), kind)
+        guard let one = due.first else { return Self.nothing(kind, p) }
+        guard due.count == 1, one.days.isEmpty else { return p.say("There are several: \(Self.list(due, p)). Delete the one and set it anew.", "Da bin ich nicht sicher: \(Self.list(due, p)). Lösch den einen und stell ihn neu.") }
+        let at = one.at.addingTimeInterval(TimeInterval(by))
+        guard at.timeIntervalSinceNow >= 1 else { return p.say("That would be over already.", "Dann wäre er schon vorbei.") }
+        reminders.cancel([one])
+        let title = kind == .timer ? p.say("Time's up", "Zeit ist um") : p.say("Alarm", "Wecker")
+        if await reminders.ring(kind, title: title, text: one.text, at: at, stop: p.say("Stop", "Stopp")) == .notAllowed { return Self.notAllowed(p) }
+        if kind == .timer {
+            let left = p.span(max(1, Int(at.timeIntervalSinceNow.rounded())))
+            return p.say("Timer: \(left) left.", "Timer läuft noch \(left).")
+        }
+        let clock = Calendar.current.dateComponents([.hour, .minute], from: at)
+        let time = p.clock(clock.hour ?? 0, clock.minute ?? 0)
+        return p.say("Alarm set for \(time).", "Wecker auf \(time) gestellt.")
     }
 
     private func cancel(_ kind: Pending.Kind, _ r: Request, text: String, _ p: Phrases) async -> String {
@@ -243,7 +265,7 @@ final class InstantCommands {
             return p.say("Paused.", "Pausiert.")
         case "play" where !radio.isOn && !AudioSession.isMusicPlaying && radio.station != nil:
             return await radio.resume() ? p.say("Playing.", "Läuft.") : nil
-        case "next" where radio.isOn, "previous" where radio.isOn:
+        case "next" where radio.isOn, "previous" where radio.isOn, "restart" where radio.isOn:
             return p.say("The radio picks the songs. Name me another station.", "Beim Radio bestimmt der Sender die Lieder. Sag mir einfach einen anderen Sender.")
         default: return nil
         }
@@ -259,7 +281,7 @@ final class InstantCommands {
         // Whatever plays, Spotify too: a shortcut may steer it.
         if Hands.isReady, MPMusicPlayerController.systemMusicPlayer.nowPlayingItem == nil, UIApplication.shared.applicationState == .active {
             AudioSession.letOthersPlay()
-            let step = action == "previous" ? "back" : action
+            let step = ["previous", "restart"].contains(action) ? "back" : action
             if await Hands.use(.media(step, code: Hands.code)) == .done { return p.say("Done.", "Mach ich.") }
         }
         // iOS lets other apps steer Apple Music only.
@@ -274,6 +296,7 @@ final class InstantCommands {
         switch action {
         case "next": player.skipToNextItem()
         case "previous": player.skipToPreviousItem()
+        case "restart": player.skipToBeginning()
         default: player.play()
         }
         return action == "next" ? p.say("Next one.", "Nächstes Lied.") : action == "previous" ? p.say("The one before.", "Das Lied davor.") : p.say("Playing.", "Läuft.")

@@ -15,6 +15,9 @@ const ORDERS = /^(?:mach|stell|spiel|ruf|schreib|schick|send|öffne|schalt|erinn
 const NEXT = /\s*,?\s+(?:und|and)(?:\s+(?:dann|danach|then))?\s+|\s*,\s*(?:dann|danach|then)?\s*|\s+(?:danach|dann|then)\s+/iu;
 const SHARED = new RegExp(`^((?:(?:hey )?reaper[\\s,]+)?(?:(?:bitte|mache?|schalte?|stelle?) )*)((?:${SWITCH}(?:, | und | and ))+${SWITCH}) (an|aus|ein|on|off)[.!]*$`, 'iu');
 
+/** A question at the end is for the web or the AI, but the orders before it must not get lost. */
+const QUESTION = /^(?:sag mir|erzähl|wie|was|wer|wann|wo|zeig mir das wetter)(?!\p{L})/iu;
+const TO_OTHERS = new Set(['message', 'letterat', 'dictate', 'sendplace', 'copy', 'event', 'web']);
 /** "Reaper, mach …": the name with its comma is no order of its own. */
 const NAME = /^\s*(?:(?:hey|hi|hallo|ok|okay)[\s,]+)?(?:reaper|jarvis)[\s,.!]+/iu;
 
@@ -34,6 +37,10 @@ export function chain(said: string, now = new Date(), linked = false): Command[]
   const each = parts.length > 1 && parts.length <= MOST ? parts.map((part) => parseCommand(part, false, now) ?? intent(part, now)) : [];
   const lost = each.length ? parts.find((part, i) => !each[i] && ORDERS.test(part)) : undefined;
   if (whole && lost && each[0]?.action === whole.action) return [each[0], { action: 'hint', text: `„${lost}“ habe ich nicht verstanden.`, lang: 'de' }];
+  const ask = parts[parts.length - 1];
+  const orders = each.slice(0, -1).filter((c): c is Command => c !== null);
+  if (!whole && each.length > 1 && orders.length === each.length - 1 && !each[each.length - 1] && QUESTION.test(ask) && !orders.some((c) => LEAVES.has(c.action) || TO_OTHERS.has(c.action)))
+    return [...orders, { action: 'hint', text: `Und „${ask.replace(/[.!?]+$/, '')}“ frag mich bitte gleich noch einmal einzeln.`, lang: 'de' }];
   const all = each.filter((c): c is Command => c !== null);
   const last = all.filter((c) => LEAVES.has(c.action) || OWN_WORDS.has(c.action));
   if (!all.length || all.length < each.length || last.length > 1) return whole && [whole];
