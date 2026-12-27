@@ -1,6 +1,7 @@
 /** More orders the way people say them: radio, labelled timers, silent mode, lists. Used by commandsIos.ts, before the wider rules. */
 import type { Command } from './commands';
 import { seconds, SPAN } from './commandsDe';
+import { MORE_HOME } from './everydayHome';
 import { MORE_PLACES } from './everydayPlaces';
 
 type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
@@ -28,6 +29,7 @@ const shift = (kind: 'timer' | 'alarm', span: string, isLess = false): Command |
 
 export const MORE: Rule[] = [
   ...MORE_PLACES,
+  ...MORE_HOME,
   [`(?:verlänger[en]?|stelle?|mache?) (?:den |meinen )?timer (?:um |noch )?${SPAN} (?:länger|mehr)|(?:verlängere?|verlänger) (?:den |meinen )?timer um ${SPAN}|(?:gib|mach) (?:mir )?(?:beim timer )?noch ${SPAN} (?:mehr|drauf|dazu)`, (m) => shift('timer', m[1] ?? m[2] ?? m[3])],
   [`(?:verkürzer?e?|verkürz) (?:den |meinen )?timer um ${SPAN}`, (m) => shift('timer', m[1], true)],
   [`(?:stelle?|mache?|verschiebe?) (?:den |meinen )?wecker (?:um )?${SPAN} (später|früher|nach hinten|nach vorne)`, (m) => shift('alarm', m[1], /früh|vorne/i.test(m[2]))],
@@ -66,7 +68,7 @@ export const MORE: Rule[] = [
   ['(?:lösche?|leere?) (?:die |meine )?(?:ganze )?einkaufsliste|(?:mache?|räume?) (?:die |meine )?einkaufsliste leer|(?:streiche?|hake?) alles (?:von|auf) der einkaufsliste(?: ab)?', () => ({ action: 'todoclear', kind: 'shopping' })],
   [`(?:öffne|zeige?)(?: mir)? (?:die )?(?:${SETTINGS})[ -]?einstellungen`, () => ({ action: 'settings', text: 'other' })],
   ['zeige?(?: mir)? (?:ein |ein paar )?(?:bilder?|fotos?) (?:von|vom) (?!mir\\b|uns\\b|gestern|heute|letzte)(.{2,60})', (m) => ({ action: 'web', text: `${m[1].trim()} Bilder` })],
-  ['(?:schreibe?|schicke?|sende?|verfasse?) (?:eine? )?(?:e-?mail|mail) an ([\\p{L}][\\p{L}\\p{M} -]{1,30})', (m) => ({ action: 'dictate', kind: 'mail', who: m[1], text: '' })],
+  ['(?:schreibe?|schicke?|sende?|verfasse?) (?:eine? )?(?:e-?mail|mail) an (?!.* (?:dass|ob|weil|mit|er|sie|ich|wir)\\b)([\\p{L}][\\p{L}\\p{M} -]{1,30})', (m) => ({ action: 'dictate', kind: 'mail', who: m[1], text: '' })],
   ['habe? ich (?:neue |ungelesene )+(?:whatsapps?|sms|nachrichten|whatsapp-nachrichten)(?: bekommen)?|hat (?:mir )?(?:jemand|wer) (?:mir )?geschrieben|wer hat mir geschrieben', hint('Fremde Nachrichten zeigt Apple keiner App. Siri liest sie dir aber vor: iPhone-Einstellungen, Mitteilungen, Mitteilungen ankündigen.')],
   ['(?:schließe?|beende?|mache?) (?:alle |die )*(?:offenen )?apps(?: zu| aus)?', hint('Andere Apps schließen darf nur dein Finger: Wisch von unten bis zur Mitte hoch und dann jede App nach oben weg.')],
   ['(?:scanne?|digitalisiere?) (?:das |ein |dieses |mein )?(?:dokument|blatt|papier|brief|rechnung)(?: ein)?', hint('Scannen kann die App Notizen: neue Notiz, Büroklammer, „Dokumente scannen“.')],

@@ -19,12 +19,13 @@ export function reworded(said: string): Worded {
 
 const PLACE = /\b(?:meine[nr]? |den |die )?(?:(?:aktuelle|genaue|jetzige|momentane|live)[nr]?[ -])*(?:live-?)?(?:stand ?ort|position|aufenthaltsort)\b|,? ?\bwo ich (?:gerade |jetzt |genau )*bin\b/i;
 const GIVES = /\b(?:schicke?n?|sende?n?|teile?n?|gib|geben|schreibe?n?|sage?n?|leite)\b/i;
+const FOR_LONG = / für (?:eine?|\d+|immer|den ganzen tag) ?(?:stunden?|minuten?|tage?)?(?= |$)/i;
 const AROUND = /\b(?:schicke?n?|sende?n?|teile?n?|gib|geben|schreibe?n?|sage?n?|leite|weiter|kannst|könntest|würdest|du|ich|will|möchte|bitte|mal|doch|jetzt|schnell|an|mit|zu|eine?n?|nachricht|meine[nmr]?|mein|de[mnr]|die)\b/gi;
 
 /** "Kannst du meinen genauen Standort an Max senden?" → "Max". "" when you didn't say who, null when it is something else. */
 export function placeFor(text: string): string | null {
   if (text.length > 90 || !PLACE.test(text) || !GIVES.test(text)) return null;
-  const left = text.replace(PLACE, ' ').replace(AROUND, ' ').replace(/[,.!?]/g, ' ').replace(/\s+/g, ' ').trim();
+  const left = text.replace(FOR_LONG, '').replace(PLACE, ' ').replace(AROUND, ' ').replace(/[,.!?]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!left) return '';
   const names = left.replace(/^(?:und )|(?: und)$/g, '');
   if (text === text.toLowerCase() && /^\p{L}{3,}$/u.test(names)) return names; // typed in a hurry

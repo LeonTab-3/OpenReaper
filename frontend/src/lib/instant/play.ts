@@ -35,7 +35,7 @@ function password(length: number): Told {
   return { text, aloud: 'Dein neues Passwort steht im Chat, und ich habe es kopiert.' };
 }
 
-const DECIDE = /^(?:entscheide?(?: für mich)?|was (?:soll ich nehmen|ist besser)|(?:soll ich|lieber))[:,]? (.{1,60}?)(?:,? oder )(.{1,60})$/i;
+const DECIDE = /^(?:entscheide?(?: für mich)?|(?:such|wähl)e?(?: mir| für mich)? aus|was (?:soll ich nehmen|ist besser)|(?:soll ich|lieber))[:,]? (.{1,60}?)(?:,? oder )(.{1,60})$/i;
 
 export function play(said: string, random = Math.random): Told | null {
   const text = asked(said);

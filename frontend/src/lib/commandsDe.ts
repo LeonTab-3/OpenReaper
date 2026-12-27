@@ -2,6 +2,7 @@
  * The instant commands in German (commands.ts has the English ones). Each pattern covers the whole
  * sentence; anything else goes to the AI. `lang: 'de'` makes the phone answer in German.
  */
+import { searched } from './searched';
 import type { Command } from './commands';
 
 type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
@@ -82,7 +83,7 @@ export const GERMAN: Rule[] = [
   ['öffne youtube und (?:spiele?|suche?)(?: nach)? (.{2,80})|spiele? (?:mir )?(?:was|etwas) von (.{2,80})', (m) => ({ action: 'playthis', text: (m[1] ?? m[2]).trim() })],
   ['(?:volle|maximale|(halbe)) lautstärke|lautstärke (?:auf )?(?:voll|maximum|(halb))', (m) => ({ action: 'volume', number: m[1] || m[2] ? 50 : 100 })],
   ['weiter(?:spielen|machen)?', () => ({ action: 'play' })],
-  ['spiele? (?!.*\\b(?:spiel|quiz|schach|runde|mit mir)\\b)(.{2,80}?)(?: ab)?', (m) => (m[1].split(/\s+/).length > 10 ? null : { action: 'playthis', text: m[1].trim() })],
+  ['spiele? (?!.*\\b(?:spiel|quiz|schach|runde|mit mir)\\b)(.{2,80}?)(?: ab)?', (m) => (m[1].split(/\s+/).length > 10 ? null : { action: 'playthis', text: searched(m[1]) })],
   ["(?:öffne|starte) (?:mir )?(?:die |das |den )?([\\p{L}\\p{M}\\p{N} .'&+-]{1,40}?)(?: app|-app)?", (m) => ({ action: 'open', text: m[1].trim() })],
 ];
 

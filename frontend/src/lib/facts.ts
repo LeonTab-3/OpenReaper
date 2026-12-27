@@ -1,4 +1,5 @@
 /** Dates, units and a random number in German: answered at once. A small AI gets these wrong. */
+import { feastDay } from './instant/dates';
 import { findWhen } from './when';
 
 const PLACES = 2;
@@ -14,7 +15,9 @@ const UNITS: [RegExp, Unit][] = [
   [/^(?:mm|millimetern?)$/i, unit('Millimeter', 'way', 0.001)], [/^meilen?$/i, unit('Meilen', 'way', 1609.344)], [/^zoll$/i, unit('Zoll', 'way', 0.0254)], [/^(?:fuß|fuss)$/i, unit('Fuß', 'way', 0.3048)],
   [/^(?:kg|kilo|kilogramm)$/i, unit('Kilogramm', 'weight', 1000)], [/^(?:g|gramm)$/i, unit('Gramm', 'weight', 1)], [/^pfund$/i, unit('Pfund', 'weight', 500)], [/^tonnen?$/i, unit('Tonnen', 'weight', 1e6)],
   [/^(?:l|litern?)$/i, unit('Liter', 'volume', 1)], [/^(?:ml|millilitern?)$/i, unit('Milliliter', 'volume', 0.001)],
-  [/^(?:grad )?celsius$/i, unit('Grad Celsius', 'heat', 1)], [/^(?:grad )?fahrenheit$/i, unit('Grad Fahrenheit', 'heat', 1)],
+  [/^gallonen?$/i, unit('Gallonen', 'volume', 3.785)], [/^(?:el|esslöffeln?)$/i, unit('Esslöffel', 'volume', 0.015)], [/^(?:tl|teelöffeln?)$/i, unit('Teelöffel', 'volume', 0.005)], [/^unzen?$/i, unit('Unzen', 'weight', 28.35)],
+  [/^sekunden?$/i, unit('Sekunden', 'time', 1)], [/^minuten?$/i, unit('Minuten', 'time', 60)], [/^stunden?$/i, unit('Stunden', 'time', 3600)], [/^tagen?$/i, unit('Tage', 'time', 86_400)], [/^wochen?$/i, unit('Wochen', 'time', 604_800)],
+  [/^(?:grad )?celsius$|^grad$/i, unit('Grad Celsius', 'heat', 1)], [/^(?:grad )?fahrenheit$/i, unit('Grad Fahrenheit', 'heat', 1)],
 ];
 const find = (word: string): Unit | undefined => UNITS.find(([shape]) => shape.test(word))?.[1];
 const german = (n: number): string => n.toLocaleString('de-DE', { maximumFractionDigits: PLACES });
@@ -34,7 +37,8 @@ function dayIs(word: string, now: Date): string {
 }
 
 function daysUntil(what: string, now: Date): string | null {
-  const when = findWhen(`am ${FEASTS[what.toLowerCase()] ?? what} um 23:59`, now);
+  const feast = FEASTS[what.toLowerCase()] ? null : feastDay(what, now);
+  const when = feast ? { at: feast, rest: '' } : findWhen(`am ${FEASTS[what.toLowerCase()] ?? what} um 23:59`, now);
   if (!when || when.rest) return null;
   const midnight = (d: Date): number => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
   const days = Math.round((midnight(when.at) - midnight(now)) / DAY_MS);

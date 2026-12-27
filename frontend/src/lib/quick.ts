@@ -5,8 +5,8 @@ const CLOCK = /^(?:wie spät (?:ist es|es ist|haben wir(?: es)?)|wie ?viel uhr (
 const DATE = /^(?:welche[rns]? (?:tag|datum) (?:ist|haben wir)(?: heute)?|der wievielte ist heute|den wievielten haben wir(?: heute)?|(?:was|welcher tag) ist heute(?: für ein tag)?|datum|what(?:'s| is) (?:the date|today's date)|what day is (?:it|today))$/i;
 const COIN = /^(?:wirf (?:mir )?(?:eine )?münze|münze werfen|kopf oder zahl|(?:flip|toss) a coin|heads or tails)$/i;
 const DIE = /^(?:würf(?:el|le|ele)|wirf (?:einen )?würfel|roll (?:a |the )?(?:die|dice))$/i;
-const ASKS = /^(?:(?:und )?(?:wie ?viel|was) (?:ist|sind|macht|ergibt|gibt)|rechne(?: mir)?(?: aus)?|berechne|how much is|what(?:'s| is)|calculate)\s+/i;
-const QUIET = /^(?:stopp?|sei (?:still|leise|ruhig)|halt (?:die klappe|den mund|die fresse)|ruhe(?: jetzt)?|klappe|abbrechen|abbruch|vergiss es|schon gut|nicht so wichtig|lass gut sein)$/i;
+const ASKS = /^(?:(?:und )?(?:wie ?viel|was) (?:ist|sind|macht|ergibt|gibt)|rechne(?: mir)?(?: aus)?|berechne|teile?|how much is|what(?:'s| is)|calculate)\s+/i;
+const QUIET = /^(?:stopp?|sei (?:still|leise|ruhig)|halt (?:die klappe|den mund|die fresse)|ruhe(?: jetzt)?|klappe|abbrechen|abbruch|vergiss es|hör(?:e)? (?:bitte )?auf(?: damit| zu reden)?|schon gut|nicht so wichtig|lass gut sein)$/i;
 const MAKER = /^wer (?:hat dich (?:gebaut|gemacht|erschaffen|programmiert|entwickelt)|ist dein (?:schöpfer|entwickler|besitzer|chef))$/i;
 const CAN = /^(?:was kannst du(?: alles| so| für mich tun)*|was sind deine (?:funktionen|befehle))$/i;
 const HELP = /^(?:hilfe|ich brauche hilfe|help)$/i;
@@ -91,6 +91,12 @@ export function quick(said: string, german: boolean, now = new Date()): string |
   if (german && /^(?:wirf |würf(?:el|le) )(?:mit )?(?:zwei|2) würfeln?$|^(?:zwei|2) würfel$/i.test(text)) {
     const [a, b] = [1 + pick(6), 1 + pick(6)];
     return `${a} und ${b}, zusammen ${a + b}.`;
+  }
+  const tip = german ? text.match(/^(?:wie ?viel|was) (?:ist|sind|macht|machen) (\d+(?:[.,]\d+)?) ?(?:prozent|%) trinkgeld (?:von|bei|auf) (\d+(?:[.,]\d+)?)(?: euro)?$/i) : null;
+  if (tip) {
+    const [share, bill] = [Number(tip[1].replace(',', '.')), Number(tip[2].replace(',', '.'))];
+    const euros = (n: number): string => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+    return `${euros((bill * share) / 100)} Euro Trinkgeld, zusammen ${euros(bill + (bill * share) / 100)} Euro.`;
   }
   return counted(text, german) ?? (german ? facts(text, now) : null);
 }

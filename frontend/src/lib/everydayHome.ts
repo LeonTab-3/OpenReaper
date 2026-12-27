@@ -1,0 +1,38 @@
+/** The house, the camera and what else people ask a phone for. Used by everydayMore.ts, before the wider rules. */
+import type { Command } from './commands';
+import { seconds, SPAN } from './commandsDe';
+
+type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
+const hint = (text: string): (() => Command) => () => ({ action: 'hint', text });
+const LOUDEST = 100;
+const THINGS = 'garagentor|garage|rollladen|rollläden|rollos?|jalousien?|heizung|steckdose|ventilator|kaffeemaschine|klimaanlage|haustür';
+/** iOS lets no app into Apple's Home without a developer's paper. A shortcut may, and Reaper starts those. */
+const byShortcut = (name: string): Command => ({ action: 'hint', text: `Das geht über einen Kurzbefehl: Leg in der App Kurzbefehle einen an, der „${name}“ heißt und dein Gerät schaltet. Dann sag: Starte Kurzbefehl ${name}.` });
+const big = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
+
+export const MORE_HOME: Rule[] = [
+  ['(?:mache?|schalte?|dreh)e? (?:das |die )?(?:licht|lampen?|lichter) (?:im|in der|in dem|auf der|auf dem) (.{2,30}?) (an|ein|aus)', (m) => byShortcut(`${big(m[1])} ${m[2] === 'ein' ? 'an' : m[2]}`)],
+  [`(?:mache?|schalte?|fahre?|öffne|schließe?|stelle?|dreh)e? (?:das |die |den |alle )?(${THINGS})(?: (auf|zu|an|ein|aus|hoch|runter|ab))?`, (m) => byShortcut(`${big(m[1])}${m[2] ? ` ${m[2]}` : ''}`)],
+  ['verbinde? (?:mich |dich |das handy )?mit (?:dem |einem |meinem )?(?:wlan|w-lan|wifi|internet|bluetooth)(?: .{2,30})?', () => ({ action: 'settings', text: 'other' })],
+  ['(?:mache?|schieße?|nimm) (?:mal )?(?:ein |nen )?(?:foto|bild|video) (?:von mir|von uns|auf)', () => ({ action: 'open', text: 'Kamera' })],
+  ['(?:scanne?|lies|lese) (?:mal )?(?:den |diesen |einen )?(?:qr[- ]?code|barcode|strichcode)(?: ein)?', () => ({ action: 'open', text: 'Kamera' })],
+  ['(?:mache?|schalte?) (?:den |das )?(?:bildschirm|display|handy|iphone) (?:aus|ab)', hint('Das macht nur die Seitentaste. Einmal kurz drücken, und der Bildschirm ist aus. Ich höre weiter zu.')],
+  ['wie ?lange? (?:hält|ist|reicht) mein (?:akku|handy) (?:noch )?(?:voll|durch|an)?', () => ({ action: 'battery' })],
+  ['(?:habe? ich|sind) (?:neue |ungelesene )?(?:e-?mails?|mails?|post)(?: bekommen| da)?|(?:lies|zeig)e?(?: mir)? meine (?:e-?mails?|mails?)(?: vor)?', () => ({ action: 'open', text: 'Mail' })],
+  ['(?:verschiebe?|verleg)e? (?:den |meinen )termin(?: auf .{2,30})?', hint('Welchen denn? Sag zum Beispiel: Verschieb den Zahnarzt auf Freitag um 15 Uhr.')],
+  ['(?:mache?|starte?|öffne) (?:mal )?(spotify|youtube|netflix|whatsapp|instagram|tiktok|snapchat|deezer|disney plus|twitch)(?: an| auf)?', (m) => ({ action: 'open', text: big(m[1]) })],
+  ['(?:mache?|spiele?) (?:die |meine )?musik (?:auf|bei|in|mit) spotify(?: an| ab)?', () => ({ action: 'open', text: 'Spotify' })],
+  ['(?:mache? )?(?:mal |kurz |bitte )*pause', () => ({ action: 'pause' })],
+  ['mache? (?:mal |richtig |voll )*(laut|leise)', (m) => ({ action: /laut/i.test(m[1]) ? 'louder' : 'quieter' })],
+  ['(?:mache? |schalte? )?(?:den )?blitz(?: an| ein)', () => ({ action: 'torch', number: 1 })],
+  ['(?:öffne|zeige?(?: mir)?|geh auf|starte?) (?:die )?(?:web ?seite|home ?page|internetseite) von (.{2,40})', (m) => ({ action: 'web', text: m[1].trim() })],
+  ['zeige?(?: mir)? (?:meine |die )?(?:fotos?|bilder?) von (?:gestern|heute|letzte[rnm]? .{2,20})', () => ({ action: 'open', text: 'Fotos' })],
+  ['zeige?(?: mir)? (?:ein paar |mal )?(\\p{L}{3,30}?)(?:bilder|fotos)', (m) => (/^(?:meine|deine|alle|profil|urlaubs)$/i.test(m[1]) ? null : { action: 'web', text: `${big(m[1])}bilder` })],
+  ['(?:starte?|mache?|beginne?) (?:dich )?(?:neu|einen neustart)|(?:beende?|schließe?) dich', hint('Das machst du mit dem Finger: App nach oben wegwischen und wieder öffnen. Deine Einstellungen bleiben.')],
+  ['(?:starte?|beginne?) (?:ein |mein |das )?(?:workout|training)', hint('Trainings zeichnet die Apple Watch auf. Ich kann dir einen Timer stellen: Sag „Timer 20 Minuten für Training“.')],
+  ['(?:reserviere?|buche?)(?: mir| uns)? (?:einen |ein |eine |nen )?(tisch|flug|hotel|zimmer|bahnticket|ticket|zug)(?: (.{2,50}))?', (m) => ({ action: 'web', text: `${big(m[1])}${m[2] ? ` ${m[2]}` : ''} buchen` })],
+  ['(?:spule?|spring) (?:mal )?.{0,24}(?:vor|zurück)', hint('Spulen darf ich in fremden Apps nicht. „Nächstes Lied“ und „Lied zurück“ gehen.')],
+  [`rufe? mich in ${SPAN} an`, (m) => ({ action: 'timer', number: seconds(m[1]), text: 'Anruf' })],
+  ['(?:(?:mache?|stelle?|dreh)e? )?(?:die musik |den ton |das handy )?(?:lauter|leiser|laut|leise) auf (\\d{1,3})(?: prozent| %|%)?', (m) => ({ action: 'volume', number: Math.min(LOUDEST, Number(m[1])) })],
+  ['suche?(?: mal)? (?:bei|auf) (amazon|ebay|kleinanzeigen|zalando|otto|idealo) (?:nach )?(.{2,80})', (m) => ({ action: 'web', text: `${big(m[1])} ${m[2].trim()}` })],
+];

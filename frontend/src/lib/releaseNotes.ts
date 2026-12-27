@@ -8,6 +8,17 @@ export type Notes = { version: string; items: [title: string, text: string][] };
 
 const IPHONE_NOTES: Notes[] = [
   {
+    version: '2.9.1',
+    items: [
+      ['Radio findet den richtigen Sender', '„Spiel Energy“ oder „Spiel Rock“ nimmt jetzt Sender aus Deutschland, Österreich und der Schweiz zuerst.'],
+      ['Nachrichten richtig formuliert', '„Schreib Papa, ob er mich abholen kann“ wird zu „Kannst du mich abholen?“. Auch Mails mit „dass“ und zwei Sätze auf einmal stimmen.'],
+      ['Ändert, was er gebaut hat', '„Mach die Webseite blau“ oder „Mach das Spiel schwerer“ ändert dein Projekt, statt ein neues anzufangen.'],
+      ['Hilfe im Notfall', 'Auf „Es brennt“, „SOS“ oder „Ich brauche einen Arzt“ sagt er sofort, wie du die 112 rufst.'],
+      ['Erinnert regelmäßig', '„Erinner mich jeden Montag an den Müll“ geht jetzt auch ohne Uhrzeit, dann um 9 Uhr.'],
+      ['Versteht noch mehr', '„Mach lauter auf 80“, „Ruf mich in 5 Minuten an“, „Wird es morgen regnen?“, „Neue Routine Feierabend: …“ und viele mehr.'],
+    ],
+  },
+  {
     version: '2.9.0',
     items: [
       ['Radio', '„Spiel 1LIVE“, „Mach Radio an“, „Radio aus“. Läuft hinter anderen Apps und bei gesperrtem Bildschirm weiter und wird leiser, wenn Reaper spricht. „Welches Lied läuft?“ geht auch, wenn der Sender es verrät.'],

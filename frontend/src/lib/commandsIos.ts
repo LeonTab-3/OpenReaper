@@ -4,6 +4,7 @@ import { repeats } from './alarms';
 import { EVERYDAY } from './everyday';
 import { MORE } from './everydayMore';
 import { APPOINTMENTS } from './appointments';
+import { direct } from './relayed';
 import { WAYS } from './ways';
 import { findWhen, stamp } from './when';
 
@@ -73,7 +74,7 @@ export const ON_IOS_DE: Rule[] = [
   ['wie komme? ich (?:am besten )?(?:nach|zu[mr]?) (?!mehr\\b|geld\\b|dir\\b|euch\\b)(.{2,80})', (m) => ({ action: 'route', text: m[1].trim() })],
   [`(?:öffne|zeige?|gehe? auf|besuche?)(?: mir)?(?: die (?:seite|webseite|website))? (${PAGE})`, (m) => ({ action: 'web', text: m[1] })],
   ['(?:suche?|such|google|zeige?)(?: mir)? (?:im (?:browser|safari)|auf google)(?: nach)? (.{2,150})|(?:suche?|such) (?:nach )?(.{2,150}) im browser', (m) => ({ action: 'web', text: (m[1] ?? m[2]).trim() })],
-  [`(?:schreibe?|sende?|schicke?|verfasse?)(?: mir)?(?: (?:eine?|ne))? (${KIND})(?: an ([\\p{L}\\p{M} -]{2,40}?))?(?::|, dass| dass| mit(?: dem text)?) ?(.{1,600})`, (m) => message(m[1], m[3], m[2])],
+  [`(?:schreibe?|sende?|schicke?|verfasse?)(?: mir)?(?: (?:eine?|ne))? (${KIND})(?: an ([\\p{L}\\p{M} -]{2,40}?))?(:|, dass| dass| mit(?: dem text)?) ?(.{1,600})`, (m) => message(m[1], /dass$/i.test(m[3]) ? direct(m[4]) : m[4], m[2])],
   ['kopiere?[: ]+(?!(?:das|es|dies|alles)$)(.{1,600})', (m) => ({ action: 'copy', text: m[1].trim() })],
 ];
 

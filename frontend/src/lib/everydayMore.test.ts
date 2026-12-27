@@ -15,7 +15,7 @@ import { wants } from './skills';
 beforeEach(() => {
   const kept = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
-  vi.stubGlobal('navigator', { ...navigator, userAgent: 'ReaperIOS/2.9.0', language: 'de-DE' });
+  vi.stubGlobal('navigator', { ...navigator, userAgent: 'ReaperIOS/2.9.1', language: 'de-DE' });
 });
 const NOW = new Date(2026, 11, 28, 14, 30);
 const done = (text: string) => chain(calledName(`Reaper ${text}`), NOW);
@@ -135,4 +135,36 @@ describe('a third round', () => {
   it.each(['Sag mal wie spät ist es eigentlich', 'Du Reaper wie spät ist es', 'Den wievielten haben wir heute', 'Wirf zwei Würfel'])('%s', (text) => expect(quick(calledName(`Reaper ${text}`), true, NOW)).toBeTruthy());
   it('changes money asked the other way round', () => expect(moneyAsked('Wie viel Euro sind 100 Dollar')).toMatchObject({ amount: 100, to: { code: 'EUR' } }));
   it('looks up what is on', () => expect(wants('Was läuft heute im Fernsehen')?.kind).toBe('web'));
+});
+
+describe('a fourth round', () => {
+  it.each([
+    ['Verbinde mich mit dem WLAN', { action: 'settings' }], ['Verbinde mich mit Lena', { action: 'call', who: 'Lena' }],
+    ['Schreib eine Mail an Peter dass ich krank bin', { action: 'message', kind: 'mail', who: 'Peter', text: 'Ich bin krank' }],
+    ['Schreib Papa ob er mich abholen kann', { action: 'message', who: 'Papa', text: 'Kannst du mich abholen?' }],
+    ['Schreib Papa wo ich bin', { who: 'Papa' }],
+    ['Spiel was Chilliges', { text: 'Chillige Musik' }], ['Spiel den neuesten Song von Drake', { text: 'Drake neuester Song' }], ['Spiel den Podcast Gemischtes Hack', { text: 'Gemischtes Hack Podcast' }], ['Spiel Thunderstruck', { action: 'playthis', text: 'Thunderstruck' }],
+    ['Mach lauter auf 80', { action: 'volume', number: 80 }], ['Mach das Garagentor auf', { action: 'hint', text: expect.stringContaining('„Garagentor auf“') }], ['Mach das Licht im Wohnzimmer aus', { action: 'hint', text: expect.stringContaining('„Wohnzimmer aus“') }],
+    ['Mach das Licht an', { action: 'torch', number: 1 }], ['Such bei Amazon nach Kopfhörern', { action: 'web', text: 'Amazon Kopfhörern' }], ['Scann den QR-Code', { action: 'open', text: 'Kamera' }],
+    ['Ruf mich in 5 Minuten an', { action: 'timer', number: 300 }], ['Verschieb den Termin auf 15 Uhr', { action: 'hint' }], ['Habe ich neue Mails', { action: 'open', text: 'Mail' }],
+  ])('%s', (text, order) => expect(understood(text)).toMatchObject([order]));
+  it.each([['Wie lange noch bis Ostern', /^Noch 9\d Tage/], ['Teile 90 durch 4', /22,5/], ['Wie viel Fahrenheit sind 30 Grad', /86 Grad Fahrenheit/], ['Wie viel Liter sind eine Gallone', /3,79 Liter/], ['Hör auf', /Okay/]])('%s', (text, answer) => expect(quick(text, true, NOW)).toMatch(answer));
+  it('sees rain tomorrow as weather', () => expect(wants('Wird es morgen regnen')?.kind).toBe('weather'));
+  it('chooses for you', () => expect(instant('Such aus Pizza oder Burger', 'Boss')?.text).toMatch(/Pizza|Burger/));
+  it('talks faster', () => expect(manner('Red schneller', 1)?.rate).toBeGreaterThan(1));
+  it.each(['Ich bin müde', 'Hast du Gefühle', 'Gib mir ein Kompliment', 'Sing mir was vor', 'Sei nicht so frech'])('%s', (text) => expect(talk(text, 'Boss')).toBeTruthy());
+});
+
+describe('a fifth round', () => {
+  it.each([
+    ['Erinner mich jeden Montag an den Müll', { action: 'every', hour: 9, days: [2] }], ['Erinner mich jeden Abend an die Tabletten', { action: 'every', hour: 20 }], ['Erinner mich jeden Tag um 8 an die Tabletten', { action: 'every', hour: 8 }],
+    ['Schreib Mama dass ich sie liebe und dass ich später komme', { text: 'Ich liebe dich und ich komme später' }],
+    ['Schick Lena meinen Standort für eine Stunde', { action: 'sendplace', who: 'Lena' }],
+    ['Mach Spotify an', { action: 'open', text: 'Spotify' }], ['Mach mal Pause', { action: 'pause' }], ['Mach den Blitz an', { action: 'torch' }], ['Öffne die Webseite von Rewe', { action: 'web', text: 'Rewe' }],
+    ['Zeig mir Katzenbilder', { action: 'web', text: 'Katzenbilder' }], ['Zeig mir Fotos von gestern', { action: 'open', text: 'Fotos' }], ['Starte neu', { action: 'hint' }], ['Buch mir einen Flug nach Rom', { action: 'web', text: 'Flug nach Rom buchen' }],
+  ])('%s', (text, order) => expect(understood(text)).toMatchObject([order]));
+  it('opens an app and turns it up', () => expect(actions('Öffne Instagram und mach laut')?.sort()).toEqual(['louder', 'open']));
+  it.each(['SOS', 'Es brennt', 'Ich brauche einen Arzt', 'Ich hatte einen Unfall'])('%s gets help at once', (text) => expect(instant(text, 'Boss')?.text).toContain('Ruf 112 an'));
+  it.each([['Wie viele Stunden sind 300 Minuten', /5 Stunden/], ['Was ist 15 Prozent Trinkgeld von 40 Euro', /^6 Euro Trinkgeld, zusammen 46 Euro/]])('%s', (text, answer) => expect(quick(text, true, NOW)).toMatch(answer));
+  it.each([['Wie wird es morgen', 'weather'], ['Scheint morgen die Sonne', 'weather'], ['Was ist heute passiert', 'news']])('%s', (text, kind) => expect(wants(text)?.kind).toBe(kind));
 });

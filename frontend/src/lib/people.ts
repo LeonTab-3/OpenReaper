@@ -13,7 +13,7 @@ const NAME = String.raw`(?:(?:an|den|die|der|dem|meine[nmr]?|mein) )?([\p{L}\p{M
 const GROUP = /^((?:[\p{L}\p{M}'’.-]+ (?:mal |bitte )?)?)((?:(?:meine[nmr]?|mein) )?\p{Lu}[\p{L}\p{M}'’.-]*(?: \p{Lu}[\p{L}\p{M}'’.-]*)?(?:, (?:(?:meine[nmr]?|mein) )?\p{Lu}[\p{L}\p{M}'’.-]*(?: \p{Lu}[\p{L}\p{M}'’.-]*)?){0,5},? und (?:(?:meine[nmr]?|mein) )?\p{Lu}[\p{L}\p{M}'’.-]*(?: (?!(?:Ich|Wir|Er|Sie|Es|Du|Ihr|Bin|Wo|Wann|Was|Wie|Hallo|Hey|Hi|Alles|Guten?|Danke|Heute|Morgen|Das|Der|Die|Bitte|Kommt|Habt|Dass)\b)\p{Lu}[\p{L}\p{M}'’.-]*(?= dass|:|,| (?:an|zurück)$))?)(?=[ :,]|$)/u;
 const WANT = String.raw`(?:(?:kannst|könntest) du |ich (?:will|möchte|muss|würde gerne?) )`;
 /** Words in the place of a name that are none. */
-const NOBODY = /^(?:mir|mich|dir|dich|uns|euch|ihn|ihm|ihr|sie|ihnen|es|das|was|etwas|alles|jemand(?:e[nm])?|niemand(?:e[nm])?|bescheid|noch|kurz|jetzt|einen?|eine[mr]?|kein.*|(?:den )?letzten?|auf|hier|an|in|für|über|mit|zu|als|wie|deutschland|gedichte?|texte?|songs?|lied(?:er)?|raps?|reime?|reden?|referate?|aufsatz|aufsätze|bewerbung(?:en)?|hausaufgaben?|briefe?|geschichten?|zusammenfassung(?:en)?|code|programme?|listen?|notiz(?:en)?|e-?mails?|witze?|.* (?:in|über|wie|mit|zu|von|für|als)$|guten?|danke|hallo|ja|nein|weiter|kürzer|länger|neu|nochmal|.* (?:auf|per|über|via|bei|einen?|eine) .*)\b/i;
+const NOBODY = /^(?:mir|mich|dir|dich|uns|euch|ihn|ihm|ihr|sie|ihnen|es|das|was|etwas|alles|jemand(?:e[nm])?|niemand(?:e[nm])?|bescheid|noch|kurz|jetzt|einen?|eine[mr]?|kein.*|(?:den )?letzten?|auf|hier|an|in|für|über|mit|zu|als|wie|w-?lan|wifi|internet|bluetooth|hotspot|deutschland|gedichte?|texte?|songs?|lied(?:er)?|raps?|reime?|reden?|referate?|aufsatz|aufsätze|bewerbung(?:en)?|hausaufgaben?|briefe?|geschichten?|zusammenfassung(?:en)?|code|programme?|listen?|notiz(?:en)?|e-?mails?|witze?|.* (?:in|über|wie|mit|zu|von|für|als)$|guten?|danke|hallo|ja|nein|weiter|kürzer|länger|neu|nochmal|.* (?:auf|per|über|via|bei|einen?|eine) .*)\b/i;
 /** Fire, ambulance and police: 112 reaches all of them, everywhere in Europe. iOS asks before it rings. */
 const HELP = /^(?:(?:den|die|einen?) )?(?:polizei|feuerwehr|notarzt|krankenwagen|rettungswagen|rettungsdienst|notruf)$/i;
 const BY = String.raw`(?: (?:per|über|auf|mit|via|bei) (?:dem )?(facetime|video|whatsapp|festnetz))?`;
@@ -76,6 +76,8 @@ const FEELS = /\b(ich (?:[\p{L}]+ )?)(?:sie|ihn)(?=.*\b(?:lieb\w*|vermiss\w*|bra
 /** "dass ich um 8 da bin und bring Brot mit": the second half is an order already and keeps its words. */
 const AND_ORDER = /^(.+?) (und (?:bring|kauf|ruf|sag|mach|komm|hol|nimm|warte?|denk|vergiss|schick|schreib|gib|lass|pass)(?:e)? .+)$/u;
 function told(text: string): string {
+  const both = text.match(/^(.+?),? und dass (.+)$/i);
+  if (both) return `${direct(both[1])} und ${direct(both[2]).replace(/^(?:Ich|Wir|Er|Sie|Es|Du|Ihr)\b/, (word) => word.toLowerCase())}`;
   const m = text.match(AND_ORDER);
   return m ? `${direct(m[1])} ${m[2]}` : direct(text);
 }
@@ -83,7 +85,8 @@ function shaped(said: string, isClause: boolean, isLiteral: boolean): string {
   const text = said.replace(FEELS, (_, before?: string, after?: string) => `${before ?? after}dich`);
   const plain = isClause ? told(text) : text;
   if (isLiteral && !isClause) return text;
-  return request(plain) ?? plain.charAt(0).toUpperCase() + plain.slice(1);
+  const asks = /^(?:ob|(?:wann|wo|wie|was|warum|wohin) (?:er|sie)) /i.test(plain) ? question(plain) : null; // "ob er mich abholen kann"
+  return asks ?? request(plain) ?? plain.charAt(0).toUpperCase() + plain.slice(1);
 }
 
 function write(said: string): Command | null {

@@ -57,9 +57,16 @@ export function wake(text: string, now: Date): Command | null {
   return when && { action: 'alarm', hour: when.at.getHours(), minute: when.at.getMinutes(), text: '', ...(every ? { days: every.days } : {}) };
 }
 
+const NO_TIME = 9;
+const PART_HOURS: Record<string, number> = { morgen: 8, abend: 20 };
 function every(text: string, now: Date): Command | null {
   const m = weekly(text);
   if (!m) return null;
+  const plain = m.rest(' ').replace(/\s+/g, ' ').trim();
+  if (!/\d|\b(?:um|uhr|halb|viertel|früh|mittags?|abends?|nachts?)\b/i.test(plain)) { // no time said: the morning, or the evening you named
+    const thing = plain.replace(/^(?:daran,? )?(?:dass |ans? )/i, '').trim();
+    return thing ? { action: 'every', hour: PART_HOURS[m.part] ?? NO_TIME, minute: 0, days: m.days, text: thing } : null;
+  }
   const when = exact(m.rest(m.part === 'morgen' ? ' früh ' : m.part === 'abend' ? ' abends ' : ' '), now);
   const what = when?.rest.replace(/^(?:daran,? )?(?:dass |an )/i, '').trim();
   return when && what ? { action: 'every', hour: when.at.getHours(), minute: when.at.getMinutes(), days: m.days, text: what } : null;
