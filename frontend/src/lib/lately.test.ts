@@ -74,3 +74,17 @@ it.each([
   ['Könntest du bitte die Taschenlampe ausmachen?', { action: 'torch', number: 0 }], ['Kannst du das Licht anmachen', { action: 'torch', number: 1 }],
   ['Ich will nach Hause', { action: 'route', text: 'Hause' }], ['Ich will Netflix schauen', { action: 'open', text: 'Netflix' }], ['Ich will Rammstein hören', { action: 'playthis', text: 'Rammstein' }],
 ])('%s', (text, order) => expect(said(text)).toMatchObject(order));
+
+describe('the way people really talk', () => {
+  it.each([
+    ['Digga ruf Max an', { action: 'call', who: 'Max' }], ['Kannst mal Max anrufen', { action: 'call', who: 'Max' }], ['Kannst du bitte mal ganz kurz Max anrufen', { action: 'call', who: 'Max' }],
+    ['WhatsApp Videoanruf Max', { action: 'call', who: 'Max', kind: 'whatsapp' }], ['Ruf Max Müller und Lisa Schmidt an', { action: 'call', who: 'Max Müller und Lisa Schmidt' }], ['Ruf an', { action: 'call', who: '' }],
+    ['Ey schreib mal Max was geht', { action: 'message', who: 'Max', text: 'Was geht' }], ['Schreib Max Komma ich komme gleich', { who: 'Max', text: 'Ich komme gleich' }], ['Antworte Max ja', { who: 'Max', text: 'Ja' }],
+    ['Frag Max und Lisa ob sie mitkommen', { who: 'Max und Lisa', text: 'Kommt ihr mit?' }], ['Frag Max und Lisa ob sie Zeit haben', { text: 'Habt ihr Zeit?' }], ['Schreib Max und Lisa sie sollen kommen', { text: 'Könnt ihr kommen?' }],
+    ['Schreib Lisa Müller und Max Schmidt dass das Training ausfällt', { who: 'Lisa Müller und Max Schmidt', text: 'Das Training fällt aus' }], ['Frag Max', { action: 'dictate', who: 'Max' }],
+    ['Gratulier Max zum Geburtstag', { text: 'Alles Gute zum Geburtstag!' }], ['Wünsch Lisa gute Besserung', { who: 'Lisa', text: 'Ich wünsche dir gute Besserung!' }], ['Bedank dich bei Oma für das Geschenk', { who: 'Oma', text: 'Danke für das Geschenk!' }],
+    ['Licht an', { action: 'torch', number: 1 }], ['Licht aus', { action: 'torch', number: 0 }], ['Eieruhr 6 Minuten', { action: 'timer', number: 360 }], ['Morgen 7 Uhr Wecker', { action: 'alarm', hour: 7 }],
+    ['Mach Flugmodus rein', { text: 'Flugmodus an' }], ['Bluetooth aus machen', { text: 'Bluetooth aus' }],
+  ])('%s', (text, order) => expect(said(text)).toMatchObject(order));
+  it.each(['Na wie gehts', 'So was von egal', 'Komm wir spielen was', 'Schreib Max einen Witz', 'Wünsch mir Glück'])('%s is talk', (text) => expect(said(text)).toBeNull());
+});

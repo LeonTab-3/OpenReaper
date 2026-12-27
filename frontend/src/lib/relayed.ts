@@ -31,16 +31,22 @@ export function direct(clause: string): string {
 
 const toYou = (verb: string): string => YOU[verb.toLowerCase()] ?? (/[sßxz]t$/.test(verb) ? verb : verb.replace(/t$/, 'st'));
 
+/** "sie kommen", asked of several: "kommt ihr" */
+const toAll = (verb: string): string => ({ sind: 'seid', werden: 'werdet' })[verb.toLowerCase()] ?? (/[td]en$/i.test(verb) ? verb.replace(/n$/, 't') : verb.replace(/e?n$/, 't'));
+const isMany = (subject: string, clause: string): boolean => /^sie$/i.test(subject) && /(?:\p{L}en|sind)$/iu.test(clause);
+
 /** "er soll mich abholen" → "Kannst du mich abholen?" */
 export function request(text: string): string | null {
   const wish = text.match(/^(?:er|sie) soll(?:te)? (?:bitte )?(.+?)[.?!]?$/i)?.[1];
-  return wish ? `Kannst du ${wish}?` : null;
+  const many = wish ? null : text.match(/^sie sollen (?:bitte )?(.+?)[.?!]?$/i)?.[1];
+  return wish ? `Kannst du ${wish}?` : many ? `Könnt ihr ${many}?` : null;
 }
 
 /** "ob er heute Zeit hat" → "Hast du heute Zeit?", "wann er kommt" → "Wann kommst du?" */
 export function question(clause: string): string | null {
   const m = clause.trim().replace(/\?$/, '').match(new RegExp(`^(ob|wann|wo|wie|was|warum|wieso|wohin|woher|wer|mit wem|um wie viel uhr) (${SUBJECT}) (.+)$`, 'iu'));
   const isThem = !!m && /^(?:er|sie)$/i.test(m[2]);
-  const said = m && turned(isThem ? m[3].replace(/\bsich\b/g, 'dich') : m[3], (verb) => (isThem ? `${toYou(verb)} du` : `${verb} ${m[2]}`));
+  const areMany = !!m && isMany(m[2], m[3]);
+  const said = m && turned(isThem ? m[3].replace(/\bsich\b/g, areMany ? 'euch' : 'dich') : m[3], (verb) => (areMany ? `${toAll(verb)} ihr` : isThem ? `${toYou(verb)} du` : `${verb} ${m[2]}`));
   return said ? `${big(joined(/^ob$/i.test(m[1]) ? '' : m[1], said))}?` : null;
 }

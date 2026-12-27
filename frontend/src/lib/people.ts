@@ -10,22 +10,24 @@ export { direct };
 
 const NAME = String.raw`(?:(?:an|den|die|der|dem|meine[nmr]?|mein) )?([\p{L}\p{M}][\p{L}\p{M}'’.-]*(?: [\p{L}\p{M}][\p{L}\p{M}'’.-]*){0,2}?)`;
 /** "Max, Lisa und Papa": the last one comes after "und", and every name begins with a capital. */
-const GROUP = /^((?:[\p{L}\p{M}'’.-]+ (?:mal |bitte )?)?)((?:(?:meine[nmr]?|mein) )?\p{Lu}[\p{L}\p{M}'’.-]*(?: \p{Lu}[\p{L}\p{M}'’.-]*)?(?:, (?:(?:meine[nmr]?|mein) )?\p{Lu}[\p{L}\p{M}'’.-]*(?: \p{Lu}[\p{L}\p{M}'’.-]*)?){0,5},? und (?:(?:meine[nmr]?|mein) )?\p{Lu}[\p{L}\p{M}'’.-]*)(?=[ :,]|$)/u;
+const GROUP = /^((?:[\p{L}\p{M}'’.-]+ (?:mal |bitte )?)?)((?:(?:meine[nmr]?|mein) )?\p{Lu}[\p{L}\p{M}'’.-]*(?: \p{Lu}[\p{L}\p{M}'’.-]*)?(?:, (?:(?:meine[nmr]?|mein) )?\p{Lu}[\p{L}\p{M}'’.-]*(?: \p{Lu}[\p{L}\p{M}'’.-]*)?){0,5},? und (?:(?:meine[nmr]?|mein) )?\p{Lu}[\p{L}\p{M}'’.-]*(?: (?!(?:Ich|Wir|Er|Sie|Es|Du|Ihr|Bin|Wo|Wann|Was|Wie|Hallo|Hey|Hi|Alles|Guten?|Danke|Heute|Morgen|Das|Der|Die|Bitte|Kommt|Habt|Dass)\b)\p{Lu}[\p{L}\p{M}'’.-]*(?= dass|:|,| (?:an|zurück)$))?)(?=[ :,]|$)/u;
 const WANT = String.raw`(?:(?:kannst|könntest) du |ich (?:will|möchte|muss|würde gerne?) )`;
 /** Words in the place of a name that are none. */
-const NOBODY = /^(?:mir|mich|dir|dich|uns|euch|ihn|ihm|ihr|sie|ihnen|es|das|was|etwas|alles|jemand(?:e[nm])?|niemand(?:e[nm])?|bescheid|noch|kurz|jetzt|einen?|eine[mr]?|kein.*|(?:den )?letzten?|auf|hier|an|in|für|über|mit|zu|als|wie|deutschland|gedichte?|texte?|songs?|lied(?:er)?|raps?|reime?|reden?|referate?|aufsatz|aufsätze|bewerbung(?:en)?|hausaufgaben?|briefe?|geschichten?|zusammenfassung(?:en)?|code|programme?|listen?|notiz(?:en)?|e-?mails?|witze?|.* (?:in|über|wie|mit|zu|von|für|als)$|guten?|danke|hallo|ja|nein|weiter|kürzer|länger|neu|nochmal|.* (?:auf|per|über|via|bei) .*)\b/i;
+const NOBODY = /^(?:mir|mich|dir|dich|uns|euch|ihn|ihm|ihr|sie|ihnen|es|das|was|etwas|alles|jemand(?:e[nm])?|niemand(?:e[nm])?|bescheid|noch|kurz|jetzt|einen?|eine[mr]?|kein.*|(?:den )?letzten?|auf|hier|an|in|für|über|mit|zu|als|wie|deutschland|gedichte?|texte?|songs?|lied(?:er)?|raps?|reime?|reden?|referate?|aufsatz|aufsätze|bewerbung(?:en)?|hausaufgaben?|briefe?|geschichten?|zusammenfassung(?:en)?|code|programme?|listen?|notiz(?:en)?|e-?mails?|witze?|.* (?:in|über|wie|mit|zu|von|für|als)$|guten?|danke|hallo|ja|nein|weiter|kürzer|länger|neu|nochmal|.* (?:auf|per|über|via|bei|einen?|eine) .*)\b/i;
 /** Fire, ambulance and police: 112 reaches all of them, everywhere in Europe. iOS asks before it rings. */
 const HELP = /^(?:(?:den|die|einen?) )?(?:polizei|feuerwehr|notarzt|krankenwagen|rettungswagen|rettungsdienst|notruf)$/i;
 const BY = String.raw`(?: (?:per|über|auf|mit|via|bei) (?:dem )?(facetime|video|whatsapp|festnetz))?`;
 const CALLS = [`(?:rufe?|klingel)(?: beim?)? (.{2,60}?)(?: jetzt| kurz| wieder| noch ?mal)*${BY}(?: jetzt| kurz| wieder| noch ?mal)* (?:an|zurück)`, `${WANT}(?:bei )?(.{2,60}?)${BY} (?:anrufen|zurückrufen)`,
-  `(?:telefoniere?|verbinde? mich|anruf|starte einen anruf) (?:mit|bei|an) (.{2,60}?)${BY}`, `(?:starte? (?:einen )?)?(video(?=[ -]?(?:anruf|call))|facetime)(?:[ -]?(?:anruf|call))?(?: (?:mit|bei|an))? (.{2,60})`].map((p) => new RegExp(`^${p}$`, 'iu'));
+  `(?:telefoniere?|verbinde? mich|anruf|starte einen anruf) (?:mit|bei|an) (.{2,60}?)${BY}`, `(?:(?:starte?|mache?) (?:einen )?)?(video(?=[ -]?(?:anruf|call))|facetime)(?:[ -]?(?:anruf|call))?(?: (?:mit|bei|an))? (.{2,60})`].map((p) => new RegExp(`^${p}$`, 'iu'));
+/** "WhatsApp Videoanruf mit Max": WhatsApp opens the chat, the button for it is at the top. */
+const BY_WHATSAPP = [/^(?:(?:starte?|mache?) (?:einen )?)?whatsapp[ -]?(?:video|sprach)?[ -]?(?:anruf|call)(?: (?:mit|bei|an))? (.{2,60})$/iu, /^rufe? (.{2,60}?) (?:per|über|auf|mit) whatsapp[ -]?video(?:anruf)? an$/iu];
 const FETCH = /^(?:ruf|rufe|hol|hole) (.{2,40})$/iu;
 const KINDS: Record<string, string> = { facetime: 'facetime', video: 'video', whatsapp: 'whatsapp', festnetz: 'landline' };
 const DO = `^(?:${WANT})?`;
 const WAY = String.raw`(?: (?:auf|per|über|bei|via) (whatsapp|sms|imessage|telegram|signal|insta(?:gram)?|snap(?:chat)?))?`;
 const POST = '(whatsapp(?:[ -]nachricht)?|sms|nachricht|imessage|e-?mail|mail)';
 /** People who speak say no colon: the message starts where a sentence starts. */
-const START = String.raw`(?=(?:ich|wir|er|sie|es|du|ihr|bin|sind|hab|habe|komme?|kommst|hallo|hi|hey|danke|alles|wo|wann|was|wie|warum|kannst|kommt|hast|bist|willst|ob|guten?|bitte|okay|ok|sorry|yo|ey|na|moin|servus|digga|bro|brudi|alter|lass|mach|ruf|melde?|warte|denk|vergiss|frohe|liebe|kein|keine|nicht|viel|happy|heute|morgen|das|der|die|hat|habt|kann|könnt|wer|leute)\b)`;
+const START = String.raw`(?=(?:ja|nein|nee|jo|klar|ich|wir|er|sie|es|du|ihr|bin|sind|hab|habe|komme?|kommst|hallo|hi|hey|danke|alles|wo|wann|was|wie|warum|kannst|kommt|hast|bist|willst|ob|guten?|bitte|okay|ok|sorry|yo|ey|na|moin|servus|digga|bro|brudi|alter|lass|mach|ruf|melde?|warte|denk|vergiss|frohe|liebe|kein|keine|nicht|viel|happy|heute|morgen|das|der|die|hat|habt|kann|könnt|wer|leute)\b)`;
 const SEPARATOR = `(?:(,? dass |[:,] ?| mit(?: dem text)?:? | und sag:? )| ${START})`;
 const ASK = new RegExp(`${DO}frage?(?: mal)? ${NAME}${WAY},? (.{4,300})$`, 'iu');
 /** Only who, not what yet: then Reaper asks. */
@@ -43,6 +45,8 @@ function call(spoken: string): Command | null {
   const said = spoken.replace(BESIDE, '');
   const digits = said.match(/^(?:rufe?|wähle?) (?:die (?:nummer )?)?(\+?\d[\d /()-]{2,20}?)(?: an)?$/i)?.[1];
   if (digits) return { action: 'call', text: digits.replace(/[^\d+]/g, '') };
+  const chatted = BY_WHATSAPP.map((p) => said.match(p)?.[1]).find(Boolean);
+  if (chatted && !NOBODY.test(chatted)) return { action: 'call', text: chatted, who: chatted, kind: 'whatsapp' };
   const fetched = said.match(FETCH)?.[1];
   const m = CALLS.map((p) => said.match(p)).find(Boolean);
   const [what, by] = m ? (/^(?:video|facetime)$/i.test(m[1]) ? [m[2], m[1]] : [m[1], m[2]]) : [fetched, undefined];
@@ -95,13 +99,28 @@ const sendPlace = (said: string): Command | null => {
   const who = placeFor(said);
   return who === null || (who && NOBODY.test(who)) ? null : { action: 'sendplace', who, kind: 'whatsapp' };
 };
+/** Things you have someone told, without saying the words. */
+const GREETS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^gratuliere?(?: an| bitte| mal)* (.{2,40}?)(?: zum geburtstag)?$/i, () => 'Alles Gute zum Geburtstag!'],
+  [/^wünsche? (.{2,40}?) ((?:gute|viel|einen|eine|schöne|frohe|alles)\b.{3,60})$/i, (m) => `Ich wünsche dir ${m[2]}!`],
+  [/^bedanke? dich (?:mal |bitte )*bei (.{2,40}?)(?: (für .{3,60}))?$/i, (m) => `Danke${m[2] ? ` ${m[2]}` : ''}!`],
+];
+function greeted(said: string): Command | null {
+  for (const [shape, words] of GREETS) {
+    const m = said.match(shape);
+    const who = m?.[1].replace(/^(?:de[mrn]|meine[mnr]?) /i, '');
+    if (m && who && !NOBODY.test(who)) return message('whatsapp', words(m), who);
+  }
+  const asked = said.match(/^[Ff]rage?(?: mal| bitte)* (\p{Lu}[\p{L}'’.-]*)(?: (?:etwas|was|mal was))?$/u)?.[1];
+  return asked && !NOBODY.test(asked) ? { action: 'dictate', kind: 'whatsapp', who: asked, text: '' } : null;
+}
 const WRITTEN = /^(?:message|dictate|sendplace)$/;
 /** Calls know their own "auf WhatsApp". For all else it may stand anywhere, and "kannst du …" is an order too. */
 function either(said: string): Command | null {
   const ringing = call(said);
   if (ringing) return ringing;
   const { text, kind } = reworded(said);
-  const order = sendPlace(text) ?? ask(text) ?? write(text) ?? plainly(text) ?? begin(text);
+  const order = greeted(text) ?? sendPlace(text) ?? ask(text) ?? write(text) ?? plainly(text) ?? begin(text);
   if (!order || !kind || !WRITTEN.test(order.action)) return order;
   return { ...order, kind: channel(kind) };
 }

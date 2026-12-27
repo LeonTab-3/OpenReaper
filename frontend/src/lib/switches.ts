@@ -8,11 +8,11 @@ type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
 const NAMES: [RegExp, string][] = [
   [/^(?:wlan|wi-?fi)$/i, 'WLAN'], [/^bluetooth$/i, 'Bluetooth'], [/^(?:flug(?:zeug)?modus|airplane mode)$/i, 'Flugmodus'],
   [/^(?:mobilen? daten|mobile data)$/i, 'Mobile Daten'], [/^(?:(?:persönlichen? )?hotspot)$/i, 'Hotspot'],
-  [/^(?:nicht[- ]stören(?:[- ]modus)?|do not disturb)$/i, 'Nicht stören'], [/^(?:(?:strom|energie)spar ?modus|low power mode)$/i, 'Stromsparmodus'],
+  [/^(?:ruhemodus|nicht[- ]stören(?:[- ]modus)?|do not disturb)$/i, 'Nicht stören'], [/^(?:(?:strom|energie)spar ?modus|low power mode)$/i, 'Stromsparmodus'],
   [/^(?:dunkel ?modus|dark ?mode)$/i, 'Dunkelmodus'], [/^(?:sprachsteuerung|voice control)$/i, 'Sprachsteuerung'],
   [/^(?:(?:dreh|ausrichtungs|rotations) ?sperre|rotation lock)$/i, 'Drehsperre'], [/^night ?shift$/i, 'Night Shift'], [/^true ?tone$/i, 'True Tone'],
 ];
-export const SWITCH = '(?:persönlichen? )?(?:wlan|wi-?fi|bluetooth|flug(?:zeug)?modus|airplane mode|mobilen? daten|mobile data|hotspot|nicht[- ]stören(?:[- ]modus)?|do not disturb|(?:strom|energie)spar ?modus|low power mode|dunkel ?modus|dark ?mode|sprachsteuerung|voice control|(?:dreh|ausrichtungs|rotations) ?sperre|rotation lock|night ?shift|true ?tone)';
+export const SWITCH = '(?:persönlichen? )?(?:wlan|wi-?fi|bluetooth|flug(?:zeug)?modus|airplane mode|mobilen? daten|mobile data|hotspot|ruhemodus|nicht[- ]stören(?:[- ]modus)?|do not disturb|(?:strom|energie)spar ?modus|low power mode|dunkel ?modus|dark ?mode|sprachsteuerung|voice control|(?:dreh|ausrichtungs|rotations) ?sperre|rotation lock|night ?shift|true ?tone)';
 
 function flip(name: string, how: string): Command | null {
   const known = NAMES.find(([shape]) => shape.test(name))?.[1];

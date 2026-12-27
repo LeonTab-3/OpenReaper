@@ -52,7 +52,7 @@ describe('calling and writing to people', () => {
     ['Wenn ich Mama sage, meine ich Sabine Müller', { action: 'nickname', who: 'Mama', text: 'Sabine Müller' }],
   ])('%s', (text, want) => expect(said(text)).toEqual({ ...want, lang: 'de' }));
 
-  it.each(['Ruf mich an', 'Kannst du jemanden anrufen?', 'Sag mir, dass alles gut wird', 'Sag Bescheid, dass es losgeht', 'Schreib mir einen Text: Herbst', 'Ruf an', 'Schreib eine Geschichte', 'Hol Milch', 'Wer hat Mama angerufen?'])(
+  it.each(['Ruf mich an', 'Kannst du jemanden anrufen?', 'Sag mir, dass alles gut wird', 'Sag Bescheid, dass es losgeht', 'Schreib mir einen Text: Herbst', 'Schreib eine Geschichte', 'Hol Milch', 'Wer hat Mama angerufen?'])(
     'leaves "%s" to the AI', (text) => expect(said(text)).toBeNull());
 
   it('leaves long clauses as you said them', () => expect(direct('ich komme und dann essen wir')).toBe('Ich komme und dann essen wir'));

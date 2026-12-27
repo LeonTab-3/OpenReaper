@@ -50,6 +50,7 @@ import { cleanForSpeech, personaExample, systemPrompt } from '../lib/persona';
 import { nextClause } from '../lib/clauses';
 import { HEARD, calledName, onlyName } from '../lib/names';
 import { again } from '../lib/again';
+import { tip } from '../lib/tips';
 import { DO_NOTE, facts, wants, handsNote, handsSaid, memoryCommand, memoryNote, recitesHands } from '../lib/skills';
 import { PhoneVision } from '../components/PhoneVision';
 import { IN_APP, VisionMode, visionFrame } from '../components/VisionMode';
@@ -1087,7 +1088,8 @@ export function ReaperPage() {
         (onPhone() && !isSynced() && memoryCommand(text)) ||
         (commands && (await runAll(commands))) ||
         (own && again(text, linesRef.current)) ||
-        (own && quick(text, settingsRef.current.lang === 'de-DE'));
+        (own && quick(text, settingsRef.current.lang === 'de-DE')) ||
+        (own && !commands && !visionRef.current && settingsRef.current.lang === 'de-DE' && !wants(text) && tip(text));
       if (runId !== runIdRef.current) return;
       if (did) {
         say({ role: 'ultron', text: did });

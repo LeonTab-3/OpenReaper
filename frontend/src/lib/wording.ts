@@ -59,6 +59,19 @@ export function imperative(said: string): string | null {
 }
 
 const TIDY: [RegExp, string][] = [
+  [/^(?:(?:ey|yo|jo|digga|diggah|bro|brudi|bruder|alter|komm|also|äh+m?|so|na|hey|hi)[ ,]+)+(?=\p{L}{3,} )/iu, ''],
+  [/^(kannst|könntest)(?:e| mal| bitte)* (?!du\b)/i, '$1 du '],
+  [/^((?:kannst|könntest) du )(?:(?:bitte|mal|ganz|kurz|schnell|eben) )+/i, '$1'],
+  [/^((?:schreibe?|schicke?|sende?|sag) .+?) komma /i, '$1 '],
+  [/^((?:schreibe?|schicke?|sende?|sag) .+?) doppelpunkt /i, '$1: '],
+  [/^((?:schreibe?|schicke?|sende?|sag) .+?) fragezeichen$/i, '$1?'],
+  [/^((?:mache?|schalte?|stelle?) )?((?:den |das )?(?:flug(?:zeug)?modus|wlan|bluetooth|hotspot|nicht stören|ruhemodus)) rein(?:machen)?$/i, '$2 an'],
+  [/^((?:mache?|schalte?|stelle?) )?((?:den |das )?(?:flug(?:zeug)?modus|wlan|bluetooth|hotspot|nicht stören|ruhemodus)) (?:raus|aus)(?: ?machen)?$/i, '$2 aus'],
+  [/^nicht stören$/i, 'Nicht stören an'],
+  [/^(?:(?:mache?|schalte?) )?(?:das )?(?:licht|lampe|handylicht|taschenlampe)(?: an| ein)?$/i, 'Taschenlampe an'],
+  [/^(?:licht|lampe|handylicht) aus$/i, 'Taschenlampe aus'],
+  [/^(?:eieruhr|stelle? die (?:eier)?uhr)(?: auf)? (\d.*)$/i, 'Timer auf $1'],
+  [/^((?:morgen )?(?:um )?\d{1,2}(?:[:.]\d{2})?(?: uhr)?(?: \d{2})?) (?:wecker|wecken)$/i, 'Weck mich $1'],
   [/^öffne (whatsapp|telegram|signal|instagram) und (schreibe?|schicke?|sende?|sag) /i, '$2 auf $1 '],
   [/^(?:öffne (spotify|youtube) und )?(spiele?|mach) (?:mir )?(?:auf|bei|in) (spotify|youtube) (.+)$/i, '$2 $4 auf $3'],
   [/^öffne (spotify|youtube) und (spiele?) (.+)$/i, '$2 $3 auf $1'],
