@@ -18,6 +18,7 @@ final class InstantCommands {
         var kind: String?
         var who: String?
         var days: [Int]?
+        var place: String?
         /// An AI or a routine asks for it, not you.
         var careful: Bool?
     }
@@ -40,6 +41,17 @@ final class InstantCommands {
         try? await Task.sleep(for: .seconds(1))
         // Still here: nothing opened, so you should hear why.
         if UIApplication.shared.applicationState == .active { await reminders.tell(said) }
+    }
+
+    /// No app may send later by itself. In time a message brings you what you dictated: a tap opens the chat with it.
+    private func letter(_ r: Request, _ text: String, _ p: Phrases) async -> String? {
+        guard let who = r.who, let parts = r.date.flatMap(Moment.parts), let date = Calendar.current.date(from: parts), date > Date(), !text.isEmpty else { return nil }
+        let order = Request(action: "message", text: text, lang: r.lang, kind: r.kind, who: who)
+        let rings = await reminders.ring(.reminder, title: p.say("Your message to \(who)", "Deine Nachricht an \(who)"), text: text, at: date, stop: "", order: order)
+        if rings == .notAllowed { return Self.notAllowed(p) }
+        let time = date.formatted(Date.FormatStyle(locale: Locale(identifier: p.say("en_US", "de_DE"))).hour().minute())
+        let day = Calendar.current.isDateInToday(date) ? "" : p.say(" on \(p.day(date))", " am \(p.day(date))")
+        return p.say("iOS lets nobody send later. So\(day) at \(time) I bring you the message to \(who), one tap opens it.", "Später senden lässt iOS keine App. Darum bringe ich dir die Nachricht an \(who)\(day) um \(time), ein Tipp öffnet sie fertig.")
     }
 
     let phone = PhoneActions()
@@ -72,11 +84,14 @@ final class InstantCommands {
             let rings = await reminders.ring(.reminder, title: p.say("Reminder", "Erinnerung"), text: text, at: date, stop: "")
             if rings == .notAllowed { return Self.notAllowed(p) }
             return p.say("I'll remind you on \(p.day(date)): \(text).", "Ich erinnere dich am \(p.day(date)): \(text).")
+        case "letterat": return await letter(r, text, p)
         case "pause", "play", "next", "previous": return await music(r.action, p)
         case "louder", "quieter", "volume": return await volume(r, p)
         case "torch": return torch(on: r.number == 1, p)
         case "battery": return battery(p)
         case "todo": return await lists.add(text, shopping: r.kind == "shopping", p)
+        case "tododone": return await lists.done(text, p)
+        case "remindplace": return await lists.remind(text, at: r.place ?? "", whenLeaving: r.kind == "leave", p)
         case "todos": return await lists.read(shopping: r.kind == "shopping", p)
         case "lock": return Hands.lock(p)
         case "confirm": return await Hands.answer(yes: r.number == 1, p)

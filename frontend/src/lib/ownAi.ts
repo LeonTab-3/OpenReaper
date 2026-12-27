@@ -122,7 +122,8 @@ const LOOSE: Loose[] = [
 
 /** A small AI gets numbers wrong and searches the web for shoes when you can't find yours. What you said yourself counts. */
 function checked(command: Command, said: string, now: Date): Command | null {
-  if (/^(?:shortcut|lock|confirm|addcontact|nickname|home|dictate|sendplace|whereami|park|hint|store|sendnow)$/.test(command.action)) return null; // your switches move only when you say so yourself
+  if (command.who === '') return null; // it must know whom
+  if (/^(?:shortcut|lock|confirm|addcontact|nickname|home|dictate|sendplace|whereami|park|letterat|remindplace|tododone|hint|store|sendnow)$/.test(command.action)) return null; // your switches move only when you say so yourself
   if (command.action === 'web') return /\b(?:such|google|browser|internet|netz|safari|webs|search|look up)/i.test(said) ? command : null;
   if (command.action === 'timer') {
     const span = said.match(new RegExp(`\\b${SPAN}(?![\\p{L}])`, 'iu'));

@@ -40,14 +40,25 @@ export type Want = { kind: 'weather' | 'news' | 'web' | 'briefing' | 'agenda' | 
 
 /** The same in German: "Wie wird das Wetter in Berlin?", "Nachrichten über Tesla", "Such nach …". */
 function wantsGerman(text: string): Want | null {
-  if (/\b(?:wetter|wettervorhersage|regnet es|wird es regnen|schneit es)\b/i.test(text)) {
+  if (/\b(?:wetter|wettervorhersage|regnet es|wird es regnen|schneit es|regenschirm|regenjacke|wie (?:warm|kalt|heiß) (?:ist|wird) es)\b/i.test(text)) {
     const place = text.match(/\b(?:in|für) (?!(?:der|den|dem|die|heute|morgen)\b)([\p{L}\p{M} .'-]{2,50}?)(?= (?:heute|morgen|übermorgen|jetzt|gerade|am (?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|wochenende))\b|$)/iu);
     return { kind: 'weather', query: place ? place[1].trim() : '' };
   }
+  if (/^was (?:gibt(?:['’]?s| es) (?:heute )?neues|ist (?:heute |gerade )?(?:in der welt |in deutschland )(?:los|passiert))(?: in der welt| heute)*$/i.test(text)) return { kind: 'news', query: '' };
   if (/\b(?:nachrichten|schlagzeilen)\b/i.test(text)) return { kind: 'news', query: text.match(/\b(?:nachrichten|schlagzeilen) (?:über|zu|von|aus) (.{2,80})$/i)?.[1] ?? '' };
   const search = text.match(/^(?:such(?:e)?(?: (?:im (?:internet|netz|web)))?(?: nach)?|google) (.{2,150})$/i);
-  return search ? { kind: 'web', query: search[1] } : null;
+  if (search) return { kind: 'web', query: search[1] };
+  return FRESH.some((shape) => shape.test(text)) && !/\b(?:ich|mir|mich|mein\w*|dein\w*|du|dir|dich)\b/i.test(text) ? { kind: 'web', query: text } : null;
 }
+/** Sports, prices, who is in office: what an AI learned long ago would be wrong. */
+const FRESH = [
+  /^(?:wie (?:hat|haben|steht es bei|spielt)|gegen wen spielt|wann spielt|wo spielt) .{3,60}(?:gespielt|gewonnen|verloren|$)/i,
+  /^wer (?:hat .{3,60} gewonnen|ist (?:gerade |aktuell |derzeit |momentan )?(?:(?:der|die) )?(?:neue[rn]? )?(?:bundes|deutsche|us|amerikanische|französische)?[- ]?(?:kanzler|präsident|minister|weltmeister|meister|papst|bürgermeister|trainer)\w*.*)$/i,
+  /\b(?:bundesliga|champions league|dfb|formel 1)\b.*\b(?:tabelle|ergebnis\w*|spielstand|heute|gestern)\b|\b(?:tabelle|ergebnis\w*|spielstand)\b.*\b(?:bundesliga|champions league|dfb)\b/i,
+  /\b(?:aktuelle[rsnm]?|derzeitige[rsnm]?) (?:kurs|preis|stand|version|platzierung)|\b(?:kurs|preis) (?:von|der|für)\b|^(?:was|wie ?viel) kostet .{3,60}$/i,
+  /^wie ?viel (?:ist|sind) [\d.,]+ (?:euro|dollar|pfund|franken|yen|lira|bitcoin|zloty) in (?:euro|dollar|pfund|franken|yen|lira|bitcoin|zloty)$/i,
+  /^wann (?:kommt|erscheint|startet) .{3,60}(?:raus|heraus|ins kino|$)/i,
+];
 
 const SCREEN = /\b(?:(?:was|lies|erklär\w*|hilf\w*|schau\w*|guck\w*|übersetz\w*|fass\w*).*\b(?:auf|von|in) (?:meinem?n? |dem |den )?(?:bildschirm|screen|display|screenshot)|(?:meinen?|den|letzten?) screenshot|what(?:'s| is) on my screen|(?:read|explain) my (?:screen|screenshot))\b/i;
 

@@ -46,14 +46,25 @@ function between(a: number, b: number): string {
   return `${low + Math.floor(Math.random() * (high - low + 1))}.`;
 }
 
+const ZONES: Record<string, string> = {
+  'new york': 'America/New_York', miami: 'America/New_York', chicago: 'America/Chicago', 'los angeles': 'America/Los_Angeles', 'las vegas': 'America/Los_Angeles', london: 'Europe/London', paris: 'Europe/Paris',
+  istanbul: 'Europe/Istanbul', 'der türkei': 'Europe/Istanbul', moskau: 'Europe/Moscow', dubai: 'Asia/Dubai', 'thailand': 'Asia/Bangkok', bangkok: 'Asia/Bangkok', tokio: 'Asia/Tokyo', japan: 'Asia/Tokyo',
+  peking: 'Asia/Shanghai', china: 'Asia/Shanghai', indien: 'Asia/Kolkata', sydney: 'Australia/Sydney', australien: 'Australia/Sydney', hawaii: 'Pacific/Honolulu', england: 'Europe/London', griechenland: 'Europe/Athens',
+};
+function clockIn(place: string, now: Date): string | null {
+  const zone = ZONES[place.toLowerCase()];
+  return zone ? `In ${place} ist es ${now.toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit', timeZone: zone })} Uhr.` : null;
+}
+
 const AMOUNT = String.raw`(\d+(?:[.,]\d+)*)`;
 const RULES: [RegExp, (m: RegExpMatchArray, now: Date) => string | null][] = [
+  [/^(?:wie spät ist es|wie ?viel uhr ist es|uhrzeit)(?: gerade| jetzt)? in (.{3,30})$/i, (m, now) => clockIn(m[1], now)],
   [/^(?:welche[rs]? (?:tag|datum|wochentag)|was) (?:ist|war|haben wir) (gestern|heute|morgen|übermorgen)(?: für ein (?:tag|datum))?$/i, (m, now) => dayIs(m[1], now)],
   [/^(?:wie ?viele? tage|wie lange) (?:(?:sind|ist|dauert) (?:es )?)?(?:noch )?bis (?:zu[mr]? |nach )?(.{2,30})$/i, (m, now) => daysUntil(m[1], now)],
   [new RegExp(`^(?:wie ?viel|was) (?:ist|sind) ${AMOUNT} ((?:grad )?\\p{L}+) in ((?:grad )?\\p{L}+)$`, 'iu'), (m) => convert(m[1], m[2], m[3])],
   [new RegExp(`^(?:rechne )?${AMOUNT} ((?:grad )?\\p{L}+) in ((?:grad )?\\p{L}+)(?: um)?$`, 'iu'), (m) => convert(m[1], m[2], m[3])],
   [new RegExp(`^wie ?viele? ((?:grad )?\\p{L}+) (?:ist|sind|hat|haben) ${AMOUNT} ((?:grad )?\\p{L}+)$`, 'iu'), (m) => convert(m[2], m[3], m[1])],
-  [/^(?:(?:nenn|gib|sag)e? mir )?(?:eine )?(?:zufallszahl|zufällige zahl|zahl) (?:zwischen|von) (\d{1,9}) (?:und|bis) (\d{1,9})$/i, (m) => between(Number(m[1]), Number(m[2]))],
+  [/^(?:(?:nenn|gib|sag)e? (?:mir )?)?(?:eine )?(?:zufallszahl|zufällige zahl|zahl) (?:zwischen|von) (\d{1,9}) (?:und|bis) (\d{1,9})$/i, (m) => between(Number(m[1]), Number(m[2]))],
 ];
 
 export function facts(said: string, now = new Date()): string | null {

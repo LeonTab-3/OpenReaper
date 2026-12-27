@@ -18,13 +18,13 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     enum Rings { case asAlarm, asNotification, notAllowed }
 
     /// Rings at `date`, and again on `days` (1 is Sunday). A real alarm from iOS 26 on, else a notification.
-    func ring(_ kind: Pending.Kind, title: String, text: String, at date: Date, days: [Int] = [], stop: String) async -> Rings {
+    func ring(_ kind: Pending.Kind, title: String, text: String, at date: Date, days: [Int] = [], stop: String, order: InstantCommands.Request? = nil) async -> Rings {
         let alarmId = UUID()
         if kind != .reminder, await alarm(alarmId, text.isEmpty || kind == .timer ? title : text, at: date, days: days, stop: stop) {
             ledger.append(Pending(id: alarmId.uuidString, kind: kind, at: date, text: kind == .timer ? "" : text, days: days))
             return .asAlarm
         }
-        guard await notify(id: alarmId.uuidString, title: title, text: text, at: date, days: days, isTimer: kind == .timer) else { return .notAllowed }
+        guard await notify(id: alarmId.uuidString, title: title, text: text, at: date, days: days, isTimer: kind == .timer, order: order) else { return .notAllowed }
         ledger.append(Pending(id: alarmId.uuidString, kind: kind, at: date, text: kind == .timer ? "" : text, days: days))
         return .asNotification
     }
@@ -37,12 +37,13 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// False when you don't allow notifications.
-    private func notify(id: String, title: String, text: String, at date: Date, days: [Int], isTimer: Bool) async -> Bool {
+    private func notify(id: String, title: String, text: String, at date: Date, days: [Int], isTimer: Bool, order: InstantCommands.Request?) async -> Bool {
         guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return false }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = String(text.prefix(100))
         content.sound = .defaultRingtone
+        if let order = order.flatMap({ try? JSONEncoder().encode($0) }) { content.userInfo = [Self.wanted: order] } // a tap does it
         do {
             for (n, trigger) in Self.triggers(at: date, days: days, isTimer: isTimer).enumerated() {
                 try await center.add(UNNotificationRequest(identifier: "\(id)#\(n)", content: content, trigger: trigger))

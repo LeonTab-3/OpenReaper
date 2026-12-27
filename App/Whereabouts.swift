@@ -19,9 +19,11 @@ final class Whereabouts: NSObject, CLLocationManagerDelegate {
             UserDefaults.standard.set([latitude, longitude], forKey: carKey)
             return p.say("Got it. Ask me “Where is my car?”.", "Gemerkt. Frag mich später: „Wo steht mein Auto?“")
         case "sendplace":
-            guard let who = r.who, let post = OutLinks.Post(rawValue: r.kind ?? "whatsapp") else { return nil }
+            guard let who = r.who else { return nil }
+            let kind = r.kind ?? "whatsapp"
             let street = await address(of: here)
             let text = p.say("I am here", "Ich bin hier") + (street.map { ": \($0)" } ?? "") + " " + OutLinks.place(latitude, longitude)
+            guard let post = OutLinks.Post(rawValue: kind) else { return await PeopleActions.write(text, to: who, by: kind, p) }
             return await PeopleActions.send(text, to: who, post, spoken: p.say("your location", "dein Standort") + (street.map { ", \($0)" } ?? ""), p)
         default:
             guard let street = await address(of: here) else { return p.say("I have the place, but no street without internet.", "Ich habe den Ort, aber ohne Internet keine Straße dazu.") }

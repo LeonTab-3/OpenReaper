@@ -44,3 +44,11 @@ final class DirectNameTests: XCTestCase {
         XCTAssertEqual(DirectName.shortcut(for: "Max", isCall: false), "WhatsApp Max")
     }
 }
+
+final class ListWordsTests: XCTestCase {
+    func testTicksOffWholeWords() {
+        XCTAssertTrue(ListWords.fits("2 Liter Milch", "milch"))
+        XCTAssertFalse(ListWords.fits("Milchreis", "Milch"))
+        XCTAssertFalse(ListWords.fits("Milch", " "))
+    }
+}

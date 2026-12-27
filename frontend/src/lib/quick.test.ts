@@ -24,7 +24,7 @@ describe('answers that need no AI', () => {
   });
 
   it('leaves everything else to the AI', () => {
-    for (const said of ['Was ist Inflation?', 'Was ist 5G?', 'Wie spät ist es in Tokio?', 'Was ist 24', 'Rechne damit, dass es regnet', 'Was ist 3 plus', 'was ist der 24.12.'])
+    for (const said of ['Was ist Inflation?', 'Was ist 5G?', 'Wie spät ist es in Kleinkleckersdorf?', 'Was ist 24', 'Rechne damit, dass es regnet', 'Was ist 3 plus', 'was ist der 24.12.'])
       expect(quick(said, true, NOW), said).toBeNull();
   });
 

@@ -6,6 +6,7 @@ import type { Command } from './commands';
 import { seconds, SPAN } from './commandsDe';
 import { ALARMS, wake } from './alarms';
 import { person } from './people';
+import { imperative, tidy } from './wording';
 import { findWhen, stamp } from './when';
 
 type Rule = [RegExp, (m: RegExpMatchArray, now: Date) => Command | null];
@@ -45,18 +46,20 @@ const RULES: Rule[] = [
 const QUESTION = /^(?:was|wer|wie|warum|wieso|weshalb|wann|welche[rsn]?|ist|sind|muss|soll|darf|kann ich)\b/i;
 
 export function intent(said: string, now = new Date()): Command | null {
-  const text = said.trim().replace(/^(?:(?:hey|ok|okay)\s+)?(?:(?:reaper|jarvis|boss)[\s,.!]+)?/i, '').replace(/[\s.!?]+$/, '');
-  if (text.length > 160) return withPerson(text);
+  const text = tidy(said.trim()).replace(/^(?:(?:hey|ok|okay)\s+)?(?:(?:reaper|jarvis|boss)[\s,.!]+)?/i, '').replace(/[\s.!?]+$/, '');
+  if (text.length > 160) return withPerson(text, now);
   const plain = text.replace(/\s*\b(?:bitte|mal)\b/gi, '').trim();
   for (const [pattern, act] of QUESTION.test(text) ? ALARMS : [...ALARMS, ...RULES]) {
     const m = plain.match(pattern);
     const command = m && act(m, now);
     if (command) return { ...command, lang: 'de' };
   }
-  return QUESTION.test(text) ? null : withPerson(plain);
+  if (QUESTION.test(text)) return null;
+  const other = imperative(text);
+  return withPerson(plain, now) ?? (other ? intent(other, now) : null);
 }
 
-const withPerson = (text: string): Command | null => {
-  const about = person(text);
+const withPerson = (text: string, now: Date): Command | null => {
+  const about = person(text, now);
   return about && { ...about, lang: 'de' };
 };

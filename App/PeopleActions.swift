@@ -76,7 +76,7 @@ enum PeopleActions {
     }
 
     // MARK: Writing
-    private static func write(_ text: String, to who: String, by kind: String, _ p: Phrases) async -> String? {
+    static func write(_ text: String, to who: String, by kind: String, _ p: Phrases) async -> String? {
         switch kind {
         case "telegram", "signal": return await chat(text, with: who, inSignal: kind == "signal", p)
         case "instagram", "snapchat": return await paste(text, for: who, in: kind.capitalized, p)

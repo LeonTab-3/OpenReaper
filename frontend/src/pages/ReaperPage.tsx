@@ -49,6 +49,7 @@ import { setGerman, t } from '../i18n/translate';
 import { cleanForSpeech, personaExample, systemPrompt } from '../lib/persona';
 import { nextClause } from '../lib/clauses';
 import { HEARD, calledName, onlyName } from '../lib/names';
+import { again } from '../lib/again';
 import { DO_NOTE, facts, wants, handsNote, handsSaid, memoryCommand, memoryNote, recitesHands } from '../lib/skills';
 import { PhoneVision } from '../components/PhoneVision';
 import { IN_APP, VisionMode, visionFrame } from '../components/VisionMode';
@@ -665,6 +666,8 @@ export function ReaperPage() {
     setPhase(p);
   }, []);
 
+  const linesRef = useRef(log);
+  linesRef.current = log;
   const say = useCallback((line: Line) => setLog((l) => [...l.slice(-60), line]), []);
   const [mission, setMission] = useState<MissionRequest | null>(null);
   const [windows, setWindows] = useState<Win[]>(NO_WINDOWS); // what Reaper shows while it answers
@@ -1083,6 +1086,7 @@ export function ReaperPage() {
         (wereOpen && closesWindows(text) && t('The windows are closed.')) ||
         (onPhone() && !isSynced() && memoryCommand(text)) ||
         (commands && (await runAll(commands))) ||
+        (own && again(text, linesRef.current)) ||
         (own && quick(text, settingsRef.current.lang === 'de-DE'));
       if (runId !== runIdRef.current) return;
       if (did) {

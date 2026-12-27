@@ -17,6 +17,26 @@ function daysOf(word: string): number[] {
   return /wochenende/i.test(word) ? [1, 7] : [1, 2, 3, 4, 5, 6, 7];
 }
 
+const DAY = `(${WEEK.join('|')})s?`;
+const RANGE = new RegExp(`(?<![\\p{L}])(?:(?:von|für|jeden|immer) )*${DAY} bis ${DAY}(?![\\p{L}])`, 'iu');
+const LISTED = new RegExp(`(?<![\\p{L}])(?:(?:für|jeden|immer) )*${DAY}(?:(?:, ?| und )${DAY})+(?![\\p{L}])`, 'iu');
+const OFTEN = new RegExp(`(?<![\\p{L}])(?:immer )?(${WEEK.join('|')})s(?![\\p{L}])`, 'iu');
+
+/** "Montag bis Freitag", "jeden Montag und Mittwoch", "sonntags", "jeden Tag": the days, and what else was said. */
+function weekly(text: string): { days: number[]; part: string; rest: (between: string) => string } | null {
+  const range = text.match(RANGE);
+  const listed = range ? null : text.match(LISTED);
+  const often = range || listed ? null : text.match(OFTEN);
+  const each = range || listed || often ? null : text.match(EVERY);
+  const found = range ?? listed ?? often ?? each;
+  if (!found) return null;
+  const at = (word: string): number => WEEK.indexOf(word.toLowerCase());
+  const named = [...found[0].matchAll(new RegExp(DAY, 'giu'))].map((m) => at(m[1]));
+  const span = range ? Array.from({ length: ((named[1] - named[0] + 7) % 7) + 1 }, (_, i) => (named[0] + i) % 7) : named;
+  const days = each ? daysOf(each[1] ?? each[2]) : [...new Set(span)].map((d) => d + 1).sort((a, b) => a - b);
+  return { days, part: each?.[1]?.toLowerCase() ?? '', rest: (between) => text.replace(found[0], between) };
+}
+
 export const repeats = (text: string): boolean => EVERY.test(text);
 
 /** A time that was really said, with nothing left over that could be part of it. */
@@ -32,18 +52,17 @@ export function wake(text: string, now: Date): Command | null {
     const at = new Date(now.getTime() + s * 1000);
     return s >= 60 && s < SECONDS_A_DAY ? { action: 'alarm', hour: at.getHours(), minute: at.getMinutes(), text: '' } : null;
   }
-  const every = text.match(EVERY);
-  const when = exact(`${text.replace(EVERY, ' ').replace(/\bauf (?=halb|viertel|\p{L}|\d)/iu, 'um ')} früh`, now); // nobody gets up at six in the evening
-  return when && { action: 'alarm', hour: when.at.getHours(), minute: when.at.getMinutes(), text: '', ...(every ? { days: daysOf(every[1] ?? every[2]) } : {}) };
+  const every = weekly(text);
+  const when = exact(`${(every?.rest(' ') ?? text).replace(/\bauf (?=halb|viertel|\p{L}|\d)/iu, 'um ')} früh`, now); // nobody gets up at six in the evening
+  return when && { action: 'alarm', hour: when.at.getHours(), minute: when.at.getMinutes(), text: '', ...(every ? { days: every.days } : {}) };
 }
 
 function every(text: string, now: Date): Command | null {
-  const m = text.match(EVERY);
+  const m = weekly(text);
   if (!m) return null;
-  const part = /^(?:morgen|abend)$/i.test(m[1] ?? '') ? ` ${m[1].toLowerCase() === 'morgen' ? 'früh' : 'abends'} ` : ' ';
-  const when = exact(text.replace(EVERY, part), now);
+  const when = exact(m.rest(m.part === 'morgen' ? ' früh ' : m.part === 'abend' ? ' abends ' : ' '), now);
   const what = when?.rest.replace(/^(?:daran,? )?(?:dass |an )/i, '').trim();
-  return when && what ? { action: 'every', hour: when.at.getHours(), minute: when.at.getMinutes(), days: daysOf(m[1] ?? m[2]), text: what } : null;
+  return when && what ? { action: 'every', hour: when.at.getHours(), minute: when.at.getMinutes(), days: m.days, text: what } : null;
 }
 
 const KINDS: [RegExp, string][] = [[/wecker|alarm/i, 'alarm'], [/timer/i, 'timer'], [/erinnerung/i, 'reminder']];
@@ -64,6 +83,7 @@ export const ALARMS: Rule[] = [
   [new RegExp(`^(?:mache?|schalte?|stelle?) (?:(alle) |(?:den|die|meinen?|meine) )?${THING}(?: (um .+?))? (?:aus|weg|ab)$`, 'iu'), (m, now) => cancel(m[1], m[2], m[3] ?? '', now)],
   [new RegExp(`^(?:wie lange (?:läuft|geht|dauert|hat|braucht)|wie ?viel zeit (?:hat|ist auf)|wann (?:klingelt|läuft|geht|ist)|auf wann (?:steht|ist)|welche|was für|habe ich(?: noch)?(?: einen?)?|zeige?(?: mir)?|(?:ist|sind|läuft)(?: noch)?(?: ein)?)(?: (?:der|die|den|dem|mein|meinen?|meine|alle))* ${THING}(?: (?:noch|gestellt|eingestellt|sind|ist|an|aktiv|habe|ich|gibt|es|offen|läuft|laufen|klingelt|klingeln|gerade|heute|morgen|jetzt|auf))*$`, 'iu'), (m) => ({ action: 'pending', kind: kindOf(m[1]) })],
   [/^(?:(?:kannst|könntest) du mich|wecke? mich)\b(.*)$/i, (m, now) => (/weck/i.test(m[0]) ? wake(m[1].replace(/\s+(?:auf)?wecken$/i, ''), now) : null)],
+  [/^(.{4,80}) (?:auf)?wecken$/i, (m, now) => (weekly(m[1]) ? wake(m[1], now) : null)],
   [/^(?:(?:stelle?|setze?|mache?)(?: mir)? )?(?:einen |den |meinen )?wecker (.+)$/i, (m, now) => wake(m[1], now)],
   [/^(?:erinner[en]? mich|erinnerung)[:,]? (.{6,160})$/i, (m, now) => every(m[1], now)],
 ];

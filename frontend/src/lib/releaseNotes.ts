@@ -8,6 +8,17 @@ export type Notes = { version: string; items: [title: string, text: string][] };
 
 const IPHONE_NOTES: Notes[] = [
   {
+    version: '2.4.0',
+    items: [
+      ['Er weiß, wen du meinst', '„Ruf Lisa an“, danach „Schreib ihr, dass ich später komme“ oder „Ruf nochmal an“.'],
+      ['Nachrichten für später', '„Schreib Max morgen um 8 guten Morgen“. Zur Zeit kommt eine Mitteilung, ein Tipp öffnet die fertige Nachricht.'],
+      ['Erinnerung am Ort', '„Erinner mich an Müll, wenn ich nach Hause komme“. Sag ihm vorher einmal: „Mein Zuhause ist“ und die Adresse.'],
+      ['Einkaufsliste', '„Wir brauchen noch Eier“ schreibt sie drauf, „Milch ist gekauft“ hakt sie ab.'],
+      ['Schaut nach statt zu raten', 'Fußball, Preise, Kurse und wer gerade im Amt ist, holt er aus dem Netz.'],
+      ['Fehler behoben', '„Wecker für Montag bis Freitag um 6“ klingelt jetzt an allen fünf Tagen. Und „Schreib Bewerbungen für mich“ ist keine WhatsApp mehr.'],
+    ],
+  },
+  {
     version: '2.3.0',
     items: [
       ['Versteht dich, egal wie du es sagst', '„Schick meinen Standort an Max“, „Kannst du Max auf WhatsApp schreiben, dass ich später komme“. Fehlt etwas, fragt er: „An wen?“'],

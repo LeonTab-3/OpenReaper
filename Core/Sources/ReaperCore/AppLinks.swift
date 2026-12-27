@@ -15,7 +15,7 @@ public enum AppLinks {
         (["Apple Music", "Musik", "Music"], "music://"), (["Podcasts"], "podcasts://"), (["Twitch"], "twitch://"),
         (["Karten", "Apple Maps", "Maps"], "maps://"), (["Google Maps"], "comgooglemaps://"), (["Waze"], "waze://"), (["Uber"], "uber://"),
         (["Gmail"], "googlegmail://"), (["Mail"], "message://"), (["Nachrichten", "Messages"], "sms://"), (["Kalender", "Calendar"], "calshow://"),
-        (["Erinnerungen", "Reminders"], "x-apple-reminderkit://"), (["Notizen", "Notes"], "mobilenotes://"), (["Fotos", "Photos"], "photos-redirect://"),
+        (["Erinnerungen", "Reminders"], "x-apple-reminderkit://"), (["Notizen", "Notes"], "mobilenotes://"), (["Fotos", "Photos", "Galerie"], "photos-redirect://"),
         (["App Store"], "itms-apps://"), (["Kurzbefehle", "Shortcuts"], "shortcuts://"), (["Dateien", "Files"], "shareddocuments://"),
         (["Safari", "Browser"], "x-web-search://"), (["Chrome", "Google Chrome"], "googlechrome://"), (["FaceTime"], "facetime://"),
         (["ChatGPT"], "chatgpt://"), (["Claude"], "claude://"), (["Zoom"], "zoomus://"), (["LinkedIn"], "linkedin://"), (["Pinterest"], "pinterest://"),

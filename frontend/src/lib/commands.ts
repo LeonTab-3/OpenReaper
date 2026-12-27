@@ -4,13 +4,15 @@
  * Adapted from Vikas Kashyap's Reaper phone app (mobile/src/phone/commands.ts). CommandPlugin.kt does them.
  */
 import { invoke } from '@tauri-apps/api/core';
+import { remember } from './lately';
+import { imperative, tidy } from './wording';
 import { awaitAnswer, awaitChoice, awaitWho, awaitWords, sendsNow, setSendsNow } from './confirm';
 import { GERMAN, ON_IPHONE_DE, plainGerman } from './commandsDe';
 import { ON_IOS, ON_IOS_DE } from './commandsIos';
 import { onIos } from './platform';
 import { SWITCHES, SWITCHES_DE } from './switches';
 
-export type Command = { action: string; text?: string; number?: number; hour?: number; minute?: number; date?: string; kind?: string; who?: string; days?: number[]; lang?: 'de' };
+export type Command = { action: string; text?: string; number?: number; hour?: number; minute?: number; date?: string; kind?: string; who?: string; days?: number[]; lang?: 'de'; fromAi?: boolean };
 
 /** "7", "7:30 am", "19:05", "noon": the next time the clock shows that. */
 export function nextClock(text: string, now: Date, morning = false): Date | null {
@@ -109,7 +111,7 @@ const ON_PHONE = /\s+(on|in) (my |the |this )?(phone|iphone|mobile)$/i;
 
 /** The command *said* is, or null when it is for the AI. *linked*: the PC does these, unless you say "on my phone". */
 export function parseCommand(said: string, linked = false, now = new Date()): Command | null {
-  const words = said.trim().replace(FILLER, '');
+  const words = tidy(said.trim().replace(FILLER, ''));
   if (linked && !ON_PHONE.test(words) && !ON_IPHONE_DE.test(words)) return null;
   const text = words.replace(ON_PHONE, '').trim();
   for (const [pattern, act] of onIos() ? [...SWITCHES, ...ON_IOS, ...RULES] : RULES) {
@@ -123,7 +125,8 @@ export function parseCommand(said: string, linked = false, now = new Date()): Co
     const command = m && act(m, now);
     if (command) return { ...command, lang: 'de' };
   }
-  return null;
+  const other = onIos() ? imperative(words) : null;
+  return other ? parseCommand(other, false, now) : null;
 }
 
 const HOME = 'reaper.home';
@@ -133,10 +136,13 @@ function setHome(address: string): string {
   return `Gemerkt: ${address}. Sag „Bring mich nach Hause“.`;
 }
 
+const WITH_SOMEONE = /^(?:call|message|sendplace|letterat)$/;
 type Done = { said?: string; asks?: boolean; sure?: boolean; choices?: string[] };
 
 /** Does it. What Reaper says, or null when the phone can't (no such app): then the AI gets the sentence. *yours*: your own words, not an AI's. */
-export async function runCommand(c: Command, yours = false): Promise<string | null> {
+export async function runCommand(asked: Command, isYours = false): Promise<string | null> {
+  const yours = isYours && !asked.fromAi; // picking a Max doesn't make an AI's words yours
+  const c = yours ? asked : { ...asked, fromAi: true };
   if (c.action === 'toofar') return c.lang === 'de' ? 'Erinnerungen gehen im Moment höchstens 24 Stunden im Voraus.' : 'I can set reminders up to 24 hours ahead for now.';
   if (c.action === 'sendnow') {
     setSendsNow(c.number === 1);
@@ -148,6 +154,11 @@ export async function runCommand(c: Command, yours = false): Promise<string | nu
     if (c.action === 'call') return c.lang === 'de' ? 'Wen soll ich anrufen?' : 'Who shall I call?';
     return c.lang === 'de' ? 'An wen?' : 'To whom?';
   }
+  if (c.action === 'remindplace') {
+    const place = localStorage.getItem(HOME) ?? '';
+    if (!place) return 'Sag mir erst, wo du wohnst: „Mein Zuhause ist“ und dann die Adresse.';
+    return (await invoke<Done>('plugin:reapercommand|run', { ...c, place }).catch((): Done => ({}))).said || null;
+  }
   if (c.action === 'dictate') {
     awaitWords(c);
     return c.lang === 'de' ? `Was soll ich ${c.who} schreiben?` : `What shall I write to ${c.who}?`;
@@ -156,9 +167,11 @@ export async function runCommand(c: Command, yours = false): Promise<string | nu
   const order = c.action === 'route' && AT_HOME.test(c.text ?? '') ? { ...c, text: localStorage.getItem(HOME) ?? '' } : c;
   if (order.action === 'route' && !order.text) return c.lang === 'de' ? 'Sag mir erst, wo du wohnst: „Mein Zuhause ist“ und dann die Adresse.' : 'Tell me where you live first: “My home is” and then the address.';
   // What an AI or a routine wants never rings by itself: you press call.
-  const done = await invoke<Done>('plugin:reapercommand|run', order.action === 'call' && !yours ? { ...order, careful: true } : order).catch((): Done => ({}));
+  const { fromAi, ...sent } = order;
+  const done = await invoke<Done>('plugin:reapercommand|run', order.action === 'call' && fromAi ? { ...sent, careful: true } : sent).catch((): Done => ({}));
   if (done.choices?.length) awaitChoice(c, done.choices);
   if (done.asks && done.sure && yours && sendsNow()) return runCommand({ action: 'confirm', number: 1, ...(c.lang ? { lang: c.lang } : {}) });
   if (done.asks) awaitAnswer();
+  if (yours && done.said && c.who && WITH_SOMEONE.test(c.action)) remember(c.who);
   return done.said || null;
 }

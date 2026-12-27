@@ -85,7 +85,7 @@ describe('your yes before a message leaves', () => {
   const call = { action: 'call', who: 'Max', text: 'Max', lang: 'de' as const };
   it.each([['Müller', 'Max Müller'], ['den Schmidt', 'Max Schmidt'], ['Max Müller', 'Max Müller'], ['der zweite', 'Max Schmidt']])('asks which one: %s', async (said, who) => {
     run.mockResolvedValueOnce({ said: 'Wen meinst du?', choices: ['Max Müller', 'Max Schmidt'] });
-    await runCommand(call);
+    await runCommand(call, true);
     expect(answered(said, true)).toEqual({ ...call, who, text: who });
   });
   it.each(['Max', 'Lisa', 'Nein', 'Wie wird das Wetter?'])('does not guess from "%s"', async (said) => {
