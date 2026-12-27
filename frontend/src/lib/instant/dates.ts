@@ -129,6 +129,7 @@ const RULES: Rule[] = [
   [/^wann (?:ist|sind|war|haben wir)(?: in diesem jahr| dieses jahr)? (.{3,40}?)(?: (nächstes jahr|\d{4}|dieses jahr))?$/i, (m, now) => whenIs(m[1], /dieses/i.test(m[2] ?? '') ? undefined : m[2], now)],
   [/^wann (?:wird|werden) (?:die uhr(?:en)?|die zeit) (?:um|vor|zurück)gestellt$|^wann ist (?:die )?zeitumstellung$/i, (_, now) => [whenIs('sommerzeit', undefined, now), whenIs('winterzeit', undefined, now)].join(' ')],
   [/^(?:wann ist|was ist|welche[rs]? ist) (?:der|unser) nächster? feiertag$|^nächster feiertag$|^wann (?:haben wir|ist) (?:wieder )?(?:ein(?:en)? )?feiertag$/i, (_, now) => nextHoliday(now)],
+  [/^(?:was ist (heute|morgen) für ein feiertag|welcher feiertag ist (heute|morgen)|haben wir (heute|morgen) (?:einen )?feiertag)$/i, (m, now) => isHoliday(m[1] ?? m[2] ?? m[3], now)],
   [/^ist (heute|morgen|übermorgen|(?:am )?\p{L}+tag|am mittwoch)(?: ein)? feiertag$/iu, (m, now) => isHoliday(m[1], now)],
   [/^(?:(?:in )?welche[r]? (?:kalender)?woche (?:haben|sind|ist)(?: wir| es)?(?: gerade| jetzt| heute)?|(?:aktuelle )?kalenderwoche|was für eine (?:kalender)?woche (?:haben|ist) (?:wir|es))$/i, (_, now) => `Wir haben Kalenderwoche ${weekOf(now)}.`],
   [new RegExp(`^(?:welche[rn]? (?:wochen)?tag|was für ein (?:wochen)?tag) (?:ist|war|wird|fällt auf)(?: der| den| am)? ${DATE}$`, 'i'), (m, now) => weekday(dateIn(m, 1, now), now)],

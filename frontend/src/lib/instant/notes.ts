@@ -24,6 +24,9 @@ const load = (): string[] => {
 const save = (all: string[]): void => localStorage.setItem(KEY, JSON.stringify(all.slice(-MOST)));
 const holds = (note: string, word: string): boolean => note.toLowerCase().includes(word.toLowerCase());
 
+/** "dass ich Öl kaufen muss" is kept as "Öl kaufen". */
+const plainNote = (text: string): string => text.match(/^(?:dass )?ich (.{2,}) (?:muss|soll|sollte|will|möchte)$/i)?.[1] ?? text;
+
 export function keepNote(text: string): string {
   save([...load(), text.trim()]);
   return 'Notiert.';
@@ -44,7 +47,7 @@ function remove(word: string): string {
 export function notes(said: string): string | null {
   const text = asked(said);
   const fresh = text.match(NEW)?.[1] ?? text.match(AS_NOTE)?.[1];
-  if (fresh) return keepNote(fresh);
+  if (fresh) return keepNote(plainNote(fresh));
   if (LIST.test(text)) return read(load(), 'Du hast noch keine Notizen. Sag zum Beispiel: Neue Notiz, der Schlüssel liegt bei Oma.');
   const word = text.match(FIND)?.[1];
   if (word) return read(load().filter((n) => holds(n, word)), `In deinen Notizen steht nichts zu „${word}“.`);

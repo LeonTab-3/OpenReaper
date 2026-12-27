@@ -9,7 +9,7 @@ type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
 const UNDER_20 = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn'];
 const TENS = ['zwanzig', 'dreißig', 'vierzig', 'fünfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig'];
 /** Every number up to 99 the way Germans say it: "fünfundvierzig". */
-const NUMBERS: Record<string, number> = Object.fromEntries([
+export const NUMBERS: Record<string, number> = Object.fromEntries([
   ...UNDER_20.map((word, n) => [word, n]),
   ...TENS.flatMap((ten, t) => UNDER_20.slice(0, 10).map((word, n) => [n ? `${word}und${ten}` : ten, (t + 2) * 10 + n])),
   ...['eine', 'einen', 'einer'].map((word) => [word, 1]),

@@ -8,6 +8,16 @@ export type Notes = { version: string; items: [title: string, text: string][] };
 
 const IPHONE_NOTES: Notes[] = [
   {
+    version: '2.9.0',
+    items: [
+      ['Radio', '„Spiel 1LIVE“, „Mach Radio an“, „Radio aus“. Läuft hinter anderen Apps und bei gesperrtem Bildschirm weiter und wird leiser, wenn Reaper spricht. „Welches Lied läuft?“ geht auch, wenn der Sender es verrät.'],
+      ['Zwei Befehle auf einmal', '„Reaper, stell den Wecker auf 6 und mach das Licht an“ macht jetzt beides. Vorher ging das mit seinem Namen davor nicht.'],
+      ['Versteht viel mehr', '„Timer 10 Minuten für die Nudeln“, „Erinner mich in drei Tagen an die Rechnung“, „Lösch die Einkaufsliste“, „Ruf bei Papa durch“, „Mach stumm“.'],
+      ['Rechnet im Kopf', 'Trinkgeld, Rechnung teilen, BMI, Sternzeichen, „Wie spät ist es in 3 Stunden?“'],
+      ['Hört weiter zu', 'Mit „Immer zuhören“ blieb er taub, nachdem er eine Webseite gebaut hatte. Jetzt nicht mehr.'],
+    ],
+  },
+  {
     version: '2.8.0',
     items: [
       ['Hört auf seinen Namen', '„Reaper“ oder „Jarvis“ wird nicht mehr ignoriert. Auch „Wie spät ist es, Reaper?“ geht, und er versteht seinen Namen, wenn die Erkennung ihn falsch schreibt.'],

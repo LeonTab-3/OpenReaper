@@ -53,11 +53,13 @@ const ZONES: Record<string, string> = {
 };
 function clockIn(place: string, now: Date): string | null {
   const zone = ZONES[place.toLowerCase()];
-  return zone ? `In ${place} ist es ${now.toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit', timeZone: zone })} Uhr.` : null;
+  const name = place.replace(/(?<![\p{L}])\p{L}/gu, (c) => c.toUpperCase()).replace(/^Der /, 'der ');
+  return zone ? `In ${name} ist es ${now.toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit', timeZone: zone })} Uhr.` : null;
 }
 
 const AMOUNT = String.raw`(\d+(?:[.,]\d+)*)`;
 const RULES: [RegExp, (m: RegExpMatchArray, now: Date) => string | null][] = [
+  [new RegExp(`^wie ?viele? (\\p{L}+) (?:hat|haben|sind) (?:eine?m?|${AMOUNT}) (\\p{L}+)$`, 'iu'), (m) => convert(m[2] ?? '1', m[3], m[1])],
   [/^(?:wie spät ist es|wie ?viel uhr ist es|uhrzeit)(?: gerade| jetzt)? in (.{3,30})$/i, (m, now) => clockIn(m[1], now)],
   [/^(?:welche[rs]? (?:tag|datum|wochentag)|was) (?:ist|war|haben wir) (gestern|heute|morgen|übermorgen)(?: für ein (?:tag|datum))?$/i, (m, now) => dayIs(m[1], now)],
   [/^(?:wie ?viele? tage|wie lange) (?:(?:sind|ist|dauert) (?:es )?)?(?:noch )?bis (?:zu[mr]? |nach )?(.{2,30})$/i, (m, now) => daysUntil(m[1], now)],

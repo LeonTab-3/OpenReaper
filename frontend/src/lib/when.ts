@@ -47,6 +47,13 @@ function clock(text: string, part: string): Found<Clock> {
 
 const plus = (now: Date, days: number): Date => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
 
+/** "in drei Tagen", "in einem Monat". */
+const ahead = (now: Date, n: number, unit: string): Date => {
+  if (!/^monat/i.test(unit)) return plus(now, n * (/^woche/i.test(unit) ? 7 : 1));
+  const last = new Date(now.getFullYear(), now.getMonth() + n + 1, 0).getDate(); // a month after 31 January is the end of February
+  return new Date(now.getFullYear(), now.getMonth() + n, Math.min(now.getDate(), last));
+};
+
 /** That day this year, or next year when it is over. */
 function date(now: Date, day: number, month: number, year?: number): Date | null {
   const of = (y: number) => new Date(y, month, day);
@@ -59,6 +66,7 @@ function day(text: string, now: Date): Found<Date> {
   return (
     cut(text, /\b(?:am |den )?(\d{1,2})\.\s?(\d{1,2})\.(?:\s?(20\d{2}))?/i, (m) => (Number(m[2]) < 13 ? date(now, Number(m[1]), Number(m[2]) - 1, m[3] ? Number(m[3]) : undefined) : null)) ??
     cut(text, new RegExp(`\\b(?:am |den )?(\\d{1,2})\\. ?(${MONTHS.join('|')})(?: (20\\d{2}))?\\b`, 'i'), (m) => date(now, Number(m[1]), MONTHS.indexOf(m[2].toLowerCase()), m[3] ? Number(m[3]) : undefined)) ??
+    cut(text, new RegExp(`(?<![\\p{L}])in (\\d{1,3}|eine[rm]?|${Object.keys(HOURS).join('|')}) (tag|woche|monat)(?:en|e|n)?(?![\\p{L}])`, 'iu'), (m) => ahead(now, /^ein/i.test(m[1]) ? 1 : number(m[1]), m[2])) ??
     cut(text, /(?<![\p{L}])übermorgen\b/iu, () => plus(now, 2)) ??
     cut(text, new RegExp(`\\b(?:am |nächsten |kommenden )*(${DAYS.join('|')})\\b`, 'i'), (m) => plus(now, (DAYS.indexOf(m[1].toLowerCase()) - now.getDay() + 7) % 7 || 7)) ??
     cut(text, /\b(?:morgen|tomorrow)\b/i, () => plus(now, 1)) ??

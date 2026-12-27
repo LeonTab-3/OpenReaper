@@ -22,12 +22,14 @@ const timer = (span: string): Command | null => {
 };
 
 const open = (app: string): Command | null => (/^(?:die |das |den |der )?(?:tür|tor|fenster|fernseher|tv|heizung|herd|computer|pc|seite|chat|kamera|datei|termin|karte)\b/i.test(app) ? null : { action: 'open', text: app.trim() });
+/** Speech writes these small, too. */
+const KNOWN = /^(?:tiktok|instagram|insta|youtube|whatsapp|snapchat|spotify|netflix|facebook|telegram|discord|twitch|reddit|amazon|ebay|safari|threads)$/i;
 const APP = String.raw`(?:die |das |den )?([\p{L}\p{N}][\p{L}\p{N} .+-]{1,29}?)(?:[ -]app)?`;
 
 const RULES: Rule[] = [
   [/^mach(?:e)? (?:das |mir )?licht (an|aus)$/i, (m) => ({ action: 'torch', number: /an/i.test(m[1]) ? 1 : 0 })],
   [new RegExp(`^(?:(?:kannst|könntest) du |ich (?:will|möchte) )(?:mir )?${APP} (?:öffnen|aufmachen|starten)$`, 'iu'), (m) => open(m[1])],
-  [new RegExp(`^(?:geh|gehe|wechsel|wechsle|spring) (?:auf|zu|in|rüber zu) ${APP}(?: rüber)?$`, 'iu'), (m) => (m[1].split(' ').length <= 2 && /^\p{Lu}/u.test(m[1]) ? open(m[1]) : null)],
+  [new RegExp(`^(?:geh|gehe|wechsel|wechsle|spring) (?:auf|zu|in|rüber zu) ${APP}(?: rüber)?$`, 'iu'), (m) => (m[1].split(' ').length <= 2 && (/^\p{Lu}/u.test(m[1]) || KNOWN.test(m[1])) ? open(m[1]) : null)],
   [/^such(?:e)? (?:(?:auf|bei|in) youtube (?:nach )?(.{2,80})|(?:nach )?(.{2,80}) (?:auf|bei) youtube)$/i, (m) => ({ action: 'playthis', text: (m[1] ?? m[2]).trim() })],
   [/\b(?:display|bildschirm|handy|screen)\b.*\b(?:blendet|zu hell|viel zu hell)\b/i, () => ({ action: 'darker' })],
   [/\b(?:display|bildschirm|screen)\b.*\b(?:zu dunkel|kaum was|nichts? (?:mehr )?(?:sehen|erkennen))\b/i, () => ({ action: 'brighter' })],

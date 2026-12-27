@@ -14,11 +14,13 @@ enum AudioSession {
         // Your music goes on while Reaper only waits for its name.
         try session.setCategory(.playAndRecord, mode: .default, options: bothWays.union(isHandsFree && !isTalking ? .mixWithOthers : .duckOthers))
         try session.setActive(true)
+        Radio.shared.fade(isHandsFree && !isTalking ? .waiting : .talking)
     }
 
     /// Your music gets quieter while Reaper talks, and goes on.
     static func speak() throws {
         isTalking = true
+        Radio.shared.fade(.talking)
         if isHandsFree {
             try session.setCategory(.playAndRecord, mode: .default, options: bothWays.union(.duckOthers))
         } else {
@@ -31,6 +33,11 @@ enum AudioSession {
     static func release() {
         isTalking = false
         if isHandsFree { return (try? listen()) ?? () }
+        if Radio.shared.isOn { // Reaper's own radio needs the speaker for itself
+            try? session.setCategory(.playback, mode: .default, options: [])
+            try? session.setActive(true)
+            return Radio.shared.fade(.nobody)
+        }
         if session.isOtherAudioPlaying { keepOthersPaused = false } // you started it again yourself
         // The notice makes a paused app play on. Fails while a sound still ends: harmless.
         try? session.setActive(false, options: keepOthersPaused ? [] : .notifyOthersOnDeactivation)

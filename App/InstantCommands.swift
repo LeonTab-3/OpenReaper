@@ -108,6 +108,13 @@ final class InstantCommands {
         case "torch": return torch(on: r.number == 1, p)
         case "battery": return battery(p)
         case "todo": return await lists.add(text, shopping: r.kind == "shopping", p)
+        case "todoclear": return await lists.clear(p)
+        case "radio": return await Radio.shared.play(text, p)
+        case "radiooff":
+            guard Radio.shared.isWanted else { return p.say("The radio is off already.", "Das Radio ist schon aus.") }
+            Radio.shared.stop()
+            return p.say("Radio off.", "Radio aus.")
+        case "playing": return playing(p)
         case "tododone": return await lists.done(text, p)
         case "remindplace": return await lists.remind(text, at: r.place ?? "", whenLeaving: r.kind == "leave", p)
         case "todos": return await lists.read(shopping: r.kind == "shopping", p)
@@ -176,10 +183,10 @@ final class InstantCommands {
         let title = isTimer ? p.say("Time's up", "Zeit ist um") : p.say("Reminder", "Erinnerung")
         let span = p.span(seconds)
         let at = Date().addingTimeInterval(TimeInterval(seconds))
-        let rings = await reminders.ring(isTimer ? .timer : .reminder, title: title, text: isTimer ? span : text, at: at, stop: p.say("Stop", "Stopp"))
+        let rings = await reminders.ring(isTimer ? .timer : .reminder, title: title, text: isTimer && text.isEmpty ? span : text, at: at, stop: p.say("Stop", "Stopp"))
         if rings == .notAllowed { return Self.notAllowed(p) }
         return isTimer
-            ? p.say("Timer started: \(span).", "Timer läuft: \(span).")
+            ? p.say("Timer started: \(span)\(text.isEmpty ? "" : ", for \(text)").", "Timer läuft: \(span)\(text.isEmpty ? "" : ", für \(text)").")
             : p.say("I'll remind you in \(span): \(text).", "Ich erinnere dich in \(span): \(text).")
     }
 
@@ -217,7 +224,33 @@ final class InstantCommands {
     }
 
     // MARK: Music
+    private func playing(_ p: Phrases) -> String {
+        if let radio = Radio.shared.playing(p) { return radio }
+        let player = MPMusicPlayerController.systemMusicPlayer
+        if MPMediaLibrary.authorizationStatus() == .authorized, player.playbackState == .playing, let song = player.nowPlayingItem?.title {
+            let by = player.nowPlayingItem?.artist.map { p.say(" by \($0)", " von \($0)") } ?? ""
+            return p.say("That is \(song)\(by).", "Das ist \(song)\(by).")
+        }
+        return p.say("I only see songs from Apple Music and my radio. For the rest ask Siri: what song is this?", "Ich sehe nur Lieder aus Apple Music und aus meinem Radio. Sonst frag Siri: Welches Lied ist das?")
+    }
+
+    /// Nil when it isn't about Reaper's own radio.
+    private func radio(_ action: String, _ p: Phrases) async -> String? {
+        let radio = Radio.shared
+        switch action {
+        case "pause" where radio.isWanted:
+            radio.stop()
+            return p.say("Paused.", "Pausiert.")
+        case "play" where !radio.isOn && !AudioSession.isMusicPlaying && radio.station != nil:
+            return await radio.resume() ? p.say("Playing.", "Läuft.") : nil
+        case "next" where radio.isOn, "previous" where radio.isOn:
+            return p.say("The radio picks the songs. Name me another station.", "Beim Radio bestimmt der Sender die Lieder. Sag mir einfach einen anderen Sender.")
+        default: return nil
+        }
+    }
+
     private func music(_ action: String, _ p: Phrases) async -> String {
+        if let said = await radio(action, p) { return said }
         if action == "pause" {
             guard AudioSession.isMusicPlaying else { return p.say("Nothing is playing.", "Es läuft gerade nichts.") }
             do { try AudioSession.pauseOthers() } catch { return p.say("I couldn't pause it. Please pause it in its app.", "Das ging nicht. Bitte pausiere es in der App.") }

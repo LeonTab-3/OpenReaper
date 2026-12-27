@@ -2,6 +2,7 @@
 import type { Command } from './commands';
 import { repeats } from './alarms';
 import { EVERYDAY } from './everyday';
+import { MORE } from './everydayMore';
 import { APPOINTMENTS } from './appointments';
 import { WAYS } from './ways';
 import { findWhen, stamp } from './when';
@@ -17,7 +18,7 @@ const thing = (text: string): string =>
 function dated(action: 'event' | 'remindon', text: string, now: Date): Command | null {
   if (repeats(text)) return null; // alarms.ts knows "every day"
   const when = findWhen(text, now);
-  const what = when && thing(when.rest);
+  const what = when && thing(when.rest).replace(action === 'event' ? /^bei(?:m| der| dem)? / : /^$/, '');
   return when && what ? { action, date: stamp(when.at), text: what } : null;
 }
 
@@ -36,6 +37,7 @@ const save = (name: string, number: string): Command => ({ action: 'addcontact',
 export const ON_IOS_DE: Rule[] = [
   ...WAYS,
   ...APPOINTMENTS,
+  ...MORE,
   ...EVERYDAY,
   ['wo bin ich(?: hier| gerade| eigentlich)*|(?:wie|was) ist (?:hier die|meine) adresse|(?:sage?|zeige?) mir,? wo ich (?:gerade )?bin', () => ({ action: 'whereami' })],
   ['(?:merke?|speicher[en]?)(?: dir)?,? (?:wo ich (?:gerade )?(?:parke|geparkt habe|stehe)|wo (?:mein|das) auto (?:steht|ist)|(?:meinen|den) parkplatz)|ich (?:parke|habe) hier(?: geparkt)?', () => ({ action: 'park' })],
@@ -62,7 +64,7 @@ export const ON_IOS_DE: Rule[] = [
   ['(?:lies|zeige?|was (?:ist|steht) in) (?:mir )?(?:die |der |meiner |meine )?zwischenablage(?: vor)?', () => ({ action: 'clipboard' })],
   ['(?:(?:trage?|mache?|erstelle?|setze?|lege?|plane?)(?: mir)? )?(?:einen |den |nen )?(?:neuen )?(?:kalender)?(?:termin|kalendereintrag)[:,]? (.{4,160}?)(?: ein| an)?', (m, now) => dated('event', m[1], now)],
   ['trage? (.{4,160}?) (?:in (?:den|meinen) kalender )?ein', (m, now) => dated('event', m[1].replace(/ in (?:den|meinen) kalender$/i, ''), now)],
-  ['(?:erinner[en]? mich|erinnerung|vergiss nicht)[:,]? (?!um \\d|in (?:\\d|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|halb))(.{4,160})', (m, now) => dated('remindon', m[1], now)],
+  ['(?:erinner[en]? mich|erinnerung|vergiss nicht)[:,]? (?!um \\d|in (?:\\S+ ){0,2}(?:sekunde|minute|(?:viertel)?stunde))(.{4,160})', (m, now) => dated('remindon', m[1], now)],
   ['(?:navigiere?(?: mich)?|route|weg|bring(?:e)? mich|fahre?(?: mich)?) (?:nach|zu[mr]?|in) (.{2,80})', (m) => ({ action: 'route', text: m[1].trim() })],
   ['wie komme? ich (?:am besten )?(?:nach|zu[mr]?) (?!mehr\\b|geld\\b|dir\\b|euch\\b)(.{2,80})', (m) => ({ action: 'route', text: m[1].trim() })],
   [`(?:öffne|zeige?|gehe? auf|besuche?)(?: mir)?(?: die (?:seite|webseite|website))? (${PAGE})`, (m) => ({ action: 'web', text: m[1] })],

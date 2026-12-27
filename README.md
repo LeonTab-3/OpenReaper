@@ -76,6 +76,7 @@ Was dabei das iPhone verlässt: Termine und Erinnerungen gehen für die Antwort 
 | Sprechen und zuhören, Orb und Humanoid, Kamera, Chat, Routinen, PC verbinden | geht |
 | Wetter, Nachrichten, Suche, Akku, Taschenlampe, Lautstärke, Anruf vorbereiten, YouTube-Suche | geht |
 | Wecker und Timer | ab iOS 26 echte Wecker, die auch stumm klingeln. Davor als Mitteilung: bei stummem iPhone hörst du nichts |
+| Radio | „Spiel 1LIVE“, „Radio aus“. Läuft auch hinter anderen Apps. Die Sender kommen aus dem freien Verzeichnis radio-browser.info |
 | Erinnerungen | als Mitteilung |
 | Termine eintragen, Helligkeit, Zwischenablage, Navigation, Nachrichten vorschreiben, Handy-Status | geht |
 | Apps öffnen | nur bekannte Apps (Liste in `Core/Sources/ReaperCore/AppLinks.swift`) |

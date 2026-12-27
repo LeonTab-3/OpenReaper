@@ -5,7 +5,7 @@ const KEY = 'reaper.stopwatch';
 const WATCH = '(?:die |eine |meine )?(?:stoppuhr|zeit)';
 const START = new RegExp(`^(?:(?:starte?|mach) ${WATCH}(?: an)?|stoppuhr(?: an| starten| los)?|stopp? (?:meine |die )zeit)$`, 'i');
 const STOP = /^(?:(?:stopp?e?|beende|halt(?:e)?) (?:die |meine )?stoppuhr(?: an)?|stoppuhr (?:aus|stopp?|stoppen|anhalten|beenden)|zeit stopp?)$/i;
-const SHOW = /^(?:zwischenzeit|wie lange läuft (?:die |meine )?(?:stoppuhr|zeit)(?: schon)?|(?:was sagt|zeig(?:e)?(?: mir)?) die stoppuhr|stoppuhr zeigen)$/i;
+const SHOW = /^(?:zwischenzeit|wie ?viel zeit ist (?:um|vergangen)|wie lange läuft (?:die |meine )?(?:stoppuhr|zeit)(?: schon)?|(?:was sagt|zeig(?:e)?(?: mir)?) die stoppuhr|stoppuhr zeigen)$/i;
 
 export function elapsed(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));

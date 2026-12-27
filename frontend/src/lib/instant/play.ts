@@ -42,7 +42,7 @@ export function play(said: string, random = Math.random): Told | null {
   const only = (line: string | null): Told | null => (line === null ? null : { text: line });
   const hand = text.match(/^(schere|stein|papier)$/i);
   if (hand) return only(hands(big(hand[1].toLowerCase()), random));
-  if (/^(?:(?:lass uns|spiel(?:e)?(?: mit mir)?|wir spielen) )?schere,? stein,? papier(?: spielen)?$/i.test(text)) return only('Los: Sag Schere, Stein oder Papier.');
+  if (/^(?:(?:lass uns|spiel(?:e)?(?: mit mir)?|wir spielen) )?(?:schere,? stein,? papier|stein,? schere,? papier|stein,? papier,? schere)(?: spielen)?$/i.test(text)) return only('Los: Sag Schere, Stein oder Papier.');
   if (/^(?:(?:lass uns|spiel(?:e)?(?: mit mir)?) )?(?:zahlen ?raten|zahl erraten|ratespiel)(?: spielen)?$/i.test(text)) {
     localStorage.setItem(NUMBER, String(1 + Math.floor(random() * HIGHEST)));
     return only(`Ich denke an eine Zahl von 1 bis ${HIGHEST}. Rate.`);

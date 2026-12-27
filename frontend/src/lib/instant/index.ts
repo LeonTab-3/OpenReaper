@@ -5,18 +5,20 @@ import { chat } from './chat';
 import { code } from './code';
 import { dates } from './dates';
 import { notes } from './notes';
+import { digits, numbers } from './numbers';
 import { play } from './play';
 import { quiz } from './quiz';
 import { stopwatch } from './stopwatch';
+import { talk } from './talk';
 
 export type { Told } from './asked';
 export function instant(said: string, boss: string): Told | null {
   const drawn = code(said);
   if (drawn) return drawn;
-  const line = quiz(said) ?? aboutMe(said) ?? dates(said) ?? stopwatch(said) ?? notes(said);
+  const line = quiz(said) ?? aboutMe(said) ?? dates(said) ?? numbers(said) ?? stopwatch(said) ?? notes(said);
   if (line) return { text: line };
-  const game = play(said);
+  const game = play(/\bzähle? /i.test(said) ? digits(said) : said);
   if (game) return game;
-  const small = chat(said, boss);
+  const small = chat(said, boss) ?? talk(said, boss);
   return small ? { text: small } : null;
 }

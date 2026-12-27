@@ -1082,7 +1082,7 @@ export function ReaperPage() {
         if (done) await aloud(done.say);
         if (runId !== runIdRef.current) return;
         abortRef.current = null;
-        return done && !done.project ? resume() : go('idle');
+        return (done && !done.project) || alwaysOn(settingsRef.current) ? listenOn() : go('idle'); // hands-free it never goes deaf
       }
       const newLook = onPhone() && !task ? wantsLook(text) : null;
       if (newLook) setLook(newLook === 'humanoid' ? 'humanoid' : 'orb');

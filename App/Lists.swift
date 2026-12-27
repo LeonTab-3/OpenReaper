@@ -64,6 +64,29 @@ final class Lists {
         return p.say("Ticked off: \(title).", "Abgehakt: \(title).")
     }
 
+    /// "Lösch die Einkaufsliste": everything is ticked off, so nothing is lost if you didn't mean it.
+    func clear(_ p: Phrases) async -> String? {
+        guard await isAllowed() else { return Self.refused(p) }
+        guard let list = existingShoppingList() else { return p.say("It is empty.", "Da steht nichts drauf.") }
+        let open = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: [list])
+        let ids: [String] = await withCheckedContinuation { done in
+            store.fetchReminders(matching: open) { found in done.resume(returning: (found ?? []).map(\.calendarItemIdentifier)) }
+        }
+        let entries = ids.compactMap { store.calendarItem(withIdentifier: $0) as? EKReminder }
+        guard !entries.isEmpty else { return p.say("It is empty.", "Da steht nichts drauf.") }
+        do {
+            for entry in entries {
+                entry.isCompleted = true
+                try store.save(entry, commit: false)
+            }
+            try store.commit()
+        } catch {
+            store.reset()
+            return p.say("The Reminders app didn't take it.", "Die App Erinnerungen hat es nicht angenommen.")
+        }
+        return p.say("The shopping list is empty. I ticked off \(entries.count).", "Die Einkaufsliste ist leer, \(entries.count) abgehakt.")
+    }
+
     /// Apple's Reminders app watches the place by itself, so Reaper needs no location in the background.
     func remind(_ text: String, at address: String, whenLeaving: Bool, _ p: Phrases) async -> String? {
         guard !text.isEmpty, !address.isEmpty else { return nil }
