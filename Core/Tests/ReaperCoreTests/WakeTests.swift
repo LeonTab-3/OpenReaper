@@ -33,6 +33,12 @@ final class WakeTests: XCTestCase {
         XCTAssertEqual(WakeRules.called("Ähm Hey Reaper, mach das Licht an"), "Reaper, mach das Licht an")
         XCTAssertEqual(WakeRules.called("okay jarvis"), "jarvis")
         XCTAssertEqual(WakeRules.called("Dschawis wie spät ist es"), "Dschawis wie spät ist es")
-        for other in ["", "Das ist ultra gut", "Der Ultraschall", "Neutronen"] { XCTAssertNil(WakeRules.called(other), other) }
+        XCTAssertEqual(WakeRules.called("Hey Rieger wie spät ist es"), "Reaper wie spät ist es")
+        XCTAssertEqual(WakeRules.called("Wie spät ist es, Reaper?"), "Reaper, Wie spät ist es?")
+        XCTAssertEqual(WakeRules.called("Hey Reaper?"), "Reaper?")
+        XCTAssertEqual(WakeRules.best(of: ["Sieber mach Licht an", "Reaper mach Licht an"]), "Reaper mach Licht an")
+        XCTAssertEqual(WakeRules.best(of: ["Guten Morgen", "Guter Morgen"]), "Guten Morgen")
+        XCTAssertEqual(WakeRules.best(of: []), "")
+        for other in ["", "Hallo Peter", "Hey Dieter komm her", "Der Rieger kommt", "Das ist ultra gut", "Der Ultraschall", "Neutronen"] { XCTAssertNil(WakeRules.called(other), other) }
     }
 }

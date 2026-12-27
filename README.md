@@ -42,7 +42,8 @@ Zuhören macht das iPhone selbst. Fehlen ihm die Sprachdateien, schickt iOS die 
 
 ## Das kannst du sagen
 
-Reaper hört auf „Reaper“ und „Jarvis“.
+Reaper hört auf „Reaper“ und „Jarvis“, auch am Satzende („Wie spät ist es, Reaper?“). Mit „Immer zuhören“ (Einstellungen, Stimme) antwortet er
+auch hinter anderen Apps und bei gesperrtem Bildschirm. Apps öffnen und anrufen lässt iOS ihn nur von vorne, dafür schickt er eine Mitteilung zum Antippen.
 
 - **„Bau mir ein Business mit 500 Euro“**, gern mit Thema („… einen Shop für Kerzen“): die 60-Sekunden-Mission. Deine KI denkt sich
   Idee, Marke, Preise, Werbung und eine Shop-Seite aus, Reaper rechnet Marge und Budget und zeigt alles live. Am Ende teilst du

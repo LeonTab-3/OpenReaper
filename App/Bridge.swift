@@ -94,7 +94,11 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         case "wake": // answers when somebody called Reaper
             let a: Listen = try read(args)
             mouth.rest()
-            return ["text": try await ears.waitForName(language: a.lang)]
+            let sentence = try await ears.waitForName(language: a.lang)
+            if !sentence.isEmpty {
+                handsFree.called(sentence, Phrases(code: String(a.lang.prefix(2)))) { [mouth] in await mouth.speak($0, language: a.lang, male: true, speed: 1) }
+            }
+            return ["text": sentence]
         case "handsfree":
             let a: Awake = try read(args)
             handsFree.turn(a.on, page: webView)

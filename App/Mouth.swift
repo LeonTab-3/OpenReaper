@@ -5,6 +5,7 @@ import ReaperCore
 @MainActor
 final class Mouth: NSObject, AVSpeechSynthesizerDelegate {
     private static let pause: Duration = .seconds(1) // between two sentences your music stays quiet
+    private static let breath: Duration = .milliseconds(250)
 
     private let reaper = ReaperVoice()
     private let synthesizer = AVSpeechSynthesizer()
@@ -27,12 +28,17 @@ final class Mouth: NSObject, AVSpeechSynthesizerDelegate {
     func speak(_ text: String, language: String, male: Bool, speed: Double) async {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         release?.cancel()
-        try? AudioSession.speak() // without it Reaper still speaks, over the music
+        if (try? AudioSession.speak()) == nil { // something else has the speaker for a moment
+            try? await Task.sleep(for: Self.breath)
+            try? AudioSession.speak()
+        }
+        var text = text
         if VoiceScript.speaks(language: language, male: male) {
             reaperTalks += 1
-            let spoke = await reaper.speak(text, speed: speed)
+            let left = await reaper.speak(text, speed: speed)
             reaperTalks -= 1
-            if spoke { return quiet() }
+            guard let left else { return quiet() }
+            text = left // its own voice broke off: nothing stays unsaid
         }
         let utterance = AVSpeechUtterance(string: text)
         let chosen = Self.voice(language: language, male: male)
@@ -42,6 +48,11 @@ final class Mouth: NSObject, AVSpeechSynthesizerDelegate {
         await withCheckedContinuation { done in
             speaking[ObjectIdentifier(utterance)] = (utterance, done)
             synthesizer.speak(utterance)
+            let id = ObjectIdentifier(utterance), longest = SoundRules.longest(text)
+            Task { [weak self] in // iOS doesn't always report the end, and Reaper would wait for it for ever
+                try? await Task.sleep(for: .seconds(longest))
+                self?.finished(id)
+            }
         }
     }
 
@@ -54,10 +65,12 @@ final class Mouth: NSObject, AVSpeechSynthesizerDelegate {
         let waiting = speaking.values
         speaking = [:]
         waiting.forEach { $0.done.resume() }
+        quiet()
     }
 
     private func finished(_ id: ObjectIdentifier) {
-        speaking.removeValue(forKey: id)?.done.resume()
+        guard let over = speaking.removeValue(forKey: id) else { return }
+        over.done.resume()
         quiet()
     }
 

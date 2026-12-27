@@ -6,6 +6,8 @@ import ReaperCore
 @MainActor
 final class Ears {
     private static let silenceAtStart: Duration = .seconds(8)
+    private static let mostTroubles = 5
+    private static let breath: Duration = .seconds(2)
 
     let microphone = Microphone()
     private var needsServers: Set<String> = [] // languages this phone couldn't recognize on its own
@@ -15,6 +17,7 @@ final class Ears {
     private var clock: Task<Void, Never>?
     private var heard = ""
     private var turn = 0 // callbacks of an earlier sentence may still arrive
+    private var troubles = 0 // in a row, while it waits for its name
     private var needsName = false // hands-free: only a sentence with "Reaper" or "Jarvis" in it counts
 
     /// The next sentence, or "" when nobody says anything.
@@ -30,8 +33,9 @@ final class Ears {
         try await Self.askPermission()
         guard mine == turn else { return "" } // stopped or replaced while you answered iOS
         guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: language)) else { throw Refusal("This iPhone can’t recognize that language.") }
-        guard recognizer.isAvailable else { throw Refusal("Speech recognition isn’t available right now. Check your internet.") }
+        guard recognizer.isAvailable || needsName else { throw Refusal("Speech recognition isn’t available right now. Check your internet.") }
         self.needsName = needsName
+        troubles = 0
         return try await withCheckedThrowingContinuation { continuation in
             waiting = continuation
             do { try needsName ? watch(recognizer) : start(recognizer) } catch { finish(.failure(error)) }
@@ -70,9 +74,9 @@ final class Ears {
         heard = ""
 
         try microphone.hear(with: request)
-        task = Self.recognize(recognizer, request) { [weak self] text, isFinal, code in
+        task = Self.recognize(recognizer, request) { [weak self] guesses, isFinal, code in
             guard let self, mine == self.turn, self.waiting != nil else { return }
-            self.update(text: text, isFinal: isFinal, recognizer)
+            self.update(text: self.needsName ? WakeRules.best(of: guesses) : guesses.first, isFinal: isFinal, recognizer)
             if let code, mine == self.turn, self.waiting != nil { self.stopped(code: code, onDevice: onDevice, recognizer) }
         }
         wait(needsName ? WakeRules.patience : Self.silenceAtStart, recognizer)
@@ -81,6 +85,7 @@ final class Ears {
     private func update(text: String?, isFinal: Bool, _ recognizer: SFSpeechRecognizer) {
         if let text, !text.isEmpty, text != heard {
             heard = text
+            troubles = 0
             // Somebody talks to somebody else: that needs no quick answer, only an end some time.
             if !needsName || WakeRules.called(text) != nil { wait(HearingRules.pause(after: text), recognizer) }
         }
@@ -97,11 +102,24 @@ final class Ears {
     private func stopped(code: Int, onDevice: Bool, _ recognizer: SFSpeechRecognizer) {
         switch HearingRules.after(code: code, heard: heard, onDevice: onDevice) {
         case .done: over(recognizer)
+        case .failed where needsName && troubles < Self.mostTroubles: rewatch(recognizer)
         case let .failed(reason): finish(.failure(Refusal(reason)))
         case .retryOnline:
             needsServers.insert(recognizer.locale.identifier)
             close()
             do { try start(recognizer) } catch { finish(.failure(error)) }
+        }
+    }
+
+    /// One hiccup of the recognizer must not make Reaper deaf: a moment later it listens on.
+    private func rewatch(_ recognizer: SFSpeechRecognizer) {
+        troubles += 1
+        close()
+        let mine = turn
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.breath)
+            guard let self, mine == self.turn, self.waiting != nil else { return }
+            do { try self.watch(recognizer) } catch { self.finish(.failure(error)) }
         }
     }
 
@@ -137,12 +155,12 @@ final class Ears {
     // MARK: Called by iOS on its own threads, so nothing here touches the class
 
     private nonisolated static func recognize(_ recognizer: SFSpeechRecognizer, _ request: SFSpeechAudioBufferRecognitionRequest,
-                                              onUpdate: @escaping @MainActor (String?, Bool, Int?) -> Void) -> SFSpeechRecognitionTask {
+                                              onUpdate: @escaping @MainActor ([String], Bool, Int?) -> Void) -> SFSpeechRecognitionTask {
         recognizer.recognitionTask(with: request) { result, error in
-            let text = result?.bestTranscription.formattedString
+            let guesses = result.map { [$0.bestTranscription.formattedString] + $0.transcriptions.map(\.formattedString) } ?? []
             let isFinal = result?.isFinal ?? false
             let code = (error as NSError?)?.code
-            Task { @MainActor in onUpdate(text, isFinal, code) }
+            Task { @MainActor in onUpdate(guesses, isFinal, code) }
         }
     }
 

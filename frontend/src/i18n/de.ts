@@ -40,6 +40,8 @@ export const DE: Record<string, string> = {
   'Open Android settings': 'Android-Einstellungen öffnen',
   'Pilot sends the words on your screen to the AI you chose. It asks before it sends, buys or deletes, never types passwords, and stays out of banking apps. Stop it with STOP.': 'Pilot schickt die Wörter auf deinem Bildschirm an die KI, die du gewählt hast. Er fragt, bevor er sendet, kauft oder löscht, tippt nie Passwörter und bleibt aus Banking-Apps raus. Mit STOP hältst du ihn an.',
   'Start Pilot': 'Pilot starten',
+  'One moment, Boss.': 'Moment, Boss.',
+  'That didn’t work. Ask me again.': 'Das hat nicht geklappt. Frag mich nochmal.',
   'Your own model': 'Dein eigenes Modell',
   '{} thinks now, not Gemma.': 'Jetzt denkt {}, nicht Gemma.',
   'Load a GGUF file from the Files app, and Reaper thinks with it. Gemma, Qwen, Llama and Mistral work. Small ones up to about 3 GB are best.': 'Lade eine GGUF-Datei aus der App Dateien, dann denkt Reaper damit. Gemma, Qwen, Llama und Mistral gehen. Am besten sind kleine bis etwa 3 GB.',

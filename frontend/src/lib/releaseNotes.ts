@@ -8,6 +8,15 @@ export type Notes = { version: string; items: [title: string, text: string][] };
 
 const IPHONE_NOTES: Notes[] = [
   {
+    version: '2.8.0',
+    items: [
+      ['Hört auf seinen Namen', '„Reaper“ oder „Jarvis“ wird nicht mehr ignoriert. Auch „Wie spät ist es, Reaper?“ geht, und er versteht seinen Namen, wenn die Erkennung ihn falsch schreibt.'],
+      ['Antwortet auch hinter anderen Apps', 'Mit „Immer zuhören“ (Einstellungen, Stimme) bleibt er wach, hört nach Störungen von selbst wieder zu und sagt „Moment, Boss“, wenn das Nachdenken dauert.'],
+      ['Sagt es immer laut', 'Bricht der Ton ab, spricht er den Rest noch einmal, notfalls mit der Ersatzstimme. Auch Fehler sagt er jetzt laut.'],
+      ['Stimme mit mehr Druck', 'Dieselbe Stimme, etwas lauter und tiefer. Deine Einstellungen bleiben.'],
+    ],
+  },
+  {
     version: '2.7.0',
     items: [
       ['Dein eigenes Modell', 'Lade eine GGUF-Datei aus der App Dateien, dann denkt Reaper damit statt mit Gemma. Gemma, Qwen, Llama und Mistral gehen. Unter Einstellungen, KI und Schlüssel.'],

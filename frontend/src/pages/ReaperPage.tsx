@@ -48,7 +48,7 @@ import { onAndroid, onIos, phoneWords } from '../lib/platform';
 import { setGerman, t } from '../i18n/translate';
 import { cleanForSpeech, personaExample, systemPrompt } from '../lib/persona';
 import { nextClause } from '../lib/clauses';
-import { HEARD, calledName, onlyName } from '../lib/names';
+import { calledName, onlyName, toReaper } from '../lib/names';
 import { again } from '../lib/again';
 import { bySelf } from '../lib/self';
 import { live, type Live } from '../lib/live';
@@ -152,6 +152,7 @@ const HISTORY_LIMIT = 12;
 const FRESH_KEY = 'ultron.freshFrom'; // history before this (unix s) isn't sent to the model
 const NEW_CHAT = /^\W*(reaper\W+)?(start (a )?)?(new|fresh) (conversation|chat)\W*$|^\W*(reaper\W+)?forget (this|our) (conversation|chat)\W*$|^\W*(reaper\W+)?(starte? |beginne? )?(ein(en)? )?neue[rsn]? (chat|gespräch|unterhaltung)\W*$|^\W*(reaper\W+)?(vergiss (das|unser) gespräch|fang(en wir)? (bitte )?(ganz )?neu an|von vorne)\W*$/i;
 const NO_WINDOWS: Win[] = [];
+const PATIENCE_MS = 3500;
 const FOLLOW_UP_MS = 30000; // wake word needed again after 30 s of quiet
 // Saying just one of these while Reaper talks stops it, with no reply.
 const LEARN_VOICE = /\b(learn|train on|record|set up|remember) my voice\b/i;
@@ -576,6 +577,7 @@ export function ReaperPage() {
   const recogRef = useRef<any>(null);
   const heardRef = useRef<(said: string) => void>(() => {});
   const waitRef = useRef(0); // which wait for "Reaper" still counts
+  const openRef = useRef(false); // what is heard now is meant for Reaper, also without its name
   const awakeRef = useRef(0); // follow-ups skip the wake word until this time
   const spokenRef = useRef(''); // reply currently being spoken (echo filter)
   const spokeAtRef = useRef(0); // when Reaper last finished speaking
@@ -877,20 +879,23 @@ export function ReaperPage() {
   startRecognitionRef.current = startRecognition;
 
   /** iPhone, hands-free: silent until somebody says "Reaper", also behind other apps. */
-  const waitForCall = useCallback(() => {
+  const waitForCall = useCallback((tries = 0): void => {
     const mine = ++waitRef.current;
+    openRef.current = false;
     go('idle');
     void waitForName(settingsRef.current.lang).then(
       (said) => {
-        if (mine !== waitRef.current || !said || !alwaysOn(settingsRef.current) || phaseRef.current !== 'idle') return;
+        if (mine !== waitRef.current || !alwaysOn(settingsRef.current) || phaseRef.current !== 'idle') return;
+        if (!said) return void setTimeout(() => mine === waitRef.current && phaseRef.current === 'idle' && waitForCall(tries + 1), Math.min(30_000, 1_000 * 2 ** tries));
         awakeRef.current = Date.now() + FOLLOW_UP_MS;
         setAwakeUntil(awakeRef.current);
         heardRef.current(said);
       },
       (e) => {
         if (mine !== waitRef.current) return;
-        phoneEarsRef.current = false; // a phone call has the microphone: back in front it tries again
-        setLog((l) => [...l, { role: 'system', text: t('Microphone: {}', errorText(e)) }]);
+        // A phone call has the microphone, or the recognizer had a hiccup. It tries again until it hears you.
+        if (!tries) setLog((l) => [...l, { role: 'system', text: t('Microphone: {}', errorText(e)) }]);
+        setTimeout(() => mine === waitRef.current && alwaysOn(settingsRef.current) && phaseRef.current === 'idle' && waitForCall(tries + 1), Math.min(30_000, 2_000 * 2 ** tries));
       },
     );
   }, [go]);
@@ -902,6 +907,7 @@ export function ReaperPage() {
       // Android: the phone's recognizer, one sentence at a time, while the mic is on.
       if (!phoneEarsRef.current) return go('idle');
       if (alwaysOn(settingsRef.current) && Date.now() >= awakeRef.current) return waitForCall();
+      openRef.current = Date.now() < awakeRef.current; // what you start now is for Reaper, however long it takes
       go('listening');
       if (!isSynced()) warmCloud(loadLink());
       void listenOnce(settingsRef.current.lang).then(
@@ -917,9 +923,10 @@ export function ReaperPage() {
           });
         },
         (e) => {
+          setLog((l) => [...l, { role: 'system', text: t('Microphone: {}', errorText(e)) }]);
+          if (alwaysOn(settingsRef.current)) return waitForCall();
           phoneEarsRef.current = false;
           go('idle');
-          setLog((l) => [...l, { role: 'system', text: t('Microphone: {}', errorText(e)) }]);
         },
       );
       return;
@@ -997,6 +1004,12 @@ export function ReaperPage() {
   // ------------------------------------------------------------- conversation
   const respond = useCallback(
     async (said: string, spoken = false) => {
+      /** Done: for a while you can go on talking without its name. */
+      const listenOn = () => {
+        awakeRef.current = Date.now() + FOLLOW_UP_MS;
+        setAwakeUntil(awakeRef.current);
+        resume();
+      };
       const text = onPhone() ? calledName(said) : said;
       const runId = ++runIdRef.current;
       const abort = new AbortController();
@@ -1018,7 +1031,7 @@ export function ReaperPage() {
         setVision(view !== 'off');
         if (view !== 'on' && view !== 'off') setCam(view === 'both' && onIos() ? 'back' : view); // the iPhone's web view runs one camera at a time
         abortRef.current = null;
-        return resume();
+        return listenOn();
       }
       if (onPhone() && /^\W*(start |open |turn on )?pilot( mode)?( on)?\W*$/i.test(text)) {
         if (!flyingRef.current) tapPilot();
@@ -1119,7 +1132,7 @@ export function ReaperPage() {
         await playBrowser(settled?.aloud ?? done, runId);
         if (runId !== runIdRef.current) return;
         abortRef.current = null;
-        return resume();
+        return listenOn();
       }
       if (onPhone() && flyingRef.current) {
         const said = await fly(text, loadLink(), abort.signal);
@@ -1129,15 +1142,18 @@ export function ReaperPage() {
         await playBrowser(said, runId);
         if (runId !== runIdRef.current) return;
         abortRef.current = null;
-        return resume();
+        return listenOn();
       }
       if (NEW_CHAT.test(text)) {
         historyRef.current = [];
         replyRef.current = '';
         localStorage.setItem(FRESH_KEY, String(Date.now() / 1000));
         say({ role: 'ultron', text: t('Fresh start.') });
+        go('speaking');
+        await playBrowser(t('Fresh start.'), runId);
+        if (runId !== runIdRef.current) return;
         abortRef.current = null;
-        return resume();
+        return listenOn();
       }
       // The last reply was cut off by this question: keep what it said, so the model
       // knows that turn happened (otherwise it redoes old requests).
@@ -1182,11 +1198,9 @@ export function ReaperPage() {
           setWindows(show.windows);
           historyRef.current.push({ role: 'assistant', content: `${cleanForSpeech(show.say)}\n${windowsText(show.windows)}` });
           void logTurn(text, line);
-          awakeRef.current = Date.now() + FOLLOW_UP_MS;
           markSpoke();
-          setAwakeUntil(awakeRef.current);
           abortRef.current = null;
-          return resume();
+          return listenOn();
         }
         // No AI could fill windows: it answers in words, as always.
       }
@@ -1233,7 +1247,7 @@ export function ReaperPage() {
         await playBrowser(blind, runId);
         if (runId !== runIdRef.current) return;
         abortRef.current = null;
-        return resume();
+        return listenOn();
       }
       const body = { model: s.model, messages, temperature: 0.6, max_tokens: s.replyStyle === 'short' && !/^(research|briefing)$/.test(wants(text)?.kind ?? '') ? 300 : 900 };
       const routes: Array<[string, object, HeadersInit]> = !isSynced()
@@ -1264,7 +1278,7 @@ export function ReaperPage() {
         await playBrowser(need, runId);
         if (runId !== runIdRef.current) return;
         abortRef.current = null;
-        return resume();
+        return listenOn();
       }
 
       let full = '';
@@ -1375,6 +1389,8 @@ export function ReaperPage() {
       }
       // Phone without the PC: its brains one after the other, a slow one beside the next. One of them is heard, never two.
       const reasons: string[] = [];
+      // Behind another app its own AI thinks slowly: say so, instead of being silent.
+      const patience = setTimeout(() => !full && runId === runIdRef.current && document.hidden && speak(t('One moment, Boss.')), PATIENCE_MS);
       const think = (route: (typeof alone)[number], signal: AbortSignal, onlyWords = false) =>
         // Gemma gets the short rules and no worked example: every word costs it time.
         route.name === 'Gemma' && (onIos() || onAndroid())
@@ -1407,10 +1423,12 @@ export function ReaperPage() {
         if (runId !== runIdRef.current) return;
         if (!full) reasons.push(errorText(e));
       }
+      clearTimeout(patience);
       if (image && reasons.length && !loadLink().google) reasons.push(t('A free Google key helps with photos: Settings, AI and keys.'));
       if (!alone.length) reasons.push((onIos() || onAndroid()) ? t('For real answers get my own AI or add a free AI key: Settings, AI and keys.') : 'For real answers link your PC, or add a free AI key: Settings, AI and keys.');
       const failed = !isSynced() && !full;
       if (failed && plain) feed(plain);
+      if (failed && !plain && onPhone()) speak([...new Set(reasons)][0] ?? t('That didn’t work. Ask me again.')); // you may not be looking at the screen
       if (failed)
         setLog((l) => [...l.slice(0, -1), { role: 'system', text: [...new Set(reasons)].join(' ') }, l[l.length - 1]]);
       if (!full && runId === runIdRef.current) {
@@ -1430,11 +1448,9 @@ export function ReaperPage() {
       // History goes back to the cloud, so store it as the AI said it.
       if (full) historyRef.current.push({ role: 'assistant', content: cleanForSpeech(full) }); // an empty one makes the next question fail
       if (full) void logTurn(text, cleanForSpeech(full)); // PC and phone share it
-      awakeRef.current = Date.now() + FOLLOW_UP_MS;
       markSpoke();
-      setAwakeUntil(awakeRef.current);
       abortRef.current = null;
-      resume();
+      listenOn();
     },
     [go, orbBeat, playBrowser, playKokoro, resume, say],
   );
@@ -1520,15 +1536,16 @@ export function ReaperPage() {
       // Whisper hallucinates short filler on near-silence; ignore it.
       if (said.length < 2 || /^(thank you\.?|you\.?|bye\.?|\.+)$/i.test(said)) return ignore('sounded like noise');
       if (settingsRef.current.wakeWord) {
-        // ponytail: fuzzy list of how speech-to-text tends to mishear "Reaper".
-        const WAKE = new RegExp(`\b(${HEARD})\b`, 'i');
+        const order = toReaper(said);
         // Only the first question needs the wake word; follow-ups within
         // FOLLOW_UP_MS of Reaper finishing a reply are heard directly.
-        const awake = Date.now() < awakeRef.current;
-        if (!awake && !WAKE.test(said)) return ignore('no “Reaper” wake word — turn it off in Settings to talk freely');
+        // It counts when you began to talk, and a tap on the skull is a call too.
+        const awake = Date.now() < awakeRef.current || openRef.current;
+        if (!awake && order === null) return ignore('no “Reaper” wake word — turn it off in Settings to talk freely');
         if (!awake) orbBeat('wakeAt');
-        said = said.replace(new RegExp(`^.*?${WAKE.source}[,.!?]?\\s*`, 'i'), '') || (onPhone() ? 'Reaper' : 'Yes?');
+        if (!awake && order !== null) said = order || (onPhone() ? 'Reaper' : 'Yes?');
       }
+      openRef.current = false;
       await respond(said, true);
     },
     [interrupt, orbBeat, respond, resume],
@@ -1642,7 +1659,8 @@ export function ReaperPage() {
       resume();
     } else if (onPhone()) {
       phoneEarsRef.current = !phoneEarsRef.current;
-      if (!phoneEarsRef.current) stopNative();
+      if (phoneEarsRef.current) awakeRef.current = Date.now() + FOLLOW_UP_MS;
+      else stopNative();
       resume();
     } else if (streamRef.current) stopMic();
     else void startMic();

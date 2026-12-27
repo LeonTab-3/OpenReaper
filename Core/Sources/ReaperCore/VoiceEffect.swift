@@ -6,12 +6,12 @@ public enum VoiceEffect {
     /// Seconds the steel rings on after the last word.
     public static let tail = 0.35
     /// The loudest sample of every sentence, so all are equally loud.
-    public static let peak: Float = 0.92
+    public static let peak: Float = 0.97
 
     private typealias Echo = (seconds: Double, level: Float)
     private static let bodyRatio = 0.84
     private static let deepRatio = 0.42
-    private static let deepLevel: Float = 0.3
+    private static let deepLevel: Float = 0.34
     private static let grain = 0.046 // seconds: long enough for the deepest voice
     private static let vowelsBelow = 2600.0
     private static let deepBelow = 1400.0
@@ -27,7 +27,7 @@ public enum VoiceEffect {
     private static let rumbleCut: Float = 0.75
     private static let biteAbove = 900.0
     private static let bite: Float = 1.3
-    private static let push: Float = 0.8
+    private static let push: Float = 1.0
 
     public static func reaper(_ voice: [Float], sampleRate: Double) -> [Float] {
         let clean = voice.map { $0.isFinite ? $0 : 0 }

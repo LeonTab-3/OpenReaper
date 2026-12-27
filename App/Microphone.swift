@@ -61,6 +61,12 @@ final class Microphone {
     private var engine: AVAudioEngine?
     private let feed = Feed()
     private var watchers: [NSObjectProtocol] = []
+    private static let mostTries = 6
+    private static let breath: Duration = .seconds(2)
+    private var isWanted = false // it was on, and nobody switched it off
+    private var retry: Task<Void, Never>?
+    /// It should hear and doesn't.
+    var isDeaf: Bool { isWanted && engine?.isRunning != true }
     /// It was on and iOS took it away, for a phone call for example, and doesn't give it back.
     var onLost: (() -> Void)?
 
@@ -74,6 +80,12 @@ final class Microphone {
             center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
                 let kind = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
                 MainActor.assumeIsolated { if kind == .ended { self?.again() } }
+            },
+            center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.drop() // iOS started its sound anew: everything from before is dead
+                    self?.again()
+                }
             },
         ]
     }
@@ -99,7 +111,13 @@ final class Microphone {
     }
 
     func stop() {
+        isWanted = false
+        retry?.cancel()
         feed.send(to: nil)
+        drop()
+    }
+
+    private func drop() {
         guard let engine else { return }
         self.engine = nil
         engine.inputNode.removeTap(onBus: 0)
@@ -108,7 +126,8 @@ final class Microphone {
 
     private func start() throws {
         if let engine, engine.isRunning { return }
-        stop()
+        drop()
+        isWanted = true
         do { try AudioSession.listen() } catch { throw Refusal("Another app is using the microphone.") }
         let engine = AVAudioEngine() // an old one keeps the format of the last microphone, and iOS ends the app over that
         let input = engine.inputNode
@@ -122,10 +141,24 @@ final class Microphone {
 
     /// Headphones came or went, or a call is over. What was being heard goes on.
     private func again() {
-        guard let old = engine, !old.isRunning else { return }
-        engine = nil
-        old.inputNode.removeTap(onBus: 0)
-        do { try start() } catch { onLost?() }
+        guard isDeaf else { return }
+        retry?.cancel()
+        if revive() { return }
+        retry = Task { [weak self] in
+            for _ in 1..<Self.mostTries {
+                try? await Task.sleep(for: Self.breath)
+                guard !Task.isCancelled, let self, self.isDeaf else { return }
+                if self.revive() { return }
+            }
+            if !Task.isCancelled { self?.onLost?() }
+        }
+    }
+
+    /// Switches it on again after iOS took it away. What it was listening for goes on.
+    func revive() -> Bool {
+        guard isDeaf else { return true }
+        drop()
+        return (try? start()) != nil
     }
 
     /// Called by iOS on its own thread, so nothing here touches the class.

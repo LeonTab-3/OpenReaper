@@ -33,6 +33,7 @@ final class WebHostController: UIViewController {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(AppFiles(), forURLScheme: Self.scheme)
         config.allowsInlineMediaPlayback = true
+        if #available(iOS 17.0, *) { config.preferences.inactiveSchedulingPolicy = .none } // it also has to answer behind another app
         config.mediaTypesRequiringUserActionForPlayback = [] // Reaper's voice from the PC speaks without a tap
         config.applicationNameForUserAgent = "ReaperIOS/\(Bridge.version)" // frontend/src/lib/platform.ts looks for it
 

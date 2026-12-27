@@ -32,7 +32,7 @@ final class Mind {
     }
 
     private static let mostTries = 3
-    private static let lingers: Duration = .seconds(60) // behind another app it gives its memory back this long after an answer
+    private static let lingers: Duration = .seconds(180) // behind another app it gives its memory back this long after an answer
     private static let threads: Int32 = 2 // iOS ends an app that keeps the processor too busy in the background
     private let files: MindFiles
     private let queue = DispatchQueue(label: "com.ultron.phone.ios.mind", qos: .userInitiated)
