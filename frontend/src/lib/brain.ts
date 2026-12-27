@@ -360,7 +360,7 @@ export async function tryKey(link: PhoneLink, p: Provider, key: string): Promise
 }
 
 // ---------------------------------------------------------------------- gemma
-export type GemmaState = { state: 'none' | 'loading' | 'waiting' | 'checking' | 'ready' | 'failed'; done: number; lowMemory: boolean; bytes?: number };
+export type GemmaState = { state: 'none' | 'loading' | 'waiting' | 'checking' | 'ready' | 'failed'; done: number; lowMemory: boolean; bytes?: number; /** Gemma itself, also while a model of yours thinks. */ gemma?: GemmaState['state']; own?: string };
 export const gemmaState = async (): Promise<GemmaState> =>
   invoke<GemmaState>('plugin:reaperbrain|gemmastatus').catch(() => ({ state: 'none', done: 0, lowMemory: false }) as GemmaState);
 /** Load Gemma before you ask, when it is the one that will answer. */
@@ -371,5 +371,8 @@ export async function warmGemma(link: PhoneLink, settings?: OwnSettings): Promis
 }
 export const gemmaGet = (): Promise<void> => invoke('plugin:reaperbrain|gemmaget');
 export const gemmaDelete = (): Promise<void> => invoke('plugin:reaperbrain|gemmadelete');
+/** Your own model file (App/Mind/OwnModel.swift). False when you picked none. */
+export const ownModelPick = async (): Promise<boolean> => !!(await invoke<{ picked?: boolean }>('plugin:reaperbrain|ownmodel')).picked;
+export const ownModelDelete = (): Promise<void> => invoke('plugin:reaperbrain|ownmodeldelete');
 export const openKeyPage = (page: Provider | 'star' | 'problem' | 'releases' | 'privacy'): Promise<void> => invoke('plugin:reaperbrain|open', { page });
 export const pasteKey = async (): Promise<string> => (await invoke<{ text?: string }>('plugin:reaperbrain|paste')).text ?? '';

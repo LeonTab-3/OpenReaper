@@ -40,6 +40,14 @@ public enum MindRules {
     public static func canSee(memory: UInt64) -> Bool { Double(memory) > 7 * gigabyte }
     public static func isLow(memory: UInt64) -> Bool { Double(memory) < 5.2 * gigabyte }
 
+    public enum Unfit: Error, Equatable { case noModel, eyesOnly, tooBig }
+    /// May this file of yours be loaded? `start` is how it begins.
+    public static func check(own name: String, start: Data, bytes: Int64, memory: UInt64) throws {
+        guard start.starts(with: Data("GGUF".utf8)) else { throw Unfit.noModel }
+        if name.lowercased().contains("mmproj") { throw Unfit.eyesOnly }
+        if Double(bytes) > Double(memory) * 0.6 { throw Unfit.tooBig }
+    }
+
     // Docker Hub hands out the files by their checksum, to anyone, without an account.
     private static let shelf = "ai/gemma4"
     public static let pass = URL(string: "https://auth.docker.io/token?service=registry.docker.io&scope=repository:\(shelf):pull")

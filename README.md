@@ -31,6 +31,7 @@ Beim ersten Start fragt Reaper danach. Eins davon reicht:
 
 - **Seine eigene KI**, ohne Schlüssel, Konto und Internet: Gemma 4 E2B läuft mit llama.cpp auf dem iPhone. Die App lädt sie einmal über WLAN
   (etwa 2,6 GB, mit Bildern 3,6 GB) von Docker Hub und prüft ihre Prüfsumme. Gedacht für iPhones ab 6 GB Arbeitsspeicher.
+  Statt Gemma geht auch ein eigenes Modell: eine GGUF-Datei aus der App Dateien (Gemma, Qwen, Llama oder Mistral, am besten bis etwa 3 GB).
 - **KI-Schlüssel**: kostenlos von Groq (am schnellsten), Google (sieht auch Bilder), OpenRouter oder NVIDIA, oder dein eigener von Claude oder OpenAI. Liegt im Schlüsselbund.
 - **Meinen PC verbinden**: verbindet sich mit dem passenden Programm auf deinem Windows-PC.
 

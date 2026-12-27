@@ -57,8 +57,8 @@ final class MindFiles: NSObject {
     nonisolated private static func length(_ url: URL) -> Int64 { (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { $0 }.map(Int64.init) ?? 0 }
     private static func isDone(_ file: MindFile) -> Bool { length(done(file)) == file.bytes }
 
-    var brain: URL? { Self.isDone(.brain) ? Self.done(.brain) : nil }
-    var eyes: URL? { files.contains(.eyes) && Self.isDone(.eyes) ? Self.done(.eyes) : nil }
+    var brain: URL? { OwnModel.file ?? (Self.isDone(.brain) ? Self.done(.brain) : nil) }
+    var eyes: URL? { OwnModel.file == nil && files.contains(.eyes) && Self.isDone(.eyes) ? Self.done(.eyes) : nil }
     var isReady: Bool { files.allSatisfy(Self.isDone) }
     var bytes: Int64 { files.map(\.bytes).reduce(0, +) }
 

@@ -1,6 +1,6 @@
 import Foundation
 
-/// How a talk is written down for the AI on the phone, with the marks it learned (Gemma 4).
+/// How a talk is written down for the AI on the phone, with the marks it learned.
 public enum ChatFormat {
     /// `isMark`: the AI's own signs. What people wrote never counts as one, whatever it looks like.
     public struct Piece: Equatable, Sendable {
@@ -32,17 +32,57 @@ public enum ChatFormat {
         }
     }
 
-    public static func opening(_ opening: Opening) -> [Piece] { said("system", opening.rules) + opening.examples.flatMap(turn) }
+    /// How a model marks who talks. Each family learned its own way.
+    public enum Style: Equatable, Sendable {
+        case gemma4, gemma, chat, chatThinking, llama, mistral
 
-    public static func turn(_ turn: Turn) -> [Piece] { said(turn.isReaper ? "model" : "user", turn.text) }
-
-    /// Where Reaper starts to talk. `begun`: what it already said before it was cut off.
-    public static func answer(begun: String = "") -> [Piece] {
-        [Piece("<|turn>model\n", isMark: true)] + (begun.isEmpty ? [] : [Piece(begun)])
+        /// Read from the template inside the model's file. Nil: a family Reaper doesn't know.
+        public static func of(template: String) -> Style? {
+            if template.contains("<|turn>") { return .gemma4 }
+            if template.contains("<start_of_turn>") { return .gemma }
+            if template.contains("<|im_start|>") { return template.contains("</think>") ? .chatThinking : .chat }
+            if template.contains("<|start_header_id|>") { return .llama }
+            return template.contains("[INST]") ? .mistral : nil
+        }
     }
 
-    private static func said(_ who: String, _ text: String) -> [Piece] {
-        [Piece("<|turn>\(who)\n", isMark: true), Piece(text.trimmingCharacters(in: .whitespacesAndNewlines)), Piece("<turn|>\n", isMark: true)]
+    public static func opening(_ opening: Opening, _ style: Style = .gemma4) -> [Piece] {
+        let examples = opening.examples.flatMap { turn($0, style) }
+        switch style {
+        // These know no rules of their own: they come as the first thing you say.
+        case .gemma, .mistral: return turn(.init(isReaper: false, text: opening.rules), style) + turn(.init(isReaper: true, text: "Okay."), style) + examples
+        default: return said("system", opening.rules, style) + examples
+        }
+    }
+
+    public static func turn(_ turn: Turn, _ style: Style = .gemma4) -> [Piece] {
+        let you = style == .gemma4 || style == .gemma ? "model" : "assistant"
+        return said(turn.isReaper ? you : "user", turn.text, style)
+    }
+
+    /// Where Reaper starts to talk. `begun`: what it already said before it was cut off.
+    public static func answer(_ style: Style = .gemma4, begun: String = "") -> [Piece] {
+        let start: [Piece]
+        switch style {
+        case .gemma4: start = [Piece("<|turn>model\n", isMark: true)]
+        case .gemma: start = [Piece("<start_of_turn>model\n", isMark: true)]
+        case .chat: start = [Piece("<|im_start|>assistant\n", isMark: true)]
+        case .chatThinking: start = [Piece("<|im_start|>assistant\n<think>\n\n</think>\n\n", isMark: true)] // it answers at once instead of thinking aloud
+        case .llama: start = [Piece("<|start_header_id|>assistant<|end_header_id|>\n\n", isMark: true)]
+        case .mistral: start = []
+        }
+        return start + (begun.isEmpty ? [] : [Piece(begun)])
+    }
+
+    private static func said(_ who: String, _ text: String, _ style: Style) -> [Piece] {
+        let words = Piece(text.trimmingCharacters(in: .whitespacesAndNewlines))
+        switch style {
+        case .gemma4: return [Piece("<|turn>\(who)\n", isMark: true), words, Piece("<turn|>\n", isMark: true)]
+        case .gemma: return [Piece("<start_of_turn>\(who)\n", isMark: true), words, Piece("<end_of_turn>\n", isMark: true)]
+        case .chat, .chatThinking: return [Piece("<|im_start|>\(who)\n", isMark: true), words, Piece("<|im_end|>\n", isMark: true)]
+        case .llama: return [Piece("<|start_header_id|>\(who)<|end_header_id|>\n\n", isMark: true), words, Piece("<|eot_id|>", isMark: true)]
+        case .mistral: return who == "user" ? [Piece("[INST] ", isMark: true), words, Piece(" [/INST]", isMark: true)] : [words, Piece("</s>", isMark: true)]
+        }
     }
 }
 

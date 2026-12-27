@@ -28,6 +28,7 @@ final class Mind {
     private final class Head: @unchecked Sendable {
         var mind: LocalMind?
         var rules = LocalMind.Rules()
+        var file: URL?
     }
 
     private static let mostTries = 3
@@ -72,6 +73,15 @@ final class Mind {
         guard !isBusy, let brain = files.brain else { return }
         let halt = self.halt
         _ = try? await think(brain, place, halt) { mind in try mind.prepare(opening) { halt.isOn } }
+    }
+
+    /// Loads a model once, to see whether it works here. What is wrong with it, or nil.
+    func trouble(with model: URL) async -> String? {
+        stop()
+        do {
+            try await think(model, place, Halt()) { _ in }
+            return nil
+        } catch { return Self.words(for: error, isNew: true) }
     }
 
     /// Stops the answer that is being given.
@@ -122,8 +132,10 @@ final class Mind {
         }
     }
 
-    private static func words(for error: Error) -> String {
+    private static func words(for error: Error, isNew: Bool = false) -> String {
         switch error {
+        case LocalMind.Trouble.format: return "I don’t know how to talk to this model. Gemma, Qwen, Llama and Mistral work."
+        case LocalMind.Trouble.load where isNew: return "This model doesn’t load here. Try another one."
         case LocalMind.Trouble.memory: return "The phone is short of memory. Close other apps and try again."
         case LocalMind.Trouble.picture: return "My own AI can’t see pictures on this phone."
         default: return "My own AI stumbled. Ask me again."
@@ -137,8 +149,10 @@ final class Mind {
         try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
             queue.async {
                 do {
-                    if head.mind?.usesGPU != (place == .graphics) {
+                    if head.mind?.usesGPU != (place == .graphics) || head.mind?.file != brain {
                         head.mind = nil
+                        if head.file != brain { head.rules = .init() } // another model reads them differently
+                        head.file = brain
                         try Self.check(MindRules.roomToThink)
                         head.mind = try LocalMind(file: brain, eyes: eyes, usesGPU: place == .graphics, threads: Self.threads, rules: head.rules)
                     }

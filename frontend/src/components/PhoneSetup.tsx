@@ -1,4 +1,5 @@
 /** @jsxImportSource @/i18n */
+import { OwnModel } from './OwnModel';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, KeyRound, Monitor, Smartphone, X } from 'lucide-react';
 import { cloudNames, copyPcKeys, errorText, forgetPaidPcKeys, FREE, gemmaDelete, gemmaGet, gemmaState, keyOwner, openKeyPage, pasteKey, pcKeys, tryKey, type GemmaState, type Paid, type Provider } from '../lib/brain';
@@ -211,7 +212,7 @@ export function KeyStep({ link, onSave }: { link: PhoneLink; onSave: (l: PhoneLi
 
 export function GemmaStep({ link, gemma, onSave, onDone }: { link: PhoneLink; gemma: GemmaState | null; onSave: (l: PhoneLink) => void; onDone?: () => void }) {
   const [note, setNote] = useState('');
-  const s = gemma?.state ?? 'none';
+  const s = gemma?.gemma ?? gemma?.state ?? 'none';
   const pct = Math.min(100, Math.round((gemma?.done ?? 0) * 100));
   const size = `${((gemma?.bytes ?? 2.5e9) / 1e9).toLocaleString(onIos() ? 'de-DE' : 'en-US', { maximumFractionDigits: 1 })} GB`;
   // On the iPhone whoever loads it wants it to answer.
@@ -234,7 +235,7 @@ export function GemmaStep({ link, gemma, onSave, onDone }: { link: PhoneLink; ge
           </p>
         </>
       )}
-      {s === 'ready' && (
+      {(s === 'ready' || !!gemma?.own) && (
         <>
           <label className="pu-check">
             <input type="checkbox" checked={link.gemmaFirst} onChange={(e) => onSave({ ...link, gemmaFirst: e.target.checked })} />
@@ -248,6 +249,7 @@ export function GemmaStep({ link, gemma, onSave, onDone }: { link: PhoneLink; ge
       )}
       {onIos() && <p className="jv-hint">Under the hood: Gemma by Google, under its own terms of use.</p>}
       <p role="alert">{note}</p>
+      {onIos() && !onDone && <OwnModel name={gemma?.own ?? ''} onUse={() => onSave({ ...link, gemmaFirst: true })} />}
     </>
   );
 }
@@ -262,6 +264,7 @@ export const SETUP_CSS = `
 .pu-way:active{transform:scale(.985)}.pu-way svg{flex:none;box-sizing:content-box;padding:12px;border-radius:16px;background:var(--fill);color:#fff}
 .pu-skull{flex:none;align-self:center;width:min(70vw,38dvh);margin:-44px 0 -34px;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
 .pu-ai{position:relative}.pu-best{position:absolute;top:-9px;right:18px;padding:3px 11px;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--warm));color:#fff;font:600 12px/1.4 "Geist Variable",sans-serif}
+.pu-own{display:flex;flex-direction:column;gap:14px;margin-top:12px}.pu-own h3{margin:0}
 .pu-tile{flex:none;display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--edge);border-radius:14px;background:rgba(255,255,255,.05);font:600 18px/1 "Geist Variable",sans-serif;font-style:normal;color:var(--muted)}.pu-tile.on{border-color:transparent;background:var(--fill);color:#fff;box-shadow:0 0 18px color-mix(in srgb,var(--acc) 40%,transparent)}
 .pu b{font-weight:500}.pu-way b{font-size:18px}.pu small{display:block;margin-top:2px;font-size:15px;line-height:1.4;color:var(--muted)}
 .pu .jv-reset{flex:none;width:100%;min-height:52px;border:1px solid var(--edge);border-radius:26px;background:none;color:var(--text);font:500 16px "Geist Variable",sans-serif}

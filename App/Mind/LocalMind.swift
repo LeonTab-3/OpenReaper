@@ -15,7 +15,7 @@ final class LocalMind {
         var longest = 400
     }
 
-    enum Trouble: Error { case load, memory, picture, tooLong, stopped, broken }
+    enum Trouble: Error { case load, format, memory, picture, tooLong, stopped, broken }
 
     private static let room: Int32 = 4096 // words and word parts it can keep in mind at once
     private static let gulp = 256 // how many it reads at a time, so "stop" is heard soon
@@ -26,6 +26,8 @@ final class LocalMind {
 
     let usesGPU: Bool
     private(set) var rules: Rules
+    let file: URL
+    private let style: ChatFormat.Style
     private let model: OpaquePointer
     private let context: OpaquePointer
     private let words: OpaquePointer
@@ -43,6 +45,10 @@ final class LocalMind {
         m.lazy_mode = LLAMA_LAZY_MODE_ON
         m.use_extra_bufts = false // no second copy of the model in memory
         guard let model = llama_model_load_from_file(file.path, m) else { throw Trouble.load }
+        guard let template = llama_model_chat_template(model, nil), let style = ChatFormat.Style.of(template: String(cString: template)) else {
+            llama_model_free(model)
+            throw Trouble.format
+        }
         var c = llama_context_default_params()
         c.n_ctx = UInt32(Self.room)
         c.n_batch = UInt32(Self.gulp)
@@ -55,6 +61,8 @@ final class LocalMind {
             llama_model_free(model)
             throw Trouble.memory
         }
+        self.file = file
+        self.style = style
         self.model = model
         self.context = context
         words = llama_model_get_vocab(model)
@@ -73,12 +81,12 @@ final class LocalMind {
 
     /// Reads the rules ahead, so the first answer doesn't wait for them.
     func prepare(_ opening: ChatFormat.Opening, isStopped: () -> Bool) throws {
-        try recall(rules: tokens(ChatFormat.opening(opening), isStart: true), isStopped)
+        try recall(rules: tokens(ChatFormat.opening(opening, style), isStart: true), isStopped)
     }
 
     /// `onText` gets the answer as it grows.
     func answer(_ q: Question, isStopped: () -> Bool, onText: (String) -> Void) throws {
-        let start = tokens(ChatFormat.opening(q.opening), isStart: true)
+        let start = tokens(ChatFormat.opening(q.opening, style), isStart: true)
         if let picture = q.picture {
             try look(at: picture, q, start, isStopped)
         } else {
@@ -103,16 +111,16 @@ final class LocalMind {
     /// The talk so far and the question. When it gets too long the oldest lines go first, then the end of the question.
     private func fitting(_ q: Question, after used: Int) -> [llama_token] {
         let free = Int(Self.room) - used - q.longest - 8
-        let ending = tokens(ChatFormat.answer(begun: q.begun))
-        let ask = tokens(ChatFormat.turn(.init(isReaper: false, text: q.ask)))
+        let ending = tokens(ChatFormat.answer(style, begun: q.begun))
+        let ask = tokens(ChatFormat.turn(.init(isReaper: false, text: q.ask), style))
         guard ask.count + ending.count <= free else {
             let kept = String(q.ask.prefix(q.ask.count * max(0, free - 32) / max(1, ask.count + ending.count)))
-            return tokens(ChatFormat.turn(.init(isReaper: false, text: kept))) + ending
+            return tokens(ChatFormat.turn(.init(isReaper: false, text: kept), style)) + ending
         }
         var left = free - ask.count - ending.count
         var before: [[llama_token]] = []
         for turn in q.talk.reversed() {
-            let line = tokens(ChatFormat.turn(turn))
+            let line = tokens(ChatFormat.turn(turn, style))
             guard line.count <= left else { break }
             left -= line.count
             before.insert(line, at: 0)
@@ -218,7 +226,7 @@ final class LocalMind {
         try recall(rules: start, isStopped)
         let marker = String(cString: mtmd_default_marker())
         let ask = q.ask.replacingOccurrences(of: "<|", with: "").replacingOccurrences(of: "|>", with: "").replacingOccurrences(of: marker, with: "")
-        let prompt = (ChatFormat.turn(.init(isReaper: false, text: marker + "\n" + ask)) + ChatFormat.answer(begun: q.begun)).map(\.text).joined()
+        let prompt = (ChatFormat.turn(.init(isReaper: false, text: marker + "\n" + ask), style) + ChatFormat.answer(style, begun: q.begun)).map(\.text).joined()
         let result = prompt.withCString { text -> Int32 in
             var input = mtmd_input_text()
             input.text = text
@@ -254,8 +262,9 @@ final class LocalMind {
     }
 
     struct Rules {}
-    enum Trouble: Error { case load, memory, picture, tooLong, stopped, broken }
+    enum Trouble: Error { case load, format, memory, picture, tooLong, stopped, broken }
     let usesGPU: Bool
+    let file: URL
     let rules = Rules()
 
     init(file: URL, eyes: URL?, usesGPU: Bool, threads: Int32, rules: Rules = Rules()) throws { throw Trouble.load }

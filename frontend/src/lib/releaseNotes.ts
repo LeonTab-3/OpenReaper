@@ -8,6 +8,12 @@ export type Notes = { version: string; items: [title: string, text: string][] };
 
 const IPHONE_NOTES: Notes[] = [
   {
+    version: '2.7.0',
+    items: [
+      ['Dein eigenes Modell', 'Lade eine GGUF-Datei aus der App Dateien, dann denkt Reaper damit statt mit Gemma. Gemma, Qwen, Llama und Mistral gehen. Unter Einstellungen, KI und Schlüssel.'],
+    ],
+  },
+  {
     version: '2.6.0',
     items: [
       ['Antwortet sofort, ohne KI', 'Wetter („Brauche ich morgen einen Schirm?“), Fußball („Wann spielt Bayern?“), Kurse („100 Dollar in Euro“, „Wie steht Bitcoin?“) und Wissen („Was ist ein Vulkan?“).'],

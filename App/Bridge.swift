@@ -147,12 +147,17 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             try Vault.write(a.data)
         case "gemmastatus":
             let now = await MindFiles.shared.status()
-            return ["state": now.state.rawValue, "done": now.done, "lowMemory": MindRules.isLow(memory: ProcessInfo.processInfo.physicalMemory), "bytes": MindFiles.shared.bytes]
+            return ["state": OwnModel.file == nil ? now.state.rawValue : MindFiles.State.ready.rawValue, "gemma": now.state.rawValue, "own": OwnModel.name, "done": now.done, "lowMemory": MindRules.isLow(memory: ProcessInfo.processInfo.physicalMemory), "bytes": MindFiles.shared.bytes]
         case "gemmaget": try MindFiles.shared.get()
         case "gemmadelete":
             mind.stop()
             mind.forget()
             MindFiles.shared.delete()
+        case "ownmodel": return ["picked": try await OwnModel.pick(over: webView, mind: mind)]
+        case "ownmodeldelete":
+            mind.stop()
+            mind.forget()
+            OwnModel.remove()
         case "gemmawarm":
             let a: Rules = try read(args)
             await mind.warm(.init(rules: a.system, examples: a.examples.map(\.turn)))
