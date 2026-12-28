@@ -141,3 +141,11 @@ it('keeps messages whole, and words that stand alone', () => {
   expect(all('Schreib Max ruf mich an bitte')).toMatchObject([{ action: 'message', text: 'Ruf mich an' }]);
   expect([standard('Bitte'), standard('Okay'), standard('Ja bitte'), standard('Okay danke')]).toEqual(['Bitte', 'Okay', 'Ja bitte', 'Okay danke']);
 });
+it.each([
+  ['Ruf Max an jetzt', 'Ruf Max an'], ['Mach das Licht an jetzt', 'Mach das Licht an'], ['Mach Spotify an, sofort', 'Mach Spotify an'],
+  ['Setz mal einen Countdown auf 3 Minuten', 'Setz einen Countdown auf 3 Minuten'], ['Setz bitte einen Countdown auf 3 Minuten', 'Setz einen Countdown auf 3 Minuten'],
+  ['Sage mir in 10 Minuten Bescheid', 'Sag mir in 10 Minuten Bescheid'], ['Sage mir um 5 Bescheid dass ich los muss', 'Sag mir um 5 Bescheid dass ich los muss'],
+])('"%s" is the same as "%s"', (said, plain) => {
+  expect(all(plain).length).toBeGreaterThan(0);
+  expect(all(said)).toEqual(all(plain));
+});

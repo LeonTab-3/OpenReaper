@@ -123,6 +123,10 @@ const BOTH_ENDS = new RegExp(`^((?:ey |yo |hey )?${ANY_PAL}[\\s,].+?)[\\s,]+${AN
 const AGREED = /^(?:okay|ok)[\s,]+(?=\p{L}+[\s,]+\p{L}|timer |wecker )(?!danke|reaper|jarvis)/iu;
 /** A please at the very end. In a message to somebody it is for them and stays. */
 const PLEASE = /^(\S+\s.*?\S\s\S+?|\S{5,}\s+\S{3,}),?\s+bitte[.!?]*$/i;
+const SAY_E = /^sage /i;
+const SET_JUST = /^setze? (?:mal|bitte|bitte mal) /i;
+/** "Ruf Max an jetzt": the order was whole already. */
+const AT_ONCE = /^(\S+ .+ (?:an|aus|auf|ab|zu)),? (?:jetzt|sofort|schnell|gleich)[.!]*$/i;
 const HUMMED = /(?:^|(?<=\s))(?:ähm+|äh+|öhm?|hm+)[,.]?\s+/giu;
 const POLITE = /^((?:kannst|könntest|würdest) du (?:mir |uns )?)(?:(?:bitte|vielleicht|eventuell|mal|kurz|schnell|eben|ganz) )+/i;
 const ROUNDABOUT = /^(?:also )?ich wollte (?:dich |nur |mal |kurz )*fragen,? ob du (.{4,120}) (?:kannst|könntest)([.!?]*)$/i;
@@ -134,8 +138,8 @@ const WRITE_AND_ASK = /^(?:schreibe?|schicke?) (.{2,30}?) (?:auf|per|bei|über) 
 
 export function standard(said: string): string {
   const name = said.match(CALLED)?.[0] ?? '';
-  const text = said.slice(name.length).trim().replace(HUMMED, '').replace(AGREED, '').replace(ROUNDABOUT, 'kannst du $1$2').replace(BOTH_ENDS, '$1').replace(START_UP, '').replace(POLITE, '$1').replace(WRITE_AND_ASK, 'frag $1 auf $2 $3').replace(THEIR_DAY, '$1 hat am $2 Geburtstag$3');
+  const text = said.slice(name.length).trim().replace(HUMMED, '').replace(AGREED, '').replace(SAY_E, 'Sag ').replace(SET_JUST, 'Setz ').replace(ROUNDABOUT, 'kannst du $1$2').replace(BOTH_ENDS, '$1').replace(START_UP, '').replace(POLITE, '$1').replace(WRITE_AND_ASK, 'frag $1 auf $2 $3').replace(THEIR_DAY, '$1 hat am $2 Geburtstag$3');
   if (!text) return said;
   if (FOR_OTHERS.test(text)) return name + text.replace(DROPPED, '$1$2e');
-  return name + tidied(tidied(text.replace(PLEASE, '$1'), WORDS), SHAPES);
+  return name + tidied(tidied(text.replace(PLEASE, '$1').replace(AT_ONCE, '$1'), WORDS), SHAPES);
 }
