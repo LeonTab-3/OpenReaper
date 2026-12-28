@@ -17,7 +17,7 @@ const IPHONE_NOTES: Notes[] = [
       ['Versteht, wie du redest', '„Digga, mach mal nen Timer auf 10 min“, „Weck mich um sechs Uhr dreißig“, „Erinner mich in ner Stunde“. Dazu Hunderte neue Sätze.'],
       ['Mehrere Sachen auf einmal', '„Weck mich um 6, 6:10 und 6:20“ stellt drei Wecker. „Verschieb den Wecker auf 8“ geht auch.'],
       ['Nachfragen', 'Erst „Wie wird das Wetter?“, dann nur „Und morgen?“ oder „Und in Hamburg?“.'],
-      ['Spiele', 'Galgenmännchen, Quiz und Rätsel, alles mit der Stimme.'],
+      ['Spiele', '„Galgenmännchen“, „Quiz“, „Rätsel“ und ein Vokabeltrainer: „Lern mit mir Spanisch Vokabeln“. Alles mit der Stimme.'],
       ['Schneller', 'Der erste Satz nach dem Öffnen kommt ohne Wartezeit.'],
       ['Dein Name', 'Nur noch Buchstaben, damit nichts Komisches vorgelesen wird.'],
     ],

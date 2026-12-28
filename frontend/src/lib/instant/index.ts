@@ -21,17 +21,18 @@ import { riddle } from './riddle';
 import { solve } from './solve';
 import { stopwatch } from './stopwatch';
 import { talk } from './talk';
+import { translated, vocabulary, wrongWord } from './vocabulary';
 
 export type { Told } from './asked';
 export function instant(said: string, boss: string): Told | null {
   const drawn = code(said);
   if (drawn) return drawn;
-  const hanged = hangman(said);
-  if (hanged) return hanged;
-  const line = quiz(said) ?? riddle(said) ?? news(said) ?? parked(said) ?? aboutMe(said) ?? phrases(said) ?? bedtime(said) ?? dates(said) ?? moon(said) ?? solve(said) ?? maths(said) ?? capitals(said) ?? kitchen(said) ?? numbers(said) ?? stopwatch(said) ?? notes(said);
+  const played = hangman(said) ?? vocabulary(said);
+  if (played) return played;
+  const line = quiz(said) ?? riddle(said) ?? news(said) ?? parked(said) ?? aboutMe(said) ?? phrases(said) ?? translated(said) ?? bedtime(said) ?? dates(said) ?? moon(said) ?? solve(said) ?? maths(said) ?? capitals(said) ?? kitchen(said) ?? numbers(said) ?? stopwatch(said) ?? notes(said);
   if (line) return { text: line };
   const game = play(/\bzähle? /i.test(said) ? digits(said) : said);
   if (game) return game;
   const small = chat(said, boss) ?? talk(said, boss);
-  return small ? { text: small } : null;
+  return small ? { text: small } : wrongWord(said);
 }
