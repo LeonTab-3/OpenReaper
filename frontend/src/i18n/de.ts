@@ -464,6 +464,7 @@ export const DE: Record<string, string> = {
   // What Reaper says and notes
   'Fresh start.': 'Okay, wir fangen neu an.',
   'My own AI is off. Say: turn your own AI on.': 'Meine eigene KI ist aus, Boss. Sag: Schalte deine eigene KI an.',
+  'This AI has no eyes. Turn on my own AI, or add a free Google key.': 'Diese KI hat keine Augen, Boss. Schalte meine eigene KI an, oder gib mir einen kostenlosen Google-Schlüssel.',
   'I need a brain first: get my own AI, or add a free AI key.': 'Ich brauche erst ein Gehirn, Boss. Lade einmal meine eigene KI, dann lege ich los. Ganz ohne Schlüssel.',
   'For real answers get my own AI or add a free AI key: Settings, AI and keys.': 'Für echte Antworten lade meine eigene KI oder füge einen kostenlosen Schlüssel ein: Einstellungen, KI und Schlüssel.',
   'A free Google key helps with photos: Settings, AI and keys.': 'Für Fotos hilft ein kostenloser Schlüssel von Google: Einstellungen, KI und Schlüssel.',

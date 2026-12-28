@@ -25,9 +25,10 @@ async function weather(said: string, place: string, now: Date, signal: AbortSign
 const line = (say: string | null): Live | null => (say ? { say } : null);
 
 async function answer(said: string, now: Date, signal: AbortSignal): Promise<Live | null> {
-  const whole = followed(asked(said), now);
-  const text = whole === asked(said) ? whole : asked(whole);
-  const question = text === asked(said) ? said : text;
+  const short = said.trim().replace(/^(?:(?:hey|hi|ok|okay)[\s,]+)?(?:reaper|jarvis)[\s,.!]+/i, '').replace(/[\s.!?]+$/, ''); // `asked` would drop the "und"
+  const whole = followed(short, now);
+  const text = asked(whole);
+  const question = whole === short ? said : whole;
   const day = dayAsked(text, now);
   if (day) return { say: await daySaid(day) };
   const money = moneyAsked(text);

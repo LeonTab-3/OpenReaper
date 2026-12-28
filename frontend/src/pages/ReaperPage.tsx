@@ -1312,9 +1312,10 @@ export function ReaperPage() {
       const plain = isSynced() ? '' : withoutAi(found, s.lang); // for when no AI answers
       if (!isSynced() && !alone.length && !plain) {
         historyRef.current.pop();
-        const need = loadLink().ownOff && onIos() ? t('My own AI is off. Say: turn your own AI on.') : (onIos() || onAndroid()) ? t('I need a brain first: get my own AI, or add a free AI key.') : 'I need a brain first: link your PC, add a free AI key, or use Gemma on this phone.';
+        const isBlind = !!image && phoneRoutes(loadLink(), pcKeys(), [], null, false).length > 0; // it can think, but not see
+        const need = isBlind ? t('This AI has no eyes. Turn on my own AI, or add a free Google key.') : loadLink().ownOff && onIos() ? t('My own AI is off. Say: turn your own AI on.') : (onIos() || onAndroid()) ? t('I need a brain first: get my own AI, or add a free AI key.') : 'I need a brain first: link your PC, add a free AI key, or use Gemma on this phone.';
         say({ role: 'system', text: need });
-        setSetup('start');
+        if (!isBlind) setSetup('start');
         go('speaking');
         await playBrowser(need, runId);
         if (runId !== runIdRef.current) return;

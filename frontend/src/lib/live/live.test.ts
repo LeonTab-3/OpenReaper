@@ -57,6 +57,12 @@ describe('weather', () => {
   it('fills the windows too', async () => expect((await live('Wetter in Berlin', signal, NOW))?.note).toContain('Weather in Berlin'));
 });
 
+it('goes on from the question before', async () => {
+  await say('Wie wird das Wetter morgen in Berlin');
+  expect(await say('Reaper und übermorgen')).toMatch(/Berlin/);
+  expect(await say('Und in Berlin?')).toMatch(/Berlin/);
+});
+
 describe('sport, money, knowledge', () => {
   it.each([
     ['Wann spielt Bayern?', 'Dortmund gegen Bayern, am Samstag, 9. Januar'],
