@@ -27,6 +27,7 @@ const WORDS: [RegExp, string][] = [
 /** What one buys: "Ich brauche noch Milch" is for the list, "Ich brauche noch Hilfe" is not. */
 const GOODS = '(?:milch|brot|eier|butter|käse|wasser|klopapier|toilettenpapier|nudeln|reis|mehl|zucker|kaffee|obst|äpfel|bananen|tomaten|kartoffeln|zahnpasta|shampoo|duschgel|waschmittel|spülmittel|cola|bier|chips|fleisch|hähnchen|joghurt|sahne|öl|salz|windeln|batterien)';
 const SHAPES: [RegExp, string][] = [
+  [/^((?:lösch|stopp|stell|mach)e? (?:den |die |das |meinen )?(?:wecker|timer|erinnerung|alarm)) wieder( aus| weg| ab)?([.!?]*)$/i, '$1$2$3'],
   [/^(?:mach )?lauter(?: bitte)?,? (?:ich|man) (?:kann |hör|versteh).{3,40}$|^ich (?:hör|versteh)e? (?:dich|nichts|nix|kaum was)(?: kaum| schlecht| nicht)?,? (?:mach|red|sprich)e? (?:mal |bitte )?lauter([.!?]*)$/i, 'lauter'],
   [/^(ruf|weck)st du (?:mir |bitte |mal |kurz )*(.{2,60} (?:an|um .{1,20}))\?*$/i, '$1 $2'],
   [/^(stell|schreib|schick|öffne|erinner|navigier)e?st du (?:bitte |mal |kurz )*(?!gern|oft|auch|gerade|viel|schon|immer)(.{4,200}?)\?*$/i, '$1 $2'],

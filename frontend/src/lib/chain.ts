@@ -86,7 +86,7 @@ export function chain(said: string, now = new Date(), linked = false): Command[]
   if (!whole && each.length > 1 && orders.length === each.length - 1 && !each[each.length - 1] && QUESTION.test(ask) && !orders.some((c) => LEAVES.has(c.action) || TO_OTHERS.has(c.action)))
     return [...orders, { action: 'hint', text: `Und „${ask.replace(/[.!?]+$/, '')}“ frag mich bitte gleich noch einmal einzeln.`, lang: 'de' }];
   const all = each.filter((c): c is Command => c !== null);
-  const last = all.filter((c) => LEAVES.has(c.action) || OWN_WORDS.has(c.action));
+  const last = all.filter((c) => c.action !== 'cancel' && (LEAVES.has(c.action) || OWN_WORDS.has(c.action))); // deleting keeps its place: the new timer comes after it
   if (!all.length || all.length < each.length || last.length > 1) return whole && [whole];
   const flips = all.filter((c) => c.kind === 'switch');
   const flip = flips.length ? [{ ...flips[0], text: flips.map((c) => c.text).join(', ') }] : []; // one trip to the Shortcuts app

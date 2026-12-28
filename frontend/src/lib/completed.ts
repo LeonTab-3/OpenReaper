@@ -2,6 +2,7 @@
 import { calledName } from './names';
 import { SPAN } from './commandsDe';
 import { asked, big } from './instant/asked';
+import { revised } from './revised';
 
 type Line = { role: string; text: string };
 type Ask = { question: RegExp; answer: RegExp; whole: (prev: string, m: RegExpMatchArray) => string };
@@ -25,8 +26,10 @@ export function completed(said: string, log: Line[]): string {
   const [before, last] = log.slice(-2);
   if (last?.role !== 'ultron' || before?.role !== 'user') return said;
   const text = asked(said).replace(/,? bitte$/i, '').trim();
-  if (ORDERS.test(text)) return said;
   const prev = big(asked(calledName(before.text)).replace(/,? bitte$/i, '').trim());
+  const other = revised(text, prev, last.text, said);
+  if (other) return other;
+  if (ORDERS.test(text)) return said;
   for (const { question, answer, whole } of ASKED_BACK) {
     const m = question.test(last.text) ? text.match(answer) : null;
     if (m) return whole(prev, m);
