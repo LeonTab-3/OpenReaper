@@ -101,7 +101,7 @@ it.each([
 it('says it the way it was meant', () => {
   const told = (text: string) => instant(standard(text), 'Boss')?.text;
   expect(told('Merk dir dass Max am 5. Mai Geburtstag hat')).toContain('Gemerkt: Max');
-  expect(['Max', 'Tim'].some((name) => told('Wer soll abwaschen Max oder Tim')?.includes(name))).toBe(true);
+  expect(told('Wer soll abwaschen Max oder Tim')).toMatch(/^(?:Max|Tim)\.$/);
   expect(told('Schreib Rhythmus rückwärts')).toBe('Sumhtyhr.');
   expect(told('Wie viele Buchstaben hat Donaudampfschiff')).toBe('16 Buchstaben.');
   expect(all('Ich brauche noch Hilfe bei Mathe')).toEqual([null]);

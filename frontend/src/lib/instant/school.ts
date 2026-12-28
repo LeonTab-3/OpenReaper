@@ -76,7 +76,7 @@ function percented(from: string, money: string | undefined, isMore: boolean, per
 }
 
 const RULES: Rule[] = [
-  [/^(?:(?:was|wie ?viel) (?:ist|sind) )?(\d+(?:,\d+)?) ?(€|euro)? (plus|minus) (\d+(?:,\d+)?) ?(?:%|prozent)$/i, (m) => percented(m[1], m[2], /plus/i.test(m[3]), m[4])],
+  [/^(?:(?:was|wie ?viel) (?:ist|sind) )?(\d+(?:,\d+)?) ?(€|euro)? (plus|minus) (\d+(?:,\d+)?) ?(?:%|prozent)$/i, (m) => (m[2] && /minus/i.test(m[3]) ? null : percented(m[1], m[2], /plus/i.test(m[3]), m[4]))], // a price with less is in kitchen.ts,
   [/^wann (?:beginnt|ist|fängt)(?: der)? (frühling|sommer|herbst|winter)s?(?:anfang)?(?: an)?$/i, (m) => ({ frühling: 'Am 20. März. Für die Wetterleute schon am 1. März.', sommer: 'Am 21. Juni. Für die Wetterleute schon am 1. Juni.', herbst: 'Am 22. oder 23. September. Für die Wetterleute schon am 1. September.', winter: 'Am 21. oder 22. Dezember. Für die Wetterleute schon am 1. Dezember.' })[m[1].toLowerCase()] ?? null],
   [shape('(fläche|flächeninhalt|umfang)', `kreis(?:es)?${WITH} (radius|durchmesser)(?: von)? ${N}${UNIT}`), (m) => {
     const r = value(m[3]) / (/^r/i.test(m[2]) ? 1 : 2);
