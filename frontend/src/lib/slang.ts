@@ -99,6 +99,8 @@ const SHAPES: [RegExp, string][] = [
   [/^(?:mein )?bmi (?:bei|mit|von) (\d{3} ?cm|\d,\d+ ?m|\d{3}) (?:und|bei|,) (\d{2,3}) ?(?:kilo|kg)([.!?]*)$/i, 'bmi mit $2 kg und $1$3'],
   [/^(?:binär|binärzahl) (?:von|für) (\d+)([.!?]*)$/i, '$1 in binär$2'],
   [/^(?:römische zahl|römisch) (?:von |für )?(\d+)([.!?]*)$/i, '$1 in römisch$2'],
+  [/^wie viel(?:e)? ist ein (zoll|meile|fuß|pfund) in (.{1,20})$/i, '1 $1 in $2'],
+  [/^wie ?viele? stunden (?:sind es |ist es )?(?:noch )?bis mitternacht([.!?]*)$/i, 'wie lange noch bis 0 Uhr$1'],
   [/^wie lange (?:ist es )?noch bis mitternacht([.!?]*)$/i, 'wie lange noch bis 0 Uhr$1'],
   [/^wie ?viel uhr([.!?]*)$/i, 'wie viel uhr ist es$1'],
   [/^wie spät([.!?]*)$/i, 'wie spät ist es$1'],

@@ -2,6 +2,8 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { instant } from './index';
 import { standard } from '../slang';
 import { school } from './school';
+import { quick } from '../quick';
+import { wikiAsked } from '../live/wiki';
 
 beforeEach(() => vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined }));
 it.each([
@@ -14,3 +16,13 @@ it.each([
   ['Zeitverschiebung nach New York', '6 Stunden zurück'], ['Zeitverschiebung nach Tokio', '8 Stunden voraus'],
 ])('%s', (said, part) => expect(instant(standard(said), 'Boss')?.text ?? 'NICHTS').toContain(part));
 it.each(['Was ist MIX', 'Was ist CD', 'Was ist DM', 'Fläche von Berlin', 'Volumen lauter', 'Was ist CIVIC', 'Kürze den Text', 'Ableitung einer Familie'])('leaves "%s"', (said) => expect(school(said)).toBeNull());
+it.each([['Was ist 80 minus 20 Prozent', '64'], ['100 Euro plus 19 Prozent', '119 Euro'], ['49,99 Euro minus 30 Prozent', '34,99 Euro'], ['20 Prozent Rabatt auf 60 Euro', '48 Euro'], ['Wie viele Stunden bis Mitternacht', 'Noch'], ['Wie viel ist ein Zoll in cm', '2,54'],
+  ['Wann beginnt der Sommer', '21. Juni'], ['Wann ist Winteranfang', 'Dezember'], ['Was soll ich zocken', '.'], ['Rap was für mich', 'Kapuze'], ['Bell wie ein Hund', 'Wuff']])('%s', (said, part) => {
+  const text = standard(said);
+  expect(instant(text, 'Boss')?.text ?? quick(text, true) ?? 'NICHTS').toContain(part);
+});
+it('who is in office is looked up, not taken from the word', () => {
+  expect(wikiAsked('Wer ist Bundeskanzler')).toBeNull();
+  expect(wikiAsked('Wer ist Papst')).toBeNull();
+  expect(wikiAsked('Wer war Albert Einstein')).not.toBeNull();
+});

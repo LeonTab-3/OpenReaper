@@ -2,7 +2,7 @@
 const WHO = /^[Ww]er (?:ist|war|sind|waren) (?:eigentlich )?(\p{Lu}[\p{L}.'’-]*(?: (?:von|van|der|de|zu|\p{Lu}[\p{L}.'’-]*)){0,4})$/u;
 const WHAT = /^[Ww]as (?:ist|sind|war|bedeutet) (?:(?:ein|eine|einen|der|die|das) )?(?:Wort |Begriff )?(\p{Lu}[\p{L}-]{2,40}(?: \p{Lu}[\p{L}-]{1,30}){0,2})$/u;
 const TELL = /^(?:[Ee]rzähle?|[Ss]ag)(?: mir)? (?:etwas |was |mehr |alles )?über (?:(?:den|die|das|einen?|eine) )?(\p{Lu}[\p{L}.'’-]*(?: (?:von|van|der|de|\p{Lu}[\p{L}.'’-]*)){0,4})$/u;
-const MINE = /^(?:Los|Liebe|Deine?|Dein|Meine?|Ihr|Sie|Du|Unterschied|Sinn|Tabellenführer|Erster|Heute|Morgen|Neues|Uhrzeit|Nachrichten|Schlagzeilen|Dich|Mich|Uns|Wetter|Datum)\b/;
+const MINE = /^(?:Los|(?:Bundes|US-)?(?:[Kk]anzler|[Pp]räsident|[Mm]inister)(?:in)?|Papst|Weltmeister|Bürgermeister(?:in)?|König(?:in)?|Liebe|Deine?|Dein|Meine?|Ihr|Sie|Du|Unterschied|Sinn|Tabellenführer|Erster|Heute|Morgen|Neues|Uhrzeit|Nachrichten|Schlagzeilen|Dich|Mich|Uns|Wetter|Datum)\b/;
 const MOST = 330;
 
 export function wikiAsked(text: string): string | null {
