@@ -76,6 +76,8 @@ const SHAPES: [RegExp, string][] = [
   [/^(?:mache?|starte?|öffne) (?:mir )?(?:einen |den |meinen )?hotspot(?: an| auf)?([.!?]*)$/i, 'hotspot an$1'],
   [/^(?:was habe ich (?:mir )?(?:alles )?(?:notiert|aufgeschrieben)|zeige?(?: mir)? was ich notiert habe)([.!?]*)$/i, 'zeig meine notizen$1'],
   [/^diktiere? (?:mir )?eine notiz([.!?]*)$/i, 'neue notiz$1'],
+  [/^habe? (?=(?:die |das |den )?\p{L}+ (?:schon )?(?:gekauft|eingekauft|besorgt)[.!?]*$)/iu, 'ich habe '],
+  [/^(?:wo (?:ist|sind|liegt)|finde?|suche?) meine? (?:handy|iphone|ipad|airpods|apple watch|airtag|kopfhörer|uhr|schlüssel mit airtag)([.!?]*)$/i, 'öffne Wo ist$1'],
   [/^wie ?viel uhr([.!?]*)$/i, 'wie viel uhr ist es$1'],
   [/^wie spät([.!?]*)$/i, 'wie spät ist es$1'],
   [/^welche kalenderwoche([.!?]*)$/i, 'kalenderwoche$1'],

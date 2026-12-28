@@ -39,3 +39,7 @@ it('reminds you every month', () => {
 });
 it('reads your notes', () => expect(instant(standard('Was hab ich notiert'), 'Boss')?.text).toContain('Milch'));
 it('builds an app as a page', () => expect(buildRequest('Bau mir eine App für Hausaufgaben')).toMatchObject({ isPage: true }));
+it.each([
+  ['Wann habe ich Zahnarzt', 'Zahnarzt'], ['Wann hab ich den Termin beim Friseur', 'Friseur'], ['Wann ist mein Friseurtermin', 'Friseur'], ['Wann muss ich zum Arzt', 'Arzt'], ['Wie lange noch bis zum Zahnarzt', 'Zahnarzt'], ['Wann ist meine Mathe Prüfung', 'Mathe Prüfung'],
+])('%s looks into the calendar', (text, title) => expect(all(text)).toMatchObject([{ action: 'eventwhen', text: title }]));
+it.each(['Wann habe ich Geburtstag', 'Wann habe ich Zeit', 'Wann ist mein nächster Termin', 'Wann habe ich dich gekauft', 'Wann ist Ostern', 'Wann habe ich morgen Schule'])('%s does not', (text) => expect(all(text)?.[0]?.action).not.toBe('eventwhen'));

@@ -1,6 +1,7 @@
 /** What Reaper settles himself before anything goes to a command or an AI: orders about the last answer, instant answers, his own manner. */
 import { invoke } from '@tauri-apps/api/core';
 import { runCommand } from './commands';
+import { copiedAloud } from './copied';
 import { handover } from './handover';
 import { instant, type Told } from './instant';
 import { manner, type Manner } from './instant/manner';
@@ -28,6 +29,8 @@ export async function bySelf(said: string, self: Self): Promise<Told | null> {
     self.change(patch);
     return { text };
   }
+  const copied = await copiedAloud(said);
+  if (copied) return { text: copied };
   const told = instant(said, self.boss);
   if (told?.copy) await runCommand({ action: 'copy', text: told.text, lang: 'de' }, true);
   return told;

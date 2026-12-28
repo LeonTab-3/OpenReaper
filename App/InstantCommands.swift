@@ -121,6 +121,7 @@ final class InstantCommands {
         case "remindplace": return await lists.remind(text, at: r.place ?? "", whenLeaving: r.kind == "leave", p)
         case "todos": return await lists.read(shopping: r.kind == "shopping", p)
         case "lock": return Hands.lock(p)
+        case "eventwhen": return await Appointments.when(text, p)
         case "eventdrop", "eventmove": return await Appointments.ask(r, text, p)
         case "compass": return await Compass.said(p)
         case "confirm" where Appointments.isAsking: return Appointments.answer(yes: r.number == 1, p)

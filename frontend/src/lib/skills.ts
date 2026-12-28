@@ -2,6 +2,7 @@
  * What the phone knows without the PC: weather, news, the web, and what you asked it to remember.
  * The facts are looked up first and handed to the AI with your question, so any AI can use them, Gemma too.
  */
+import { copiedNote, wantsCopied } from './copied';
 import { agendaNote, briefing, isBriefing, wantsAgenda, type Day } from './briefing';
 import { research, researchTopic } from './research';
 import { invoke } from '@tauri-apps/api/core';
@@ -37,7 +38,7 @@ export const handsSaid = (): string => ((onIos() || onAndroid()) ? t(HANDS_SAID_
 export const handsNote = (): string => (onIos() ? HANDS_NOTE.replace(', and that Pilot can: tap the crosshair next to the text box.', '.') : HANDS_NOTE);
 
 // --------------------------------------------------------------------- facts
-export type Want = { kind: 'weather' | 'news' | 'web' | 'briefing' | 'agenda' | 'research' | 'screen'; query: string };
+export type Want = { kind: 'weather' | 'news' | 'web' | 'briefing' | 'agenda' | 'research' | 'screen' | 'copied'; query: string };
 
 const DAY_WORDS = /(?<!\p{L})(?:heute|morgen|übermorgen|jetzt|gerade|bitte|früh|mittag|nachmittag|abend|nacht|vormittag|(?:diese|nächste) woche|am|(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch|wochenende|bericht|app|vorhersage|hier|draußen|aktuell)(?!\p{L})/giu;
 /** "Wetter Köln morgen": the word beside it is the town. */
@@ -82,6 +83,7 @@ const SCREEN = /\b(?:(?:was|lies|erklär\w*|hilf\w*|schau\w*|guck\w*|übersetz\w
 export function wants(said: string): Want | null {
   if ((onIos() || onAndroid()) && isBriefing(said)) return { kind: 'briefing', query: '' };
   if (onIos() && SCREEN.test(said)) return { kind: 'screen', query: '' };
+  if (onIos() && wantsCopied(said)) return { kind: 'copied', query: '' };
   const days = onIos() ? wantsAgenda(said) : null;
   if (days) return { kind: 'agenda', query: days };
   const text = said.trim().replace(/^(?:(?:hey|ok|okay)\s+)?(?:reaper[\s,.!]+)?(?:(?:please|can you|could you)\s+)*/i, '').replace(/[\s.!?]+$/, '');
@@ -168,6 +170,7 @@ export async function facts(said: string, signal: AbortSignal): Promise<string> 
   try {
     if (want.kind === 'weather') return ` Live data, ${day}. ${await weather(want.query, soon)} Give round numbers.`;
     if (want.kind === 'screen') return await screenNote();
+    if (want.kind === 'copied') return await copiedNote();
     if (want.kind === 'agenda') return ` ${await agendaNote(want.query as Day)}`;
     if (want.kind === 'research') return await research(want.query, soon, (q) => web(q, soon));
     if (want.kind === 'briefing') return await briefing({ weather: () => weather('', soon), news: async () => readNews(await lookup('news', '')) });

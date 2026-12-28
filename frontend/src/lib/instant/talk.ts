@@ -56,6 +56,7 @@ const LINES: [RegExp, string[]][] = [
   [/^(?:ich liebe dich|liebst du mich|heirate mich|willst du mich heiraten)$/i, ['Mein Herz ist aus Code, aber es schlägt für dich, {boss}.', 'Schmeichelhaft, {boss}. Aber ich bin mit der Arbeit verheiratet.']],
   [/^(?:hilfe,? )?ich habe? mich (?:schwer |stark )?verletzt$/i, ['Ist es ernst, sag sofort: Ruf 112 an. Bei einer Wunde drück ein sauberes Tuch fest drauf und halt die Stelle hoch. Was ist passiert?']],
   [/^(?:ich bin|mir ist) (?:so |sehr |total )?(?:traurig|einsam|down|zum heulen)$|^mir geht(?:'s| es) (?:nicht gut|schlecht|scheiße)$/i, ['Das tut mir leid, {boss}. Willst du erzählen, was los ist? Und wenn du lieber eine echte Stimme hörst: Sag mir, wen ich anrufen soll.']],
+  [/^(?:mir ist (?:so |zu |total )?(?:heiß|warm)|ich schwitze)$/i, ['Dann trink was Kaltes, Fenster auf, Kapuze ab. Ich behalte meine.']],
   [/^ich bin (?:so |total )?(?:krank|erkältet)$/i, ['Gute Besserung, {boss}. Trink viel und leg dich hin. Soll ich jemandem Bescheid sagen?']],
   [/^mir ist (?:so |total )?kalt$/i, ['Dann Tee, Decke, Kapuze hoch. Meine sitzt schon.']],
   [/^(?:welche ki|was für eine ki) (?:bist|benutzt|nutzt|verwendest) du$|^(?:bist|benutzt|nutzt) du chatgpt$/i, ['Ich bin Reaper. Mein eigenes Gehirn läuft direkt auf deinem iPhone, wenn du es geladen hast. Du findest es unter Einstellungen, KI und Schlüssel.']],

@@ -36,6 +36,19 @@ enum Appointments {
         return p.say("Move \(named(event, p)) to \(p.day(start))?", "\(named(event, p)) verschieben auf \(p.day(start))?")
     }
 
+    /// "Wann habe ich Zahnarzt?" Also from calendars that can only be read.
+    static func when(_ title: String, _ p: Phrases) async -> String? {
+        guard !title.isEmpty else { return nil }
+        guard await isAllowed() else { return p.say("Please allow Reaper your calendar in the Settings app.", "Bitte erlaube Reaper deinen Kalender in den Einstellungen.") }
+        guard let event = find(title, on: nil, mustChange: false).first else {
+            return p.say("Nothing like that is in your calendar for the next \(daysAhead) days.", "Davon steht in den nächsten \(daysAhead) Tagen nichts in deinem Kalender.")
+        }
+        let calendar = Calendar.current
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: Date()), to: calendar.startOfDay(for: event.startDate)).day ?? 0
+        let left = days > 1 ? p.say(" That is in \(days) days.", " Das ist in \(days) Tagen.") : ""
+        return "\(named(event, p)).\(left)"
+    }
+
     static func answer(yes: Bool, _ p: Phrases) -> String? {
         defer { change = nil }
         guard let change, Date().timeIntervalSince(change.asked) < patience else { return nil }
@@ -54,7 +67,7 @@ enum Appointments {
     }
 
     /// The next ones that fit, and that may be changed. `when`: a day, or a day and a time.
-    private static func find(_ title: String, on when: String?) -> [EKEvent] {
+    private static func find(_ title: String, on when: String?, mustChange: Bool = true) -> [EKEvent] {
         let now = Date()
         var range = DateInterval(start: now, duration: TimeInterval(daysAhead) * 86_400)
         if let when {
@@ -66,7 +79,7 @@ enum Appointments {
             .filter { event in
                 let clock = Calendar.current.dateComponents([.hour, .minute], from: event.startDate)
                 let isThen = time.map { !event.isAllDay && $0.hour == clock.hour && $0.minute == clock.minute } ?? true
-                return event.calendar.allowsContentModifications && isThen && AppointmentRules.fits(event.title ?? "", title)
+                return (event.calendar.allowsContentModifications || !mustChange) && isThen && AppointmentRules.fits(event.title ?? "", title)
             }
             .sorted { $0.startDate < $1.startDate }
     }
