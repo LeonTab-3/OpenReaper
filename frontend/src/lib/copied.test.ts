@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { copiedAloud, copiedNote, wantsCopied } from './copied';
+import { copiedAloud, copiedNote, copiedOrder, wantsCopied } from './copied';
 import { chain } from './chain';
 import { wants } from './skills';
 
@@ -25,3 +25,15 @@ it('says when there is nothing', async () => {
   expect(await copiedNote()).toContain('no text');
 });
 it.each(['Kopier das', 'Ich habe das Bild kopiert'])('leaves "%s"', (said) => expect(wantsCopied(said)).toBe(false));
+it.each(['Schreib Max das was ich kopiert habe', 'Schick Max was ich gerade kopiert habe', 'Schick das was ich kopiert habe an Max', 'Schick Max den kopierten Text', 'Schreib Max die Zwischenablage'])('"%s" sends it', async (said) => {
+  paste.text = 'Treffen um 5';
+  expect(await copiedOrder(said)).toMatchObject({ action: 'message', who: 'Max', text: 'Treffen um 5' });
+  paste.text = '';
+  expect(await copiedOrder(said)).toMatchObject({ action: 'hint' });
+});
+it('reads nothing copied without being asked', async () => {
+  for (const said of ['Schreib Max ich komme', 'Schreib Max ich habe das kopiert', 'Fass zusammen was ich kopiert habe']) expect(await copiedOrder(said), said).toBeNull();
+});
+it.each([['Lisa ist meine Schwester', 'Schwester', 'Lisa'], ['Merk dir Tom ist mein Bruder', 'Bruder', 'Tom'], ['Meine Schwester heißt Lisa', 'Schwester', 'Lisa'], ['Mein bester Freund ist Max', 'bester Freund', 'Max']])('"%s" is a nickname', (said, who, text) =>
+  expect(chain(said)).toMatchObject([{ action: 'nickname', who, text }]));
+it.each(['Pizza ist mein Lieblingsessen', 'Mein Bruder ist doof', 'Meine Schwester ist krank', 'Das ist meine Schwester'])('"%s" is none', (said) => expect(chain(said)?.[0]?.action).not.toBe('nickname'));

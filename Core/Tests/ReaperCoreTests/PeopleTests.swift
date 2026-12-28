@@ -55,4 +55,10 @@ final class PeopleTests: XCTestCase {
         XCTAssertEqual(OutLinks.message(.sms, "Hi", to: "0170 1", region: "DE")?.absoluteString, "sms:01701&body=Hi")
         XCTAssertNil(OutLinks.message(.whatsapp, "Hi", to: "0170 1", region: "XX"))
     }
+
+    func testANicknameIsTheSameInEveryCase() {
+        for called in ["bester Freund", "besten Freund", "Mein bester Freund", "meinem besten Freund"] { XCTAssertEqual(People.nickname(called), "beste freund", called) }
+        XCTAssertEqual(People.nickname("Schwester"), "schwester")
+        XCTAssertEqual(People.nickname("Besteck"), "besteck")
+    }
 }

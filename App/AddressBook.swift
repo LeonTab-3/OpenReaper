@@ -70,11 +70,12 @@ enum AddressBook {
     /// "Mama" → "Sabine Müller", from now on.
     static func remember(_ called: String, as name: String) {
         let names = UserDefaults.standard.dictionary(forKey: namesKey) as? [String: String] ?? [:]
-        UserDefaults.standard.set(names.merging([called.lowercased(): name]) { $1 }, forKey: namesKey)
+        UserDefaults.standard.set(names.merging([People.nickname(called): name]) { $1 }, forKey: namesKey)
     }
 
     private static func meant(_ called: String) -> String {
-        (UserDefaults.standard.dictionary(forKey: namesKey) as? [String: String])?[called.lowercased()] ?? called
+        let names = UserDefaults.standard.dictionary(forKey: namesKey) as? [String: String] ?? [:]
+        return names[People.nickname(called)] ?? names[called.lowercased()] ?? called
     }
 
     // MARK: Reading

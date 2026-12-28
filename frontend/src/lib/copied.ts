@@ -1,6 +1,8 @@
 /** What you copied somewhere else: read out, or handed to the AI ("Fass zusammen, was ich kopiert habe"). Only looked at when you ask. */
 import { invoke } from '@tauri-apps/api/core';
+import type { Command } from './commands';
 import { asked } from './instant/asked';
+import { person } from './people';
 
 const LONGEST_ALOUD = 1500;
 const LONGEST_NOTE = 6000;
@@ -17,6 +19,17 @@ export async function copiedAloud(said: string): Promise<string | null> {
   if (!READ.test(asked(said))) return null;
   const text = await read();
   return text ? text.slice(0, LONGEST_ALOUD) : NOTHING;
+}
+
+const THE_COPY = '(?:(?:das,? )?was ich (?:gerade |eben |grad )?kopiert habe?|(?:den|die|das) kopierten? (?:text|nachricht|link)|(?:die|meine) zwischenablage)';
+const SENDS = [new RegExp(`^(?:schreibe?|schicke?|sende?) (.{2,40}?),? ${THE_COPY}$`, 'i'), new RegExp(`^(?:schreibe?|schicke?|sende?|leite?) ${THE_COPY},? an (.{2,40}?)(?: weiter)?$`, 'i')];
+/** "Schick Max, was ich kopiert habe" */
+export async function copiedOrder(said: string): Promise<Command | null> {
+  const to = SENDS.map((shape) => asked(said).match(shape)?.[1]).find(Boolean);
+  const order = to ? person(`Schreib ${to}: Text`) : null;
+  if (order?.action !== 'message' || !order.who) return null;
+  const text = await read();
+  return text ? { ...order, text: text.slice(0, LONGEST_ALOUD) } : { action: 'hint', text: NOTHING, lang: 'de' };
 }
 
 export async function copiedNote(): Promise<string> {

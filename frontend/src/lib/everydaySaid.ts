@@ -18,7 +18,12 @@ function myAddress(m: RegExpMatchArray): Command {
 
 const APPS = 'instagram|insta|tiktok|whatsapp|youtube|netflix|spotify|snapchat|facebook|twitter|telegram|discord|twitch|pinterest|reddit|google maps|amazon|ebay|paypal|disney ?plus|safari|threads';
 
+const KIN = '((?:beste[rn]? )?(?:freund|freundin|kumpel)|mutter|mama|vater|papa|bruder|schwester|oma|opa|onkel|tante|cousin|cousine|chef|chefin|lehrer|lehrerin|trainer|nachbar|nachbarin|mann|frau|sohn|tochter|arzt|zahnarzt)';
+const nickname = (who: string, text: string): Command | null => (/^(?:Das|Der|Die|Er|Sie|Es|Wer|Hier)\b/.test(text) ? null : { action: 'nickname', who, text });
+
 export const SAID: Rule[] = [
+  [`(?:merke? dir,? (?:dass )?)?${NAME} ist meine? ${KIN}`, (m) => nickname(m[2], m[1])],
+  [`(?:merke? dir,? (?:dass )?)?meine? ${KIN} (?:ist|heißt) ${NAME}`, (m) => (/ist/i.test(m[0].split(m[1])[1]) && !/^\p{Lu}/u.test(m[2]) ? null : nickname(m[1], m[2]))],
   [`zeige? (?:mir )?(?:mal )?(${APPS})(?: an)?`, (m) => ({ action: 'open', text: m[1] })],
   // Only one app can be in front: the first one said.
   [`(?:öffne|starte?) (${APPS}|kamera|fotos|kalender|notizen|mail) und (?:dann )?(?:${APPS}|kamera|fotos|kalender|notizen|mail)`, (m) => ({ action: 'open', text: m[1] })],

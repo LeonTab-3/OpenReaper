@@ -25,6 +25,11 @@ public struct Person: Sendable {
 }
 
 public enum People {
+    /// How a nickname is kept, so "mein bester Freund" and "meinem besten Freund" are the same one.
+    public static func nickname(_ called: String) -> String {
+        called.lowercased().replacingOccurrences(of: "^(?:mein(?:e[nmr]?)? )?beste[nmr]? ", with: "beste ", options: .regularExpression)
+    }
+
     /// "Max, Lisa und Papa" → three names.
     public static func names(in who: String) -> [String] {
         who.replacingOccurrences(of: " (?:und|and|&) ", with: ",", options: [.regularExpression, .caseInsensitive])
