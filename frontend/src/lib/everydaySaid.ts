@@ -9,7 +9,16 @@ const [LOUDEST, QUIET] = [100, 10];
 const NAME = "(\\p{Lu}[\\p{L}'’.-]*(?: (?!(?:ein|eine|einen|viele|ganz|mal)\\b)\\p{Lu}[\\p{L}'’.-]*)?)";
 const FINGER = 'Tippen und wischen darf auf dem iPhone nur dein Finger. Sag mir lieber, was du haben willst, dann öffne ich es.';
 
+const HOME = 'reaper.home'; // as commands.ts keeps it
+function myAddress(m: RegExpMatchArray): Command {
+  const address = localStorage.getItem(HOME);
+  if (!address) return { action: 'hint', text: `Ich kenne deine Adresse noch nicht. Sag: „Mein Zuhause ist“ und dann die Adresse. Oder: Schick ${m[1]} meinen Standort.` };
+  return { action: 'message', kind: 'whatsapp', who: m[1], text: `Meine Adresse: ${address}` };
+}
+
 export const SAID: Rule[] = [
+  [`(?:schreibe?|schicke?|sende?) ${NAME} (?:mal )?(?:meine|unsere) (?:adresse|anschrift)`, myAddress],
+  [`(?:schreibe?|schicke?|sende?) ${NAME} (?:mal )?(?:das wetter|den wetterbericht)(?: (?:von|für) (?:heute|morgen))?`, (m) => ({ action: 'hint', text: `Das Wetter kann ich nicht selbst einsetzen. Frag mich danach und sag dann: Schreib ${m[1]}, und was drinstehen soll.` })],
   ['(?:wann (?:geht|fährt|kommt) (?:der|die|ein|mein) (?:nächste[rn]? )?)?(?:nächste[rn]? )?(?:zug|bahn|ice|bus) nach (\\p{L}[\\p{L} .-]{2,40})', (m) => ({ action: 'route', kind: 'transit', text: m[1] })],
   ['(?:such(?:e)? |zeig(?:e)? )?(?:mir )?(?:einen |günstige |billige |einen günstigen )?(fl(?:ug|üge)) nach (\\p{L}[\\p{L} .-]{2,40})', (m) => ({ action: 'web', text: `${m[1].charAt(0).toUpperCase()}${m[1].slice(1)} nach ${m[2]}` })],
   ['(?:was|welche sachen) (?:muss|soll|wollte) ich (?:noch |heute )*(?:einkaufen|kaufen)', () => ({ action: 'todos', kind: 'shopping' })],
@@ -28,7 +37,7 @@ export const SAID: Rule[] = [
   ['(?:zeige?|such|suche)(?: mir)?(?: mal)? (?:ein )?(?:bild|bilder|foto|fotos) (?:von|vom) (?:(?:ein|eine|einem|einer|dem|der) )?(?!mir|uns|gestern|heute|dir)(.{2,50})', (m) => ({ action: 'web', text: `${m[1]} Bilder` })],
   ['(?:mache?|spiele?)(?: mir)? (?:was|etwas|musik zum|was zum|musik) (?:ruhiges|entspanntes|runterkommen|zum einschlafen|einschlafen|schlafen|entspannen|zum entspannen)(?: an)?', () => ({ action: 'radio', text: 'chillout' })],
   ['mache? (lauter|leiser)(?: die musik| den ton)?', (m) => ({ action: /lauter/i.test(m[1]) ? 'louder' : 'quieter' })],
-  ['(?:erkenne?|finde? (?:mal )?heraus,? (?:was|welches)|shazam)(?: das| dieses)? ?(?:lied|song|läuft|musik)?(?: da| hier)?', hint('Fremde Musik im Raum erkennt Apples Musikerkennung: Kontrollzentrum auf, dann das Shazam-Zeichen. Was auf dem Handy läuft, sage ich dir.')],
+  ['(?:erkenne?|finde? (?:mal )?heraus,? (?:was|welches)|shazam)(?: das| dieses)? ?(?:lied|song|läuft|musik)?(?: da| hier)?|welche[rs]? (?:lied|song|musik) (?:ist das|läuft (?:da|hier))(?: gerade| hier)?', hint('Fremde Musik im Raum erkennt Apples Musikerkennung: Kontrollzentrum auf, dann das Shazam-Zeichen. Was auf dem Handy läuft, sage ich dir.')],
   ['(?:mache? )?(?:shuffle|zufallswiedergabe|zufall)(?: an| ein| aus)?', hint('Zufall schaltest du in der Musik-App selbst um, da darf ich nicht dran. „Nächstes Lied“ geht.')],
   ['wie ?viel prozent (?:akku|batterie)?(?: habe?| hat)?(?: ich| mein handy| der akku)?(?: noch)?', () => ({ action: 'battery' })],
   ['(?:mache?|drehe?|nimm) (?:mal )?(?:ein |einen )?(tiktok|insta story|instagram story|reel|snap)(?: auf)?', (m) => ({ action: 'open', text: /tiktok/i.test(m[1]) ? 'TikTok' : /snap/i.test(m[1]) ? 'Snapchat' : 'Instagram' })],

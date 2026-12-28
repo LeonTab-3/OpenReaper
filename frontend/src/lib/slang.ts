@@ -27,6 +27,17 @@ const WORDS: [RegExp, string][] = [
 /** What one buys: "Ich brauche noch Milch" is for the list, "Ich brauche noch Hilfe" is not. */
 const GOODS = '(?:milch|brot|eier|butter|käse|wasser|klopapier|toilettenpapier|nudeln|reis|mehl|zucker|kaffee|obst|äpfel|bananen|tomaten|kartoffeln|zahnpasta|shampoo|duschgel|waschmittel|spülmittel|cola|bier|chips|fleisch|hähnchen|joghurt|sahne|öl|salz|windeln|batterien)';
 const SHAPES: [RegExp, string][] = [
+  // Nobody makes a pause between the greeting and the order.
+  [/^(?:gute nacht|guten morgen|guten abend|moin|(?:ich )?(?:bin|gehe?) (?:jetzt |dann |mal |wieder )*(?:schlafen|pennen|ins bett|da|zurück|müde|zu ?hause|wach)),? (?:und )?(?=(?:weck|stell|mach|spiel|erinner|ruf|schreib|schalte?|öffne)\p{L}* \p{L})/iu, ''],
+  [/^ruf(e?) mich (.{4,30}) zurück([.!?]*)$/i, 'Ruf$1 mich $2 an$3'],
+  [/^(?:mache? youtube auf|öffne youtube|geh(?:e)? auf youtube) und (?:suche? |zeige? mir )(?:da |dort )?(?:nach )?(.{2,80})$/i, 'Such auf YouTube nach $1'],
+  [/^(?:mache? spotify (?:auf|an)|öffne spotify) und spiele? (?!musik|was|etwas)(.{2,80}?)([.!?]*)$/i, 'Spiel $1 auf Spotify$2'],
+  [/^(?:welche|was für) musik läuft (?:gerade|jetzt)([.!?]*)$/i, 'Was läuft gerade für Musik$1'],
+  [/^lies (?:mir )?(?:mal )?(?:meine |die |alle )?termine (?:von |für )?(heute|(?:über)?morgen|am \p{L}+tag) vor([.!?]*)$/iu, 'Was habe ich $1 vor$2'],
+  [/^(?:welche|was für) termine (?:habe? ich|hab ich|stehen) (heute|(?:über)?morgen|am \p{L}+tag)(?: an)?([.!?]*)$/iu, 'Was habe ich $1 vor$2'],
+  [/^wecker aus([.!?]*)$/i, 'Stell den Wecker aus$1'],
+  [/^(?:mach|spiel) (?:den song|das lied|den titel) (?:nochmal|noch ?mal|noch einmal)([.!?]*)$/i, 'Spiel das letzte Lied$1'],
+  [/^[Ww]er hat (gestern|heute) gewonnen,? (\p{Lu}[\p{L} ]{2,20}?) (?:oder|gegen) \p{Lu}[\p{L} ]{2,20}([.!?]*)$/u, 'Wie hat $2 $1 gespielt$3'],
   [new RegExp(`^(ey|na|moin|hi|hey|yo|hallo|danke|was geht|alles klar|okay|ok|ja|nein|ne|gut|stark|krass|geil|nice),? ${ANY_PAL}([.!?]*)$`, 'i'), '$1$2'],
   [new RegExp(`\\s*,\\s*${MAYBE_PALS}([.!?]*)$`, 'iu'), '$1'],
   [new RegExp(`[\\s,]+${PALS}([.!?]*)$`, 'iu'), '$1'],

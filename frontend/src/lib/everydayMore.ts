@@ -95,7 +95,7 @@ export const MORE: Rule[] = [
   ['(?:noch |etwas |ein bisschen |viel )+(heller|dunkler)', (m) => ({ action: /heller/i.test(m[1]) ? 'brighter' : 'darker' })],
   ['(?:dunkel ?modus|dark ?mode|flugmodus|nicht stören|stromsparmodus)(?: bis .{1,20})?', (m) => ({ action: 'shortcut', kind: 'switch', text: `${/flug/i.test(m[0]) ? 'Flugmodus' : /stör/i.test(m[0]) ? 'Nicht stören' : /strom/i.test(m[0]) ? 'Stromsparmodus' : 'Dunkelmodus'} an` })],
   ['(?:spiele? das(?: lied)?(?: nochmal| noch mal| von vorne)+|(?:wiederhole?|spiele?) (?:das |dieses )lied(?: noch ?mal| von vorne)?|(?:lied |nochmal )?von vorne|(?:das )?(?:lied|song) nochmal|nochmal (?:das |den |dieses )?(?:lied|song))', () => ({ action: 'restart' })],
-  ['nimm (?:meine stimme|das|ein (?:memo|gespräch)|eine sprachmemo) auf|(?:neue |starte eine )?(?:sprachmemo|sprachaufnahme)', () => ({ action: 'open', text: 'Sprachmemos' })],
+  ['nimm (?:meine stimme|das|ein (?:memo|gespräch)|eine sprach(?:memo|notiz)) auf|(?:neue |starte eine )?(?:sprachmemo|sprachaufnahme)', () => ({ action: 'open', text: 'Sprachmemos' })],
   ['rufe? (?:den|die) letzten?(?: (?:anrufer|nummer|verpassten anruf))?(?: zurück)?(?: an)?|rufe? (?:bitte )?zurück|wer hat (?:mich )?(?:zuletzt )?angerufen', hint('Deine Anrufliste zeigt Apple keiner App. Sag mir den Namen, dann rufe ich an.')],
   ['wie (?:ist|hoch ist) mein(?:e)? (?:puls|herzfrequenz|herzschlag)|miss (?:meinen )?puls', hint('Den Puls misst nur eine Uhr. Mit Apple Watch steht er in der App Health.')],
   ['spiele? (?:mir )?(?:einen |meine[nr]? |ein paar )?podcasts?(?: ab)?', () => ({ action: 'open', text: 'Podcasts' })],

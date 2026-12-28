@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { closesWindows } from './windows/show';
 import { ownPage } from './ownPages';
 import { quick } from './quick';
@@ -146,6 +146,28 @@ it.each([
   ['Setz mal einen Countdown auf 3 Minuten', 'Setz einen Countdown auf 3 Minuten'], ['Setz bitte einen Countdown auf 3 Minuten', 'Setz einen Countdown auf 3 Minuten'],
   ['Sage mir in 10 Minuten Bescheid', 'Sag mir in 10 Minuten Bescheid'], ['Sage mir um 5 Bescheid dass ich los muss', 'Sag mir um 5 Bescheid dass ich los muss'],
 ])('"%s" is the same as "%s"', (said, plain) => {
+  expect(all(plain).length).toBeGreaterThan(0);
+  expect(all(said)).toEqual(all(plain));
+});
+describe('what still went to the AI at night', () => {
+  it.each([
+    ['Lies mir meine Termine von morgen vor', 'Was habe ich morgen vor'], ['Welche Termine hab ich am Freitag', 'Was habe ich am Freitag vor'],
+    ['Wecker aus', 'Stell den Wecker aus'], ['Mach den Song nochmal', 'Spiel das letzte Lied'],
+    ['Wer hat gestern gewonnen Bayern oder Dortmund', 'Wie hat Bayern gestern gespielt'],
+  ])('"%s" means "%s"', (said, plain) => expect(standard(said)).toBe(standard(plain)));
+  it('opens the recorder', () => expect(all('Nimm eine Sprachnotiz auf')).toMatchObject([{ action: 'open', text: 'Sprachmemos' }]));
+  it('knows what plays in the room can only be heard by others', () => expect(all('Welches Lied läuft hier')).toMatchObject(all('Shazam')));
+  it('writes no nonsense to a friend', () => {
+    expect(all('Schreib Max meine Adresse')).toMatchObject([{ action: 'hint' }]);
+    expect(all('Schreib Max das Wetter von morgen')).toMatchObject([{ action: 'hint' }]);
+  });
+});
+it.each([
+  ['Gute Nacht weck mich um 7', 'Weck mich um 7'], ['Gute Nacht, weck mich morgen um 6', 'Weck mich morgen um 6'], ['Ich gehe jetzt schlafen weck mich um 7', 'Weck mich um 7'],
+  ['Ich geh pennen, stell den Wecker auf 8', 'Stell den Wecker auf 8'], ['Guten Morgen spiel Musik', 'Spiel Musik'], ['Bin wieder da mach Musik an', 'Mach Musik an'],
+  ['Ruf mich in 10 Minuten zurück', 'Ruf mich in 10 Minuten an'], ['Mach YouTube auf und such nach Minecraft', 'Such auf YouTube nach Minecraft'],
+  ['Öffne Spotify und spiel Drake', 'Spiel Drake auf Spotify'], ['Welche Musik läuft gerade', 'Was läuft gerade für Musik'],
+])('greets and orders in one breath: "%s"', (said, plain) => {
   expect(all(plain).length).toBeGreaterThan(0);
   expect(all(said)).toEqual(all(plain));
 });
