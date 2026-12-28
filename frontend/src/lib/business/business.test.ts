@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, test, vi } from 'vitest';
 import { budgetPlan, domainNames, money, numbers, parsePlan, planText } from './plan';
 import { missionRequest } from './request';
 import { shopPage } from './shopPage';
+import { calledName } from '../names';
+import { standard } from '../slang';
 import { makePlan } from './make';
 import { freshIdea, templateFor, titleOf } from './templates';
 
@@ -105,6 +107,15 @@ describe('your own idea', () => {
     ['Ich will ein Business mit gravierten Feuerzeugen aufmachen', 'gravierten Feuerzeugen'],
     ['Ich hab 200 Euro, mach mir ein Business mit Hundekeksen und sag mir den Preis', 'Hundekeksen'],
   ])('%s', (said, idea) => expect(missionRequest(said)?.idea).toBe(idea));
+  it.each([
+    ['Ich hab ne Business Idee Autos waschen bei den Leuten zuhause', 'Autos waschen bei den Leuten zuhause'],
+    ['Ich habe eine Geschäftsidee und zwar Autos waschen', 'Autos waschen'],
+    ['Ich hab eine Idee für ein Business Hoodies bedrucken', 'Hoodies bedrucken'],
+    ['Reaper meine Geschäftsidee ist eine App die Hausaufgaben erklärt', 'eine App die Hausaufgaben erklärt'],
+    ['Kannst du mir ein Business für Hundekekse machen', 'Hundekekse'],
+    ['Mach mal nen Business mit Kerzen', 'Kerzen'],
+  ])('as it is spoken: %s', (said, idea) => expect(missionRequest(standard(calledName(said)))?.idea).toBe(idea));
+  it.each(['Meine Business Idee ist nicht gut', 'Meine Idee ist super', 'Ich hab eine Business Idee für dich', 'Ich habe eine Geschäftsidee gehabt', 'Gib mir eine Business Idee für Schüler'])('stays talk: %s', (said) => expect(missionRequest(standard(calledName(said)))?.idea ?? '').toBe(''));
   it('keeps the budget apart', () => expect(missionRequest('Reaper, meine Geschäftsidee ist ein Foodtruck mit Döner mit 3000 Euro')?.budget).toBe(3000));
   it.each(['Was hältst du von meiner Business Idee: Kerzen verkaufen', 'Gib mir 5 Business Ideen', 'Gib mir eine Business Idee für Schüler', 'Ich hab eine Idee', 'Ich habe eine Business Idee', 'Meine Idee ist gut', 'Bau mir ein Business mit Drogen', 'Ich will ein Eis', 'Mach aus dem Text eine Liste', 'Ich hab eine Idee: wir gehen ins Kino', 'Ich will ein Business starten', 'Ich will ein Business aufmachen', 'Ich will ein Unternehmen gründen', 'Ich will ein Unternehmen gründen, was brauche ich dafür'])(
     'is no order: %s', (said) => expect(missionRequest(said)).toBeNull());
