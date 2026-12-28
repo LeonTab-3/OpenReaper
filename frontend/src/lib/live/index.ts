@@ -22,6 +22,9 @@ async function weather(said: string, place: string, now: Date, signal: AbortSign
   return { say: say ?? 'Das weiß ich gerade nicht.', note: weatherNote(found) };
 }
 
+/** A price, a score or the weather is never guessed. */
+const UNREACHED = 'Das kann ich gerade nicht nachschauen. Prüf dein Internet, oder frag gleich nochmal.';
+const looked = async (find: () => Promise<Live | null>): Promise<Live | null> => find().catch(() => ({ say: UNREACHED }));
 const line = (say: string | null): Live | null => (say ? { say } : null);
 
 async function answer(said: string, now: Date, signal: AbortSignal): Promise<Live | null> {
@@ -33,14 +36,14 @@ async function answer(said: string, now: Date, signal: AbortSignal): Promise<Liv
   if (day) return { say: await daySaid(day) };
   const money = moneyAsked(text);
   if (money?.kind === 'coin') talkedAbout({ kind: 'coin' }, now);
-  if (money) return line(moneySaid(await lookup(money.kind, money.query), money));
+  if (money) return looked(async () => line(moneySaid(await lookup(money.kind, money.query), money) ?? UNREACHED));
   const sport = sportAsked(text, now);
   if (sport && 'team' in sport) talkedAbout({ kind: sport.kind }, now);
-  if (sport) return line('team' in sport ? matchSaid(await lookup('matches', sport.team), sport.kind, now) : tableSaid(await lookup('table', sport.query), sport.kind));
+  if (sport) return looked(async () => line('team' in sport ? matchSaid(await lookup('matches', sport.team), sport.kind, now) : tableSaid(await lookup('table', sport.query), sport.kind)));
   const want = wants(question);
   if (want?.kind === 'weather') {
     talkedAbout(weatherTopic(text, want.query), now);
-    return weather(text, want.query, now, signal);
+    return looked(() => weather(text, want.query, now, signal));
   }
   if (want?.kind === 'agenda') talkedAbout({ kind: 'agenda' }, now);
   if (want?.kind === 'agenda' || want?.kind === 'news' || want?.kind === 'briefing') {

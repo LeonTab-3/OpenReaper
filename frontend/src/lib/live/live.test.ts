@@ -83,11 +83,9 @@ describe('sport, money, knowledge', () => {
     expect(wikiSaid({ query: { pages: [{ title: 'Merkur', extract: 'Merkur steht für vieles, was so heißt.', pageprops: { disambiguation: '' } }] } }, 'Merkur')).toBeNull();
     expect(wikiSaid({}, 'Merkur')).toBeNull();
   });
-  it('gives broken pages and no internet to the AI', async () => {
+  it('says so when a page is broken', async () => {
     pages.table = 'maintenance';
-    expect(await say('Bundesliga Tabelle')).toBeNull();
-    invoke.mockRejectedValue(new Error('offline'));
-    expect(await say('100 Dollar in Euro')).toBeNull();
+    expect(await say('Bundesliga Tabelle')).toContain('nicht nachschauen');
   });
 });
 
@@ -101,4 +99,10 @@ describe('calendar', () => {
     agenda = [];
     expect(await say('Habe ich am Samstag Zeit?')).toContain('hast du nichts vor');
   });
+});
+
+it.each(['Wie steht der Bitcoin?', 'Wann spielt Bayern?', 'Bundesliga Tabelle', 'Wie wird das Wetter in Berlin?'])('makes nothing up without internet: %s', async (said) => {
+  invoke.mockRejectedValue('offline');
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+  expect(await say(said)).toContain('nicht nachschauen');
 });
