@@ -6,7 +6,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: async (c: string, a: Record<string, unknown>) => (native.calls.push([c, a]), native.reply(c, a)),
 }));
 
-import { answer, copyPcKeys, forgetPaidPcKeys, gemmaArgs, keyOwner, pcKeys, routes, sseText, tryKey, warmGemma, why, type Route } from './brain';
+import { answer, copyPcKeys, forgetPaidPcKeys, gemmaArgs, keyOwner, pcKeys, routes, sseText, tryKey, warmCloud, warmGemma, why, type Route } from './brain';
 import { loadLink } from './phone';
 
 const NV = `nvapi-${'a'.repeat(40)}`;
@@ -197,4 +197,14 @@ it('says what to do when it fails', async () => {
   expect(await tryKey(link, 'nvidia', NV)).toMatch(/didn’t accept/);
   native.reply = (c) => { if (c.endsWith('|cloud')) throw '429'; }; // busy, but the key is right
   expect(await tryKey(link, 'nvidia', NV)).toBe('');
+});
+
+it('opens the line to an AI once, not at every listening', () => {
+  vi.stubGlobal('navigator', { userAgent: 'ReaperIOS/2.11.0', language: 'de-DE' });
+  native.calls.length = 0;
+  const link = { ...loadLink(), groq: 'gsk_test' };
+  warmCloud(link, 1_000);
+  warmCloud(link, 5_000);
+  warmCloud(link, 32_000);
+  expect(native.calls.filter(([c]) => c.endsWith('|warm'))).toHaveLength(2);
 });

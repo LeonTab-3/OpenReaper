@@ -318,11 +318,15 @@ export async function* quickest(routes: Route[], ask: (route: Route, signal: Abo
   }
 }
 
-/** Opens the line to the AI that will answer while you still talk. */
-export function warmCloud(link: PhoneLink): void {
+const STAYS_OPEN_MS = 30_000;
+let opened = { url: '', at: -Infinity };
+/** Opens the line to the AI that will answer while you still talk. An open line stays open a while: listening again needs no new one. */
+export function warmCloud(link: PhoneLink, now = Date.now()): void {
   if (!onIos()) return;
   const [first] = routes(link, pcKeys(), [], null, false);
-  if (first && 'url' in first) void invoke('plugin:reaperbrain|warm', { url: first.url }).catch(() => undefined);
+  if (!first || !('url' in first) || (opened.url === first.url && now - opened.at < STAYS_OPEN_MS)) return;
+  opened = { url: first.url, at: now };
+  void invoke('plugin:reaperbrain|warm', { url: first.url }).catch(() => undefined);
 }
 
 /** An error's own words, to compare. Android's plugins reject with an object that isn't an Error: String() of it says nothing. */
