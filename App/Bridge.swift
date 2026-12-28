@@ -132,9 +132,11 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     private func hearWhileAsleep(first: String) async throws -> String {
         var sentence = first
         while !sentence.isEmpty, await handsFree.pageSleeps() {
-            await standIn.answer(sentence, Phrases(code: String(language.prefix(2))))
+            let asks = await standIn.answer(sentence, Phrases(code: String(language.prefix(2))))
             mouth.rest()
-            sentence = try await ears.waitForName(language: language)
+            // "Abschicken?" "Ja": to a question you answer without the name.
+            let reply = asks ? try? await ears.listen(language: language) : nil
+            sentence = if let reply, !reply.isEmpty { reply } else { try await ears.waitForName(language: language) }
         }
         return sentence
     }

@@ -27,12 +27,14 @@ final class StandIn {
         return missed
     }
 
-    func answer(_ heard: String, _ p: Phrases) async {
+    /// True when it ended with a question: then your answer needs no name.
+    func answer(_ heard: String, _ p: Phrases) async -> Bool {
         isAnswering = true
         defer { isAnswering = false }
         let said = if let known = await askWhole(heard, p) { known } else { await answerAlone(heard, p) }
         missed.append(["asked": heard, "said": said])
         talk = (talk + [.init(isReaper: false, text: heard), .init(isReaper: true, text: said)]).suffix(Self.mostTurns)
+        return SleepRules.asks(said)
     }
 
     /// With everything the page understands. Nil when that isn't there, and nothing was heard yet.

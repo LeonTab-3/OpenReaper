@@ -10,6 +10,12 @@ final class SleepRulesTests: XCTestCase {
         }
     }
 
+    func testKnowsAQuestion() {
+        XCTAssertTrue(SleepRules.asks("An Mama: Ich komme später. Abschicken?"))
+        XCTAssertFalse(SleepRules.asks("Abschicken? Schon passiert."))
+        XCTAssertFalse(SleepRules.asks(""))
+    }
+
     func testReadsTheReply() {
         XCTAssertEqual(SleepRules.reply(#"{"said":"Es ist 9:30 Uhr.","items":{"reaper.quiz":null},"patch":{}}"#)?.said, "Es ist 9:30 Uhr.")
         XCTAssertEqual(SleepRules.reply(#"{"said":"","front":true,"items":{},"patch":{}}"#)?.front, true)
