@@ -1,4 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
+import { closesWindows } from './windows/show';
+import { ownPage } from './ownPages';
 import { quick } from './quick';
 import { chain } from './chain';
 import { instant } from './instant';
@@ -111,3 +113,20 @@ it.each([
   ['Such auf TikTok nach Edits', 'https://www.tiktok.com/search?q=Edits'], ['Spiel auf Netflix Stranger Things', 'https://www.netflix.com/search?q=Stranger%20Things'], ['Spiel Dark auf Netflix ab', 'https://www.netflix.com/search?q=Dark'],
   ['Such Lasagne auf Chefkoch', 'https://www.chefkoch.de/rs/s0/Lasagne/Rezepte.html'], ['Such auf Wikipedia nach Bremen', 'https://de.wikipedia.org/w/index.php?search=Bremen'],
 ])('%s', (text, address) => expect(all(text)).toMatchObject([{ action: 'web', text: address }]));
+it.each([
+  ['Erinner mich nächste Woche an die Steuer', [{ action: 'remindon', date: '2027-01-04T09:00', text: 'Steuer' }]],
+  ['Stell einen Pizza Timer auf 12 Minuten', [{ action: 'timer', number: 720, text: 'Pizza' }]],
+  ['Nudeltimer 8 Minuten', [{ action: 'timer', number: 480, text: 'Nudel' }]],
+  ['Zeig mir meinen Akku', [{ action: 'battery' }]],
+  ['Wie hoch ist meine Bildschirmzeit', [{ action: 'hint' }]],
+  ['Sag mir Bescheid wenn der Akku voll ist', [{ action: 'hint' }]],
+  ['Weck mich wenn es regnet', [{ action: 'hint' }]],
+  ['Erinner mich wenn ich zuhause bin', [{ action: 'hint' }]],
+])('%s', (text, wanted) => expect(all(text)).toMatchObject(wanted));
+it('his windows, voice and name', () => {
+  expect(['Mach das Fenster zu', 'Schließ alles', 'Alles zu', 'Fenster zu'].every((text) => closesWindows(standard(text)))).toBe(true);
+  expect(ownPage('Andere Stimme')?.page).toBe('voice');
+  expect(ownPage('Ändere deine Stimme')?.page).toBe('voice');
+  expect(ownPage('Erstelle eine Routine')).toBeNull();
+  for (const text of ['Ich will dich umbenennen', 'Du bist jetzt Jarvis', 'Rede Englisch mit mir', 'Mach eine Routine']) expect([text, instant(standard(text), 'Boss')?.text ?? null]).not.toEqual([text, null]);
+});

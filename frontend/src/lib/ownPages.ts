@@ -6,7 +6,7 @@ const OPEN = '(?:(?:öffne|zeige?(?: mir)?|geh (?:in|zu)|mache?|ich will (?:in|z
 const YOURS = '(?:deine[nr]?|die|den|eigene[n]?|reapers?)?';
 const PAGES: [RegExp, SettingsPage, string][] = [
   [new RegExp(`^${OPEN}${YOURS} ?(?:ki|schlüssel|api[- ]?key)s?(?:[- ]?(?:einstellungen|seite))?(?: auf)?$`, 'i'), 'ai', 'Hier stellst du ein, welche KI zuerst antwortet.'],
-  [new RegExp(`^${OPEN}${YOURS} ?(?:stimmen?)(?:[- ]?(?:einstellungen|auswahl))?(?: auf)?$`, 'i'), 'voice', 'Hier sind meine Stimmen.'],
+  [new RegExp(`^${OPEN}${YOURS} ?(?:stimmen?)(?:[- ]?(?:einstellungen|auswahl))?(?: auf)?$|^(?:(?:ich will |gib mir |nimm |mach )?(?:ei?ne )?andere stimme(?: bitte)?|(?:ändere?|wechsle?|wechsel) (?:deine |die )?stimme)$`, 'i'), 'voice', 'Hier sind meine Stimmen.'],
   [new RegExp(`^${OPEN}${YOURS} ?(?:aussehen|design)(?:[- ]?einstellungen)?$`, 'i'), 'look', 'Hier änderst du mein Aussehen.'],
   [/^(?:was kann ich (?:dir |alles )*sagen|welche befehle (?:gibt es|kennst du)|zeige?(?: mir)? (?:alle |die |deine )*(?:befehle|kommandos|beispiele|anleitung|hilfe)|anleitung)$/i, 'help', 'Hier steht, was du sagen kannst.'],
   [new RegExp(`^${OPEN}(?:deine |reapers? |die (?=app|einstellungen von))(?:app[- ]?)?einstellungen(?: von (?:dir|reaper))?(?: auf)?$|^einstellungen$`, 'i'), 'menu', 'Hier sind meine Einstellungen.'],
