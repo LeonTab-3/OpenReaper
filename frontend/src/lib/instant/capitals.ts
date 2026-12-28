@@ -1,5 +1,6 @@
 /** Capitals and whose they are: a small AI mixes them up. */
-import { asked } from './asked';
+import { asked, pick } from './asked';
+import type { Card } from './lesson';
 
 const CAPITALS: [land: string, city: string, other?: string][] = [
   ['Deutschland', 'Berlin'], ['Frankreich', 'Paris'], ['Italien', 'Rom'], ['Spanien', 'Madrid'], ['Portugal', 'Lissabon'], ['Österreich', 'Wien'], ['der Schweiz', 'Bern', 'schweiz'],
@@ -30,4 +31,9 @@ export function capitals(said: string): string | null {
   const city = text.match(WHOSE)?.[1];
   const home = city && CAPITALS.find(([, capital]) => same(capital, city));
   return home ? `${home[1]} ist die Hauptstadt von ${home[0]}.` : null;
+}
+
+export function capitalCard(random: () => number, not: string): Card {
+  const [land, city] = pick(CAPITALS.filter(([name, town]) => name !== town && `Hauptstadt von ${name}?` !== not), random);
+  return { ask: `Hauptstadt von ${land}?`, right: [city, city.replace(/-/g, ' ')], tell: `Es ist ${city}.` };
 }

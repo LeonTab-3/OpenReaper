@@ -59,7 +59,7 @@ import { ownPage } from '../lib/ownPages';
 import { calledName, onlyName, toReaper } from '../lib/names';
 import { standard } from '../lib/slang';
 import { again } from '../lib/again';
-import { endsLesson } from '../lib/instant/vocabulary';
+import { endsLesson } from '../lib/instant/lesson';
 import { bySelf } from '../lib/self';
 import { live, type Live } from '../lib/live';
 import { tip } from '../lib/tips';

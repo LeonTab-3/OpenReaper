@@ -1,9 +1,8 @@
-/** A vocabulary trainer: he asks the foreign word, you say it in German, because his ears listen in German. */
-import { asked, big, isFresh, pick, type Told } from './asked';
+/** Foreign words for the trainer (lesson.ts) and for "Was heißt Hund auf Englisch?". */
+import { asked, big, pick } from './asked';
+import type { Card } from './lesson';
 
-const KEY = 'reaper.vocabulary';
-const OTHER_GAMES = ['reaper.quiz', 'reaper.hangman'];
-const LANGUAGES = ['englisch', 'spanisch', 'französisch'] as const;
+export const LANGUAGES = ['englisch', 'spanisch', 'französisch'] as const;
 /** German (more than one answer with "/"), English, Spanish, French. No word that is an order, like Licht or Musik. */
 const WORDS = `Hund|dog|el perro|le chien
 Katze|cat|el gato|le chat
@@ -73,65 +72,13 @@ trinken|to drink|beber|boire
 schlafen|to sleep|dormir|dormir
 laufen/rennen|to run|correr|courir
 lesen|to read|leer|lire`.split('\n').map((line) => line.split('|'));
-const START = /^(?:(?:lerne?|übe?|trainiere?)(?: mit mir)? |lass uns |ich will |frag(?:e)? mich |starte? |mach(?:e)? (?:mit mir )?|teste? mich (?:in )?)?(?:ein paar |die )?(?:(englisch|spanisch|französisch)e? )?vokabel(?:n|test|trainer)(?: (?:auf |in |für )?(englisch|spanisch|französisch))?(?: ab| lernen| üben| trainieren)?$/i;
-const STOP = /^(?:(?:ich )?(?:habe )?(?:keine lust|kein bock)(?: mehr)?|stopp?|stop|aufhören|hör(?:e)? auf|fertig|schluss|ende|genug|es reicht|reicht)$/i;
-const UNKNOWN = /^(?:(?:ich )?weiß (?:ich |es )?nicht|keine ahnung|weiter|nächste[sr]?(?: wort)?|sag(?:s| es) mir|auflösen|überspringen)$/i;
-const TALK = /^(?:ja|nein|ok(?:ay)?|danke|hallo|hey|bitte|was|wie|wer|wo|warum|hä|reaper|jarvis|moment|warte|gut|cool)\b/i;
-type State = { word: string; at: number; hits: number; all: number };
 
-const isOpen = (key: string): boolean => /"open":true/.test(localStorage.getItem(key) ?? '');
-function read(): State | null {
-  try {
-    const state = JSON.parse(localStorage.getItem(KEY) ?? 'null') as State | null;
-    return state && isFresh(state.at) && !OTHER_GAMES.some(isOpen) ? state : null;
-  } catch {
-    return null;
-  }
-}
-const languageOf = (word: string): number => [1, 2, 3].find((at) => WORDS.some((row) => row[at] === word)) ?? 1;
-
-function ask(at: number, hits: number, all: number, before: string, random: () => number, not = ''): Told {
-  const word = pick(WORDS.filter((row) => row[at] !== not), random)[at];
-  localStorage.setItem(KEY, JSON.stringify({ word, at: Date.now(), hits, all }));
-  const line = `${before} Was heißt „${word}“?`.trim();
-  return { text: line };
-}
-
-function judged(state: State, isRight: boolean, random: () => number): Told {
-  const at = languageOf(state.word);
-  const [german] = WORDS.find((row) => row[at] === state.word) ?? [''];
-  return ask(at, state.hits + Number(isRight), state.all + 1, isRight ? 'Richtig.' : `„${state.word}“ heißt ${german.split('/')[0]}.`, random, state.word);
-}
-
-/** A start, a stop, or the right word. Asked before anything else, so an answer is never taken for something else. */
-export function vocabulary(said: string, random = Math.random): Told | null {
-  const text = asked(said);
-  const start = text.match(START);
-  if (start) {
-    OTHER_GAMES.forEach((key) => localStorage.setItem(key, 'null'));
-    const language = (start[1] ?? start[2] ?? 'englisch').toLowerCase() as (typeof LANGUAGES)[number];
-    return ask(LANGUAGES.indexOf(language) + 1, 0, 0, `${big(language)}. Du sagst es auf Deutsch, mit „Stopp“ hören wir auf.`, random);
-  }
-  const state = read();
-  if (!state) return null;
-  if (STOP.test(text)) {
-    localStorage.setItem(KEY, 'null');
-    return { text: `${state.hits} von ${state.all} richtig. ${state.all && state.hits === state.all ? 'Stark.' : 'Morgen sitzt es besser.'}` };
-  }
-  if (UNKNOWN.test(text)) return judged(state, false, random);
-  const row = WORDS.find((words) => words[languageOf(state.word)] === state.word);
-  const answer = text.replace(/^(?:das (?:heißt|ist) |es ist )?(?:der |die |das |ein |eine )?/i, '').toLowerCase();
-  return row?.[0].toLowerCase().split('/').includes(answer) ? judged(state, true, random) : null;
-}
-
-/** "Stopp" ends the lesson here. Everywhere else it only makes him quiet. */
-export const endsLesson = (said: string): boolean => STOP.test(asked(said)) && read() !== null;
-
-/** One or two words nobody else understood, while a question is open: a wrong answer. */
-export function wrongWord(said: string, random = Math.random): Told | null {
-  const text = asked(said);
-  const state = read();
-  return state && /^[\p{L}-]+(?: [\p{L}-]+)?$/u.test(text) && !TALK.test(text) ? judged(state, false, random) : null;
+/** The foreign word is asked and you say it in German, because his ears listen in German. */
+export function wordCard(language: (typeof LANGUAGES)[number], random: () => number, not: string): Card {
+  const at = LANGUAGES.indexOf(language) + 1;
+  const row = pick(WORDS.filter((words) => `Was heißt „${words[at]}“?` !== not), random);
+  const right = row[0].split('/');
+  return { ask: `Was heißt „${row[at]}“?`, right, tell: `„${row[at]}“ heißt ${right[0]}.` };
 }
 
 /** "Was heißt Hund auf Englisch?", also the other way round. */
