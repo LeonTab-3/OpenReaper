@@ -21,7 +21,7 @@ export function german(text: string, { items, save, secret, find }: Kept): strin
     return 'Erledigt. Ich habe alles vergessen, was ich mir merken sollte.';
   }
   if (ALL.test(text))
-    return items.length ? `Das löscht ${items.length === 1 ? 'das Einzige' : `alle ${items.length} Dinge`}, was ich mir gemerkt habe. Wenn du das willst, sag: Lösche alle Erinnerungen.` : 'Da gibt es nichts zu vergessen.';
+    return items.length ? `Das löscht ${items.length === 1 ? 'das Einzige, was' : `alle ${items.length} Dinge, die`} ich mir gemerkt habe. Wenn du das willst, sag: Lösche alle Erinnerungen.` : 'Da gibt es nichts zu vergessen.';
   const one = text.match(ONE);
   const found = one ? find(one[1]) : [];
   if (!found.length) return null;
