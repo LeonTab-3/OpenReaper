@@ -48,7 +48,7 @@ function wantsGerman(text: string): Want | null {
   }
   if (/^was (?:gibt(?:['’]?s| es) (?:heute )?neues|ist (?:(?:heute |gerade )?(?:in der welt |in deutschland )(?:los|passiert)|heute (?:los|passiert)))(?: in der welt| heute)*$/i.test(text)) return { kind: 'news', query: '' };
   if (/\b(?:nachrichten|schlagzeilen)\b/i.test(text)) return { kind: 'news', query: text.match(/\b(?:nachrichten|schlagzeilen) (?:über|zu|von|aus) (.{2,80})$/i)?.[1] ?? '' };
-  const search = text.match(/^(?:such(?:e)?(?: (?:im (?:internet|netz|web)))?(?: nach)?|google) (.{2,150})$/i);
+  const search = text.match(/^(?:such(?:e)?(?: (?:(?:im|bei|auf|mit) (?:internet|netz|web|google)))?(?: nach)?|google) (.{2,150})$/i);
   if (search) return { kind: 'web', query: search[1] };
   return FRESH.some((shape) => shape.test(text)) && !/\b(?:ich|mir|mich|mein\w*|dein\w*|du|dir|dich)\b/i.test(text) ? { kind: 'web', query: text } : null;
 }

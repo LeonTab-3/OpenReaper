@@ -19,6 +19,8 @@ const LINES: [RegExp, string[]][] = [
   [/^(?:ich habe?|heute habe? ich|ich hab) (?:heute )?geburtstag$/i, ['Alles Gute zum Geburtstag, {boss}! Heute machst du nichts, das mache ich.', 'Alles Gute, {boss}. Wieder ein Jahr dem Sensenmann entwischt.']],
   [/^(?:bin ich|findest du mich) (?:süß|hübsch|schön|cool|heiß|attraktiv|hässlich)$/i, ['Ich habe nur Augenhöhlen, {boss}. Aber du hast Stil, sonst hättest du mich nicht.']],
   [/^(?:sag|erzähl)(?: mir)? (?:irgend ?)?(?:was|etwas)$/i, ['Ich bin wach, {boss}. Und ich warte auf Arbeit.', 'Knochen, Kapuze, null Geduld. Was brauchst du?']],
+  [/^(?:funktionierst|gehst|läufst) du (?:auch )?ohne (?:internet|netz|wlan)$/i, ['Ja, {boss}. Wecker, Timer, Rechnen, Notizen, Musik und mein eigenes Gehirn brauchen kein Netz. Wetter und Nachrichten schon.']],
+  [/^(?:beleidige?|diss|roaste?) mich(?: mal)?$/i, ['Dein Bildschirm ist sauberer als deine Ausreden, {boss}.', 'Du drückst auf Schlummern, als wäre es ein Hobby.', 'Ich habe kein Gehirn aus Fleisch, und trotzdem merke ich mir mehr als du.', 'Ich würde dich ja fertigmachen, {boss}, aber das schaffst du vor dem ersten Kaffee allein.']],
   [/^(?:wo wohnst|wo lebst) du$/i, ['In deinem Handy, {boss}. Dunkel, warm, gute Verbindung.']],
   [/^wie alt bist du$/i, ['Für einen Totenkopf bin ich ziemlich frisch, {boss}.']],
   [/^(?:was ist )?deine lieblingsfarbe$|^welche farbe magst du$/i, ['Rot, wie meine Augen. Und Schwarz, wie der Hoodie.']],

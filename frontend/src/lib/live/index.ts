@@ -5,6 +5,7 @@ import { inWords } from '../plain';
 import { facts, lookup, wants } from '../skills';
 import { weatherNote } from '../weather';
 import { dayAsked, daySaid } from './days';
+import { followed, talkedAbout, weatherTopic } from './follow';
 import { moneyAsked, moneySaid } from './money';
 import { skyAsked, skyFor, skySaid } from './sky';
 import { matchSaid, sportAsked, tableSaid } from './sport';
@@ -24,19 +25,27 @@ async function weather(said: string, place: string, now: Date, signal: AbortSign
 const line = (say: string | null): Live | null => (say ? { say } : null);
 
 async function answer(said: string, now: Date, signal: AbortSignal): Promise<Live | null> {
-  const text = asked(said);
+  const whole = followed(asked(said), now);
+  const text = whole === asked(said) ? whole : asked(whole);
+  const question = text === asked(said) ? said : text;
   const day = dayAsked(text, now);
   if (day) return { say: await daySaid(day) };
   const money = moneyAsked(text);
+  if (money?.kind === 'coin') talkedAbout({ kind: 'coin' }, now);
   if (money) return line(moneySaid(await lookup(money.kind, money.query), money));
   const sport = sportAsked(text, now);
+  if (sport && 'team' in sport) talkedAbout({ kind: sport.kind }, now);
   if (sport) return line('team' in sport ? matchSaid(await lookup('matches', sport.team), sport.kind, now) : tableSaid(await lookup('table', sport.query), sport.kind));
-  const want = wants(said);
-  if (want?.kind === 'weather') return weather(text, want.query, now, signal);
+  const want = wants(question);
+  if (want?.kind === 'weather') {
+    talkedAbout(weatherTopic(text, want.query), now);
+    return weather(text, want.query, now, signal);
+  }
+  if (want?.kind === 'agenda') talkedAbout({ kind: 'agenda' }, now);
   if (want?.kind === 'agenda' || want?.kind === 'news' || want?.kind === 'briefing') {
-    const note = await facts(said, signal);
+    const note = await facts(question, signal);
     const told = inWords(note, 'de');
-    return told ? { say: isBriefing(said) ? `${now.getHours() < 11 ? 'Guten Morgen' : 'Hier ist dein Überblick'}. ${told}` : told, note } : null;
+    return told ? { say: isBriefing(question) ? `${now.getHours() < 11 ? 'Guten Morgen' : 'Hier ist dein Überblick'}. ${told}` : told, note } : null;
   }
   if (want) return null;
   const topic = wikiAsked(text);

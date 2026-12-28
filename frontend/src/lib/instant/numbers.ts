@@ -14,6 +14,11 @@ function tip(bill: number): string {
   return `Zehn Prozent sind ${money(cents / 100)}. Rund ${money(Math.ceil((Math.round(bill * 100) + cents) / 100))} insgesamt.`;
 }
 
+function cheaper(price: number, percent: number): string {
+  const off = Math.round(price * percent) / 100;
+  return `Du sparst ${money(off)} und zahlst ${money(Math.round((price - off) * 100) / 100)}.`;
+}
+
 function shared(bill: number, people: number): string | null {
   return people > 0 ? `${money(Math.ceil(Math.round(bill * 100) / people) / 100)} für jeden.` : null;
 }
@@ -53,6 +58,8 @@ function vatOn(rate: number, net: number): string {
 
 const RULES: [RegExp, (m: RegExpMatchArray, now: Date) => string | null][] = [
   [new RegExp(`^(?:wie ?viel )?trinkgeld (?:gebe ich |gibt man )?(?:bei|für|auf|von) ${EURO}$`, 'i'), (m) => tip(value(m[1]))],
+  [new RegExp(`^(?:(?:rechne?|was sind|wie ?viel (?:sind|ist)) )?(\\d{1,2}) ?(?:prozent|%) (?:rabatt|nachlass|reduziert) (?:auf|von|bei) ${EURO}$`, 'i'), (m) => cheaper(value(m[2]), Number(m[1]))],
+  [new RegExp(`^(?:(?:rechne?|was sind|wie ?viel (?:sind|ist)) )?${EURO} (?:minus|abzüglich|mit) (\\d{1,2}) ?(?:prozent|%)(?: rabatt)?$`, 'i'), (m) => cheaper(value(m[1]), Number(m[2]))],
   [new RegExp(`^(?:(?:rechne?|was sind|wie ?viel sind) )?(\\d{1,2}) ?(?:prozent|%) (?:mehrwertsteuer|mwst|umsatzsteuer) (?:auf|von|bei) ${EURO}(?: drauf)?$`, 'i'), (m) => vatOn(Number(m[1]), value(m[2]))],
   [new RegExp(`^wie ?viel (?:mehrwertsteuer|mwst|umsatzsteuer) (?:ist|sind|steckt|stecken) in ${EURO}$`, 'i'), (m) => vatIn(value(m[1]))],
   [new RegExp(`^(?:teile?|rechne?) ${EURO} (?:durch|auf|für|unter) (\\d{1,3})(?: (?:leute|personen|freunde|mann))?(?: auf)?$`, 'i'), (m) => shared(value(m[1]), Number(m[2]))],
