@@ -5,6 +5,7 @@ import { chain, runAll } from '../lib/chain';
 import { nextClause } from '../lib/clauses';
 import { runCommand } from '../lib/commands';
 import { answered } from '../lib/confirm';
+import { wantsEyes } from '../lib/everydaySaid';
 import { wantsAi, wantsOwn } from '../lib/firstAi';
 import type { Manner } from '../lib/instant/manner';
 import { intent } from '../lib/intent';
@@ -39,7 +40,7 @@ const LONGEST_OWN = 160; // behind another app its own AI thinks slowly
 const SLOW_MS = 3500;
 
 /** These need the page: its look, its settings, its workshop. */
-const needsPage = (text: string): boolean => !!(wantsLook(text) || wantsFace(text) || ownPage(text) || wantsAi(text) || wantsOwn(text) !== null || opensProjects(text) || buildRequest(text));
+const needsPage = (text: string): boolean => !!(wantsEyes(text) || wantsLook(text) || wantsFace(text) || ownPage(text) || wantsAi(text) || wantsOwn(text) !== null || opensProjects(text) || buildRequest(text));
 
 async function known(text: string, mind: Mind, signal: AbortSignal): Promise<Known | null> {
   const german = mind.settings.lang === 'de-DE';

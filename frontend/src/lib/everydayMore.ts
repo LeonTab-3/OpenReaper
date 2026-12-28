@@ -3,6 +3,7 @@ import type { Command } from './commands';
 import { seconds, SPAN } from './commandsDe';
 import { MORE_HOME } from './everydayHome';
 import { MORE_PLACES } from './everydayPlaces';
+import { SAID } from './everydaySaid';
 
 type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
 const hint = (text: string): (() => Command) => () => ({ action: 'hint', text });
@@ -41,6 +42,7 @@ const lit = (span: string): Command | null => {
 const MOODS: [RegExp, string][] = [[/lern|arbeit|konz/i, 'lofi'], [/sport|train|gym|jogg/i, 'workout'], [/entsp|chill/i, 'chillout'], [/./, 'party']];
 
 export const MORE: Rule[] = [
+  ...SAID,
   ...MORE_PLACES,
   ...MORE_HOME,
   [`(?:verlänger[en]?|stelle?|mache?) (?:den |meinen )?timer (?:um |noch )?${SPAN} (?:länger|mehr)|(?:verlängere?|verlänger) (?:den |meinen )?timer um ${SPAN}|(?:gib|mach) (?:mir )?(?:beim timer )?noch ${SPAN} (?:mehr|drauf|dazu)`, (m) => shift('timer', m[1] ?? m[2] ?? m[3])],

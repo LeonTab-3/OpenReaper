@@ -2,7 +2,7 @@ import { facts } from './facts';
 
 /** Time, date, sums, a coin, a die: answered at once and always right. A small AI is bad at sums. */
 const CLOCK = /^(?:wie spät (?:ist es|es ist|haben wir(?: es)?)|wie ?viel uhr (?:ist es|haben wir)|(?:sag mir )?die uhrzeit|uhrzeit|what(?:'s| is) the time|what time is it)(?: gerade| jetzt| now)?$/i;
-const DATE = /^(?:welche[rns]? (?:tag|datum) (?:ist|haben wir)(?: heute)?|der wievielte ist heute|den wievielten haben wir(?: heute)?|(?:was|welcher tag) ist heute(?: für ein tag)?|datum|what(?:'s| is) (?:the date|today's date)|what day is (?:it|today))$/i;
+const DATE = /^(?:(?:was für ein|welcher) (?:wochen)?tag (?:ist|haben wir)(?: es)?(?: heute)?|welche[rns]? (?:tag|datum) (?:ist|haben wir)(?: heute)?|der wievielte ist heute|den wievielten haben wir(?: heute)?|(?:was|welcher tag) ist heute(?: für ein tag)?|datum|what(?:'s| is) (?:the date|today's date)|what day is (?:it|today))$/i;
 const COIN = /^(?:wirf (?:mir )?(?:eine )?münze|münze werfen|kopf oder zahl|(?:flip|toss) a coin|heads or tails)$/i;
 const DIE = /^(?:würf(?:el|le|ele)|wirf (?:einen )?würfel|roll (?:a |the )?(?:die|dice))$/i;
 const ASKS = /^(?:(?:und )?(?:wie ?viel|was) (?:ist|sind|macht|ergibt|gibt)|rechne(?: mir)?(?: aus)?|berechne|teile?|how much is|what(?:'s| is)|calculate)\s+/i;
@@ -15,6 +15,11 @@ const CAN_DO = 'Ich rufe an, schreibe Nachrichten, schicke deinen Standort und s
 const PLACES = 6;
 
 const WORDS: [RegExp, string][] = [
+  [/\b(?:drei|3) viertel (?:von|aus)\b/gi, '(3/4)*'],
+  [/\b(?:zwei|2) drittel (?:von|aus)\b/gi, '(2/3)*'],
+  [/\b(?:die )?hälfte (?:von|aus)\b/gi, '(1/2)*'],
+  [/\b(?:ein(?:em)? )?drittel (?:von|aus)\b/gi, '(1/3)*'],
+  [/\b(?:ein(?:em)? )?viertel (?:von|aus)\b/gi, '(1/4)*'],
   [/(\d+(?:\.\d+)?)\s*(?:%|prozent|percent) (?:von|of)\s*/gi, '($1/100)*'],
   [/\b(?:die )?(?:quadrat)?wurzel (?:aus|von)|\b(?:the )?square root of/gi, 'r'],
   [/\b(?:geteilt durch|dividiert durch|durch|divided by|over)\b|[:÷]/gi, '/'],

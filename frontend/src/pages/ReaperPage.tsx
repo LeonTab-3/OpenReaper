@@ -53,6 +53,7 @@ import { setGerman, t } from '../i18n/translate';
 import { cleanForSpeech, personaExample, systemPrompt } from '../lib/persona';
 import { nextClause } from '../lib/clauses';
 import { packed, unpacked } from '../asleep/kept';
+import { wantsEyes } from '../lib/everydaySaid';
 import { ownPage } from '../lib/ownPages';
 import { calledName, onlyName, toReaper } from '../lib/names';
 import { again } from '../lib/again';
@@ -1043,6 +1044,10 @@ export function ReaperPage() {
       say({ role: 'user', text: said });
       if (LEARN_VOICE.test(text)) setTour(VOICE);
 
+      if (onPhone() && !isSynced() && !visionRef.current && wantsEyes(text)) {
+        setVision(true);
+        visionRef.current = true; // the question below already waits for the first picture
+      }
       const view = onPhone() ? cameraCommand(text, camRef.current) : null;
       if (view) {
         setVision(view !== 'off');

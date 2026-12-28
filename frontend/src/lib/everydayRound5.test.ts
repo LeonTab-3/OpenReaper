@@ -5,7 +5,9 @@ import { instant } from './instant';
 import { bedtime } from './instant/bedtime';
 import { phrases } from './instant/phrases';
 import { solve } from './instant/solve';
+import { wantsEyes } from './everydaySaid';
 import { intent } from './intent';
+import { quick } from './quick';
 import { wants } from './skills';
 
 const NOW = new Date(2026, 11, 28, 22, 30);
@@ -67,4 +69,30 @@ it('finds the way on foot, the WLAN and the plain search', () => {
   expect(first('Bin ich im WLAN')).toEqual([{ action: 'status' }]);
   expect(wants('Such bei Google nach Sneakern')).toEqual({ kind: 'web', query: 'Sneakern' });
   expect(again('Lies das nochmal vor', [{ role: 'ultron', text: 'Hallo.' }])).toBe('Hallo.');
+});
+describe('said in other words', () => {
+  it.each([
+    ['Ich brauch nen Wecker um 5 Uhr 45', { action: 'alarm', hour: 5, minute: 45 }],
+    ['Ich will mit Papa telefonieren', { action: 'call', who: 'Papa' }],
+    ['Schick eine Sprachnachricht an Max', { action: 'call', kind: 'chat', who: 'Max' }],
+    ['Lautstärke maximal', { action: 'volume', number: 100 }],
+    ['Volle Lautstärke', { action: 'volume', number: 100 }],
+    ['Ganz leise', { action: 'volume', number: 10 }],
+    ['Mach Snapchat zu', { action: 'hint' }],
+    ['Scroll runter', { action: 'hint' }],
+    ['Wie heißt die Straße hier', { action: 'whereami' }],
+    ['Hast du meine Erinnerung gespeichert', { action: 'pending', kind: 'reminder' }],
+    ['Mach Spotify auf', { action: 'open', text: 'Spotify' }],
+  ])('%s', (said, want) => expect(first(said)?.[0]).toMatchObject(want));
+});
+it('opens its eyes when you ask what it sees', () => {
+  for (const said of ['Was siehst du?', 'Reaper, was ist das hier', 'Was halte ich in der Hand', 'Starte die Kamera und sag mir was das ist', 'Guck dir das mal an', 'Was ist das für eine Pflanze?']) expect([said, wantsEyes(said)]).toEqual([said, true]);
+  for (const said of ['Was ist das Wetter', 'Öffne die Kamera', 'Was ist das beste Handy', 'Schau nach dem Wetter']) expect([said, wantsEyes(said)]).toEqual([said, false]);
+});
+it('counts in parts and knows the day', () => {
+  expect(quick('Wie viel ist ein Drittel von 90', true)).toBe('Das ist 30.');
+  expect(quick('Was ist die Hälfte von 50', true)).toBe('Das ist 25.');
+  expect(quick('Wie viel sind drei Viertel von 80', true)).toBe('Das ist 60.');
+  expect(quick('Was für ein Tag ist heute', true)).toMatch(/Heute ist/);
+  expect(instant('Was ist in 3 Stunden für eine Uhrzeit', '')?.text).toMatch(/Uhr/);
 });

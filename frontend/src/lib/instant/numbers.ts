@@ -66,6 +66,7 @@ const RULES: [RegExp, (m: RegExpMatchArray, now: Date) => string | null][] = [
   [/^teile? durch (\d+(?:,\d+)?) die (\d+(?:,\d+)?)$/i, (m) => (value(m[1]) ? `${(value(m[2]) / value(m[1])).toLocaleString('de-DE', { maximumFractionDigits: 2 })}.` : null)],
   [new RegExp(`^(?:(?:was|wie) ist (?:mein|der) )?bmi (?:bei|mit|von) ${AMOUNT} ?(?:kilo|kg|kilogramm)?(?: und| bei|,)? ${AMOUNT} ?(?:m|meter|cm|zentimeter)?(?: größe)?$`, 'i'), (m) => bmi(value(m[1]), value(m[2]))],
   [new RegExp(`^(?:welches |was für ein )?sternzeichen(?: (?:ist|hat|bin|habe|ich|man|jemand|der|am|vom))* (\\d{1,2})\\. ?(?:(\\d{1,2})\\.?|(${MONTHS.join('|')}))$`, 'i'), (m) => sign(Number(m[1]), m[2] ? Number(m[2]) - 1 : MONTHS.indexOf(m[3].toLowerCase()))],
+  [new RegExp(`^was ist (in|vor) ${SPAN} für eine uhrzeit$`, 'i'), (m, now) => clockAfter(m[2], /vor/i.test(m[1]), now)],
   [new RegExp(`^(?:wie ?viel uhr|wie spät) (?:ist|war|wird|haben wir) ?(?:es )?(in|vor) ${SPAN}$`, 'i'), (m, now) => clockAfter(m[2], /vor/i.test(m[1]), now)],
 ];
 
