@@ -8,6 +8,7 @@ final class OutLinksTests: XCTestCase {
         XCTAssertEqual(OutLinks.route(to: "Bonn", by: .bike)?.absoluteString, "https://maps.apple.com/?daddr=Bonn&dirflg=b")
         XCTAssertEqual(OutLinks.web("wikipedia.de")?.absoluteString, "https://wikipedia.de")
         XCTAssertEqual(OutLinks.web("https://github.com/a")?.absoluteString, "https://github.com/a")
+        XCTAssertEqual(OutLinks.web("https://www.amazon.de/s?k=Kopfh%C3%B6rer")?.absoluteString, "https://www.amazon.de/s?k=Kopfh%C3%B6rer")
         XCTAssertEqual(OutLinks.web("rote & blaue Schuhe")?.absoluteString, "https://duckduckgo.com/?q=rote%20%26%20blaue%20Schuhe")
         XCTAssertEqual(OutLinks.web("javascript:alert(1)")?.host, "duckduckgo.com")
         XCTAssertNil(OutLinks.web("  "))

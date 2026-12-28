@@ -23,7 +23,7 @@ it.each([
   ['Timer 1 Stunde 20', [{ action: 'timer', number: 4800 }]],
   ['Wie viel Zeit ist noch auf dem Timer', [{ action: 'pending', kind: 'timer' }]],
   ['Wie lange dauert es bis nach München mit dem Auto', [{ action: 'route', kind: 'car', text: 'München' }]],
-  ['Öffne Amazon und such Kopfhörer', [{ action: 'web', text: 'Kopfhörer bei Amazon kaufen' }]],
+  ['Öffne Amazon und such Kopfhörer', [{ action: 'web', text: 'https://www.amazon.de/s?k=Kopfh%C3%B6rer' }]],
   ['Öffne YouTube und such nach Katzen', [{ action: 'playthis', text: 'Katzen' }]],
   ['Mach es dunkler hier', [{ action: 'darker' }]],
   ['Mach einen Hotspot', [{ action: 'shortcut', text: 'Hotspot an' }]],
@@ -107,3 +107,7 @@ it('says it the way it was meant', () => {
   expect(all('Ich brauche noch Hilfe bei Mathe')).toEqual([null]);
   expect(all('Ich brauche Ruhe')).toEqual([null]);
 });
+it.each([
+  ['Such auf TikTok nach Edits', 'https://www.tiktok.com/search?q=Edits'], ['Spiel auf Netflix Stranger Things', 'https://www.netflix.com/search?q=Stranger%20Things'], ['Spiel Dark auf Netflix ab', 'https://www.netflix.com/search?q=Dark'],
+  ['Such Lasagne auf Chefkoch', 'https://www.chefkoch.de/rs/s0/Lasagne/Rezepte.html'], ['Such auf Wikipedia nach Bremen', 'https://de.wikipedia.org/w/index.php?search=Bremen'],
+])('%s', (text, address) => expect(all(text)).toMatchObject([{ action: 'web', text: address }]));

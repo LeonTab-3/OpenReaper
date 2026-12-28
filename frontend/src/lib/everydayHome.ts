@@ -1,5 +1,6 @@
 /** The house, the camera and what else people ask a phone for. Used by everydayMore.ts, before the wider rules. */
 import type { Command } from './commands';
+import { onSite, SITE } from './sites';
 import { seconds, SPAN } from './commandsDe';
 
 type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
@@ -47,5 +48,7 @@ export const MORE_HOME: Rule[] = [
   ['(?:spule?|spring) (?:mal )?.{0,24}(?:vor|zurück)', hint('Spulen darf ich in fremden Apps nicht. „Nächstes Lied“ und „Lied zurück“ gehen.')],
   [`rufe? mich in ${SPAN} an`, (m) => ({ action: 'timer', number: seconds(m[1]), text: 'Anruf' })],
   ['(?:(?:mache?|stelle?|dreh)e? )?(?:die musik |den ton |das handy )?(?:lauter|leiser|laut|leise) auf (\\d{1,3})(?: prozent| %|%)?', (m) => ({ action: 'volume', number: Math.min(LOUDEST, Number(m[1])) })],
-  ['suche?(?: mal)? (?:bei|auf) (amazon|ebay|kleinanzeigen|zalando|otto|idealo) (?:nach )?(.{2,80})', (m) => ({ action: 'web', text: `${big(m[1])} ${m[2].trim()}` })],
+  [`(?:suche?|finde?|zeige?|schaue?|guck)(?: mal)?(?: mir)? (?:bei|auf|in) ${SITE} (?:nach )?(.{2,80})`, (m) => onSite(m[1], m[2])],
+  [`(?:suche?|finde?|zeige?|schaue?|guck)(?: mal)?(?: mir)? (?:nach )?(.{2,80}?) (?:bei|auf) ${SITE}`, (m) => onSite(m[2], m[1])],
+  ['(?:spiele?|zeige?|starte?|schaue?|guck)(?: mir)? (?:auf netflix (.{2,60})|(.{2,60}?) auf netflix)(?: an| ab)?', (m) => onSite('netflix', m[1] ?? m[2])],
 ];

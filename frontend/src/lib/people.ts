@@ -135,7 +135,7 @@ function greeted(said: string): Command | null {
   for (const [shape, words] of GREETS) {
     const m = said.match(shape);
     const who = m?.[1].replace(/^(?:de[mrn]|meine[mnr]?) /i, '');
-    if (m && who && !NOBODY.test(who)) return message('whatsapp', words(m), who);
+    if (m && who && !NOBODY.test(who)) return message('whatsapp', who === SOMEONE || / und /.test(who) ? words(m).replace('wünsche dir', 'wünsche euch') : words(m), who);
   }
   const asked = said.match(/^[Ff]rage?(?: mal| bitte)* (\p{Lu}[\p{L}'’.-]*)(?: (?:etwas|was|mal was))?$/u)?.[1];
   return asked && !NOBODY.test(asked) ? { action: 'dictate', kind: 'whatsapp', who: asked, text: '' } : null;

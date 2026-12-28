@@ -15,6 +15,6 @@ it.each([
   ['Schreib der Klasse dass morgen frei ist', 'Klasse: Morgen ist frei'], ['Schreib Max dass heute Training ist', 'Max: Heute ist Training'], ['Schreib Max dass am Montag die Schule ausfällt', 'Max: Am Montag fällt die Schule aus'],
   ['Schreib Max ob er Zeit hat und ob er Lisa mitbringt', 'Max: Hast du Zeit? Bringst du Lisa mit?'], ['Schreib Max wann er kommt und was er mitbringt', 'Max: Wann kommst du? Was bringst du mit?'],
   ['Schreib Tim mit Smiley ich freu mich', 'Tim: Ich freu mich 😊'],
-  ['Wünsch Mama ein frohes neues Jahr', 'Mama: Ich wünsche dir ein frohes neues Jahr!'], ['Wünsch Oma und Opa einen guten Rutsch', 'Oma und Opa: Ich wünsche dir einen guten Rutsch!'],
+  ['Wünsch Mama ein frohes neues Jahr', 'Mama: Ich wünsche dir ein frohes neues Jahr!'], ['Wünsch Oma und Opa einen guten Rutsch', 'Oma und Opa: Ich wünsche euch einen guten Rutsch!'],
   ['Entschuldige dich bei Lisa', 'Lisa: Tut mir leid!'], ['Entschuldige dich bei Lisa für gestern', 'Lisa: Tut mir leid für gestern!'],
 ])('%s', (said, text) => expect(written(said)).toBe(text));

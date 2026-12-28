@@ -145,7 +145,7 @@ describe('a fourth round', () => {
     ['Schreib Papa wo ich bin', { who: 'Papa' }],
     ['Spiel was Chilliges', { text: 'Chillige Musik' }], ['Spiel den neuesten Song von Drake', { text: 'Drake neuester Song' }], ['Spiel den Podcast Gemischtes Hack', { text: 'Gemischtes Hack Podcast' }], ['Spiel Thunderstruck', { action: 'playthis', text: 'Thunderstruck' }],
     ['Mach lauter auf 80', { action: 'volume', number: 80 }], ['Mach das Garagentor auf', { action: 'hint', text: expect.stringContaining('„Garagentor auf“') }], ['Mach das Licht im Wohnzimmer aus', { action: 'hint', text: expect.stringContaining('„Wohnzimmer aus“') }],
-    ['Mach das Licht an', { action: 'torch', number: 1 }], ['Such bei Amazon nach Kopfhörern', { action: 'web', text: 'Amazon Kopfhörern' }], ['Scann den QR-Code', { action: 'open', text: 'Kamera' }],
+    ['Mach das Licht an', { action: 'torch', number: 1 }], ['Such bei Amazon nach Kopfhörern', { action: 'web', text: 'https://www.amazon.de/s?k=Kopfh%C3%B6rern' }], ['Scann den QR-Code', { action: 'open', text: 'Kamera' }],
     ['Ruf mich in 5 Minuten an', { action: 'timer', number: 300 }], ['Verschieb den Termin auf 15 Uhr', { action: 'hint' }], ['Habe ich neue Mails', { action: 'open', text: 'Mail' }],
   ])('%s', (text, order) => expect(understood(text)).toMatchObject([order]));
   it.each([['Wie lange noch bis Ostern', /^Noch 9\d Tage/], ['Teile 90 durch 4', /22,5/], ['Wie viel Fahrenheit sind 30 Grad', /86 Grad Fahrenheit/], ['Wie viel Liter sind eine Gallone', /3,79 Liter/], ['Hör auf', /Okay/]])('%s', (text, answer) => expect(quick(text, true, NOW)).toMatch(answer));
