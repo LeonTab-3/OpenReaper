@@ -9,7 +9,7 @@ export type Forecast = {
   daily: { temperature_2m_max: number[]; temperature_2m_min: number[]; precipitation_probability_max: number[]; weather_code: number[]; sunrise?: string[]; sunset?: string[] };
   hourly?: { time: string[]; temperature_2m: number[]; precipitation_probability: number[]; weather_code: number[] };
 };
-type Spot = { latitude: number; longitude: number; name: string; region: string[] };
+export type Spot = { latitude: number; longitude: number; name: string; region: string[] };
 
 const SKY: Record<number, string> = { 0: 'clear', 1: 'mainly clear', 2: 'partly cloudy', 3: 'overcast', 45: 'fog', 48: 'fog', 51: 'light drizzle', 53: 'drizzle', 55: 'heavy drizzle', 61: 'light rain', 63: 'rain', 65: 'heavy rain', 71: 'light snow', 73: 'snow', 75: 'heavy snow', 80: 'showers', 81: 'showers', 82: 'heavy showers', 95: 'thunderstorm', 96: 'thunderstorm with hail', 99: 'thunderstorm with hail' };
 const CITY = 'ultron.phone.city';
@@ -17,7 +17,7 @@ const DAYS = 7;
 
 export const lastCity = (): string => localStorage.getItem(CITY) || '';
 
-async function find(city: string, signal: AbortSignal): Promise<Spot | null> {
+export async function find(city: string, signal: AbortSignal): Promise<Spot | null> {
   const answer = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=${(onIos() || onAndroid()) ? 'de' : 'en'}&name=${encodeURIComponent(city)}`, { signal })).json();
   const at = answer.results?.[0];
   return at ? { latitude: at.latitude, longitude: at.longitude, name: at.name, region: [at.admin1, at.country].filter(Boolean) } : null;

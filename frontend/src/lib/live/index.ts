@@ -4,10 +4,11 @@ import { isBriefing } from '../briefing';
 import { inWords } from '../plain';
 import { facts, lookup, wants } from '../skills';
 import { weatherNote } from '../weather';
+import { airAsked, airAt, airSaid } from './air';
 import { dayAsked, daySaid } from './days';
 import { followed, talkedAbout, weatherTopic } from './follow';
 import { moneyAsked, moneySaid } from './money';
-import { skyAsked, skyFor, skySaid } from './sky';
+import { skyAsked, skyFor, skySaid, spotFor } from './sky';
 import { matchSaid, sportAsked, tableSaid } from './sport';
 import { wiki, wikiAsked } from './wiki';
 
@@ -40,6 +41,12 @@ async function answer(said: string, now: Date, signal: AbortSignal): Promise<Liv
   const sport = sportAsked(text, now);
   if (sport && 'team' in sport) talkedAbout({ kind: sport.kind }, now);
   if (sport) return looked(async () => line('team' in sport ? matchSaid(await lookup('matches', sport.team), sport.kind, now) : (tableSaid(await lookup('table', sport.query), sport.kind) ?? UNREACHED)));
+  const air = airAsked(text);
+  if (air) return looked(async () => {
+    const spot = await spotFor(air.place, signal);
+    if (!spot) return { say: air.place ? `${air.place} finde ich nicht. Welche Stadt meinst du?` : 'Für welche Stadt? Sag zum Beispiel: Ich wohne in Köln. Dann weiß ich es immer.' };
+    return { say: airSaid(air.about, spot.name, await airAt(spot, signal)) ?? `Für ${spot.name} habe ich dazu keine Werte.` };
+  });
   const want = wants(question);
   if (want?.kind === 'weather') {
     talkedAbout(weatherTopic(text, want.query), now);

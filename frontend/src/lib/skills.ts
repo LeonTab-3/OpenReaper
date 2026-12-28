@@ -59,13 +59,16 @@ function wantsGerman(text: string): Want | null {
   if (/^was (?:gibt(?:['’]?s| es) (?:heute )?neues|ist (?:(?:heute |gerade )?(?:in der welt |in deutschland )(?:los|passiert)|heute (?:los|passiert)))(?: in der welt| heute)*$/i.test(text)) return { kind: 'news', query: '' };
   const about = text.match(/^was gibt(?:['’]?s| es) (?:heute |gerade )?neues (?:in|aus|von|über|zu|bei) (?!(?:(?:der|dem|den) )?(?:welt|nachrichten|news|stadt)$)(?:der |dem |den )?(.{2,60})$/i);
   if (about) return { kind: 'news', query: about[1] };
-  if (/\b(?:nachrichten|schlagzeilen)\b/i.test(text)) return { kind: 'news', query: text.match(/\b(?:nachrichten|schlagzeilen) (?:über|zu|von|aus) (.{2,80})$/i)?.[1] ?? '' };
+  if (/\b(?:nachrichten|schlagzeilen|neuigkeiten)\b/i.test(text)) return { kind: 'news', query: text.match(/\b(?:nachrichten|schlagzeilen|neuigkeiten) (?:über|zu|von|aus) (.{2,80})$/i)?.[1] ?? '' };
   const search = text.match(/^(?:such(?:e)?(?: mal| bitte| mir)*(?: (?:(?:im|bei|auf|mit) (?:internet|netz|web|google)))?(?: nach)?|google) (.{2,150})$/i);
   if (search && !/^(?:dir|mir|uns|dich)\b/i.test(search[1])) return { kind: 'web', query: search[1] };
   return FRESH.some((shape) => shape.test(text)) && !/\b(?:ich|mir|mich|mein\w*|dein\w*|du|dir|dich)\b/i.test(text) ? { kind: 'web', query: text } : null;
 }
 /** Sports, prices, who is in office: what an AI learned long ago would be wrong. */
 const FRESH = [
+  /^(?:(?:die |das |der |aktuelle[rn]? )*(?:lottozahlen|unwetterwarnung(?:en)?|gold ?preis|silber ?preis|öl ?preis|kinoprogramm|fernsehprogramm|tv[- ]programm)|\p{L}+[- ]aktie(?:nkurs)?|aktie (?:von )?.{2,30})(?: (?:heute|gerade|(?:für|in|von) .{2,30}))*$/iu,
+  /^wann ist das nächste .{0,12}spiel\b|^wer ist (?:der|die) (?:reichste|beste(?! freund)|bestbezahlte|schnellste|älteste|meistgehörte) .{3,60}$|^(?:was|welches|welcher) ist (?:das|der) (?:beste|neueste|schnellste|billigste) (?:handy|smartphone|iphone|auto|laptop|tablet|spiel|konsole|kopfhörer)\b/i,
+  /^was (?:läuft|kommt|gibt es) (?:gerade |heute |neu |neues )*(?:auf|bei|im) (?:netflix|disney\S*|prime|amazon prime|kino|fernsehen|tv)\b/i,
   /^(?:wie (?:hat|haben|steht es bei|spielt)|gegen wen spielt|wann spielt|wo spielt) .{3,60}(?:gespielt|gewonnen|verloren|$)/i,
   /^wer (?:hat .{3,60} gewonnen|ist (?:gerade |aktuell |derzeit |momentan )?(?:(?:der|die) )?(?:neue[rn]? )?(?:bundes|deutsche|us|amerikanische|französische)?[- ]?(?:kanzler|präsident|minister|weltmeister|meister|papst|bürgermeister|trainer)\w*.*)$/i,
   /\b(?:bundesliga|champions league|dfb|formel 1)\b.*\b(?:tabelle|ergebnis\w*|spielstand|heute|gestern)\b|\b(?:tabelle|ergebnis\w*|spielstand)\b.*\b(?:bundesliga|champions league|dfb)\b/i,
