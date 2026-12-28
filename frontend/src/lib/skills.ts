@@ -61,6 +61,7 @@ const FRESH = [
   /^wie ?viel (?:ist|sind) [\d.,]+ (?:euro|dollar|pfund|franken|yen|lira|bitcoin|zloty) in (?:euro|dollar|pfund|franken|yen|lira|bitcoin|zloty)$/i,
   /^was (?:läuft|kommt) (?:heute |gerade |jetzt |am \w+ )*(?:im|in den?) (?:fernsehen|tv|kino|kinos)(?: heute| abend)*$/i,
   /^wie (?:steht|ist) (?:es um )?(?:(?:der|die|das) )?(?:dax|dow jones|nasdaq|goldpreis|gold|ölpreis|\p{L}+[- ]?aktie)$/iu,
+  /^wann (?:sind|beginnen|starten|enden|fangen) (?:die |wieder )*(?:nächsten )?\p{L}*ferien\b.*$/iu,
   /^wann (?:kommt|erscheint|startet) .{3,60}(?:raus|heraus|ins kino|$)/i,
 ];
 

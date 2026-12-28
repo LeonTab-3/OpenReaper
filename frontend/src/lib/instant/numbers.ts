@@ -41,8 +41,20 @@ function clockAfter(span: string, isPast: boolean, now: Date): string | null {
   return `${isPast ? 'Da war' : 'Dann ist'} es ${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')} Uhr.`;
 }
 
+const VAT = 19;
+function vatIn(gross: number): string {
+  const net = Math.round((gross * 10_000) / (100 + VAT)) / 100;
+  return `Bei ${VAT} Prozent stecken ${money(Math.round((gross - net) * 100) / 100)} Mehrwertsteuer drin, netto sind es ${money(net)}.`;
+}
+function vatOn(rate: number, net: number): string {
+  const tax = Math.round(net * rate) / 100;
+  return `${money(tax)} Mehrwertsteuer, zusammen ${money(net + tax)}.`;
+}
+
 const RULES: [RegExp, (m: RegExpMatchArray, now: Date) => string | null][] = [
   [new RegExp(`^(?:wie ?viel )?trinkgeld (?:gebe ich |gibt man )?(?:bei|für|auf|von) ${EURO}$`, 'i'), (m) => tip(value(m[1]))],
+  [new RegExp(`^(?:(?:rechne?|was sind|wie ?viel sind) )?(\\d{1,2}) ?(?:prozent|%) (?:mehrwertsteuer|mwst|umsatzsteuer) (?:auf|von|bei) ${EURO}(?: drauf)?$`, 'i'), (m) => vatOn(Number(m[1]), value(m[2]))],
+  [new RegExp(`^wie ?viel (?:mehrwertsteuer|mwst|umsatzsteuer) (?:ist|sind|steckt|stecken) in ${EURO}$`, 'i'), (m) => vatIn(value(m[1]))],
   [new RegExp(`^(?:teile?|rechne?) ${EURO} (?:durch|auf|für|unter) (\\d{1,3})(?: (?:leute|personen|freunde|mann))?(?: auf)?$`, 'i'), (m) => shared(value(m[1]), Number(m[2]))],
   [/^teile? durch (\d+(?:,\d+)?) die (\d+(?:,\d+)?)$/i, (m) => (value(m[1]) ? `${(value(m[2]) / value(m[1])).toLocaleString('de-DE', { maximumFractionDigits: 2 })}.` : null)],
   [new RegExp(`^(?:(?:was|wie) ist (?:mein|der) )?bmi (?:bei|mit|von) ${AMOUNT} ?(?:kilo|kg|kilogramm)?(?: und| bei|,)? ${AMOUNT} ?(?:m|meter|cm|zentimeter)?(?: größe)?$`, 'i'), (m) => bmi(value(m[1]), value(m[2]))],

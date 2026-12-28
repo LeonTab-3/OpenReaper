@@ -39,6 +39,6 @@ export const changeRequest = (said: string): string | null => {
   return CHANGE.test(text) || BETTER.test(text) || PAINT.test(text) || PART.test(text) ? text : null;
 };
 
-const OPENS = new RegExp(`^${ASK}(?:zeige?|öffne|wo (?:sind|ist)|starte?) (?:mir )?(?:mal )?(?:meine?|alle|die|das|unsere?) (projekte|dateien|projektordner|(?:letzte )?projekt|web ?seite|web ?site|home ?page)[.!?]*$`, 'iu');
+const OPENS = new RegExp(`^${ASK}(?:zeige?|öffne|wo (?:sind|ist)|starte?) (?:mir )?(?:mal )?(?:meine?|alle|die|das|unsere?) (projekte|dateien|projektordner|(?:letztes? )?projekt|web ?seite|web ?site|home ?page)[.!?]*$`, 'iu');
 /** "Zeig meine Projekte". */
 export const opensProjects = (said: string): boolean => OPENS.test(said.trim());

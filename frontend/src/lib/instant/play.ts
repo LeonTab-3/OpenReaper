@@ -54,7 +54,7 @@ export function play(said: string, random = Math.random): Told | null {
     localStorage.setItem(NUMBER, '0');
     return only(Number(wanted) ? `Es war die ${wanted}.` : null);
   }
-  if (/^(?:(?:erzähl(?:e)?|sag|kennst du)(?: mir| uns)? )?(?:noch )?(?:einen|ein|nen)? ?(?:witz|flachwitz)(?: erzählen)?$|^bring mich zum lachen$|^noch (?:einen|ein)$/i.test(text)) return only(pick(JOKES, random));
+  if (/^(?:(?:erzähl(?:e)?|sag|mach(?:e)?|kennst du)(?: mir| uns)? )?(?:noch )?(?:einen|ein|nen)? ?(?:witz|flachwitz)(?: erzählen)?$|^bring mich zum lachen$|^noch (?:eine[nr]|ein)$/i.test(text)) return only(pick(JOKES, random));
   if (/^(?:(?:erstell(?:e)?|generier(?:e)?|mach(?:e)?|gib|erzeug(?:e)?)(?: mir)? )(?:ein )?(?:neues )?(?:sicheres |starkes )?passwort(?: mit \d{1,2} (?:zeichen|stellen|buchstaben))?$/i.test(text)) return password(Number(text.match(/\d+/)?.[0] ?? LENGTH));
   if (/^(?:ja oder nein|sag ja oder nein)$/i.test(text)) return only(pick(ORACLE, random));
   const to = Number(text.match(/^zähle? (?:(?:von (?:1|eins) )?bis) (\d{1,2})$/i)?.[1] ?? 0);

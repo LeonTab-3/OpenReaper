@@ -9,10 +9,10 @@ export const isBriefing = (said: string): boolean => BRIEFING.test(said);
 
 // Only questions about your own days: reading the calendar shows it to the AI you chose.
 const AGENDA = [
-  /\bsteht (?:(?:denn|heute|früh|abend|morgen|übermorgen|diese|nächste|woche|bei mir) ?)+an\b/i,
+  /\bsteht (?:(?:denn|heute|früh|abend|morgen|übermorgen|am|(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch|diese|nächste|woche|bei mir) ?)+an\b/i,
   /\b(?:habe? ich|hab ich|ist mein|sind meine|zeig mir meine?n?|do i have|when is my|what(?:['’]s| is| are) my|show me my)\b.*\b(?:termine?|kalender|meetings?|appointments?|calendar|schedule|agenda)\b/i,
   /\b(?:termine?|meetings?|appointments?)\b.*\b(?:habe? ich|hab ich|do i have)\b/i,
-  /\bhabe? ich (?:denn |heute |morgen |übermorgen |diese woche |am wochenende |was |etwas |noch |schon )*(?:vor|geplant|zeit|frei|was vor)\b/i,
+  /\bhabe? ich (?:denn |heute |morgen |übermorgen |diese woche |am wochenende |am (?:mon|diens|donners|frei|sams|sonn)tag |am mittwoch |was |etwas |noch |schon )*(?:vor|geplant|zeit|frei|was vor)\b/i,
   /\bbin ich (?:heute |morgen |übermorgen |am wochenende )+(?:frei|verplant)\b/i,
   /\b(?:in|on) (?:meinem|my) (?:kalender|calendar|schedule)\b/i,
 ];
@@ -21,7 +21,7 @@ export function wantsAgenda(said: string): Day | null {
   if (!AGENDA.some((a) => a.test(said))) return null;
   const text = said.replace(/\b(?:guten morgen|heute morgen|good morning)\b/gi, (m) => (/heute/i.test(m) ? 'heute' : ''));
   if (/\b(?:heute|today|tonight)\b/i.test(text)) return 'today';
-  if (/übermorgen|\b(?:woche|week|nächste[rsn]?|next)\b/i.test(text)) return 'week';
+  if (/übermorgen|\b(?:(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch)\b|\b(?:woche|week|nächste[rsn]?|next)\b/i.test(text)) return 'week';
   return /\b(?:morgen|tomorrow)\b/i.test(text) ? 'tomorrow' : 'today';
 }
 

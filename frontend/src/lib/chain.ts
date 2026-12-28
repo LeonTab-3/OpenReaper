@@ -3,6 +3,7 @@ import { parseCommand, runCommand, type Command } from './commands';
 import { intent } from './intent';
 import { later } from './later';
 import { onAndroid, onIos } from './platform';
+import { several, together } from './several';
 import { SWITCH } from './switches';
 
 const MOST = 4;
@@ -26,10 +27,28 @@ function apart(said: string): string[] {
   return shared ? shared[2].split(/, | und | and /i).map((name) => `${name} ${shared[3]}`) : said.replace(NAME, '').split(NEXT).filter(Boolean);
 }
 
+const CALL_AND_TELL = /^(rufe? .{2,40}? an) und (?:sag|erzähl|frag)e? (?:ihm|ihr|ihnen) .+$/iu;
+const WRITE_THEN_CALL = /^(.{8,}?),? und (?:dann |danach )?([Rr]ufe? (?:dann |danach )?(\p{Lu}[\p{L}'’.-]*(?: \p{Lu}[\p{L}'’.-]*)?) an)$/u;
+/** Two orders for two people. Only one can leave the app, and the other must not end up in the message. */
+function twoPeople(said: string, now: Date): Command[] | null {
+  const text = said.replace(NAME, '').replace(/[\s.!?]+$/, '');
+  const hint = (words: string): Command => ({ action: 'hint', text: words, lang: 'de' });
+  const spoken = text.match(CALL_AND_TELL);
+  const call = spoken && (parseCommand(spoken[1], false, now) ?? intent(spoken[1], now));
+  if (call?.action === 'call') return [hint('Ich wähle, reden musst du selbst.'), call];
+  const both = text.match(WRITE_THEN_CALL);
+  const letter = both && (parseCommand(both[1], false, now) ?? intent(both[1], now));
+  return both && letter?.action === 'message' ? [hint(`Erst die Nachricht. Danach sag: Ruf ${both[3]} an.`), letter] : null;
+}
+
 /** The commands in the sentence, in the order they are done. Null when it is for the AI. */
 export function chain(said: string, now = new Date(), linked = false): Command[] | null {
   const then = !linked && onIos() ? later(said, now) : null;
   if (then) return [then];
+  const split = !linked && onIos() ? twoPeople(said, now) : null;
+  if (split) return split;
+  const many = !linked && onIos() ? several(said, now) : null;
+  if (many) return many;
   const whole = parseCommand(said, linked, now);
   if (linked || !(onIos() || onAndroid()) || (whole && OWN_WORDS.has(whole.action))) return whole && [whole];
   if (!whole && OWN_WORDS.has(intent(said, now)?.action ?? '')) return null; // the whole sentence is one message
@@ -58,5 +77,5 @@ export async function runAll(commands: Command[]): Promise<string | null> {
   }
   if (!said.length) return null;
   const rest = commands.length > said.length ? [commands[0].lang === 'de' ? 'Der Rest ging nicht.' : 'The rest didn’t work.'] : [];
-  return [...said, ...rest].join(' ');
+  return [together(said), ...rest].join(' ');
 }

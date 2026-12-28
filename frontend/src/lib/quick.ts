@@ -88,7 +88,7 @@ export function quick(said: string, german: boolean, now = new Date()): string |
   if (german && CAN.test(text)) return CAN_DO;
   if (COIN.test(text)) return german ? ['Kopf.', 'Zahl.'][pick(2)] : ['Heads.', 'Tails.'][pick(2)];
   if (DIE.test(text)) return german ? `Eine ${1 + pick(6)}.` : `A ${1 + pick(6)}.`;
-  if (german && /^(?:wirf |würf(?:el|le) )(?:mit )?(?:zwei|2) würfeln?$|^(?:zwei|2) würfel$/i.test(text)) {
+  if (german && /^(?:wirf |würf(?:el|le) )(?:mit )?(?:zwei|2) würfeln?$|^(?:zwei|2) würfel$|^würf(?:el|le) (?:zwei|2) ?mal$/i.test(text)) {
     const [a, b] = [1 + pick(6), 1 + pick(6)];
     return `${a} und ${b}, zusammen ${a + b}.`;
   }
