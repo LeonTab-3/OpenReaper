@@ -3,19 +3,19 @@ import AppIntents
 /// What Siri, the Action button or a shortcut may tell Reaper. The page picks it up once it is ready.
 @MainActor
 enum Calls {
-    private static var waiting: String?
+    private static var waiting: (question: String, until: Date)?
     /// Tells the page that something waits, when there is a page already.
     static var onCall: (() -> Void)?
 
     /// `question`: "" just starts to listen.
-    static func make(_ question: String) {
-        waiting = question
+    static func make(_ question: String, for seconds: TimeInterval = .infinity) {
+        waiting = (question, seconds.isFinite ? Date().addingTimeInterval(seconds) : .distantFuture)
         onCall?()
     }
 
     static func take() -> String? {
         defer { waiting = nil }
-        return waiting
+        return waiting.flatMap { $0.until > Date() ? $0.question : nil }
     }
 }
 

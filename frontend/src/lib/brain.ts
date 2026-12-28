@@ -370,7 +370,7 @@ export const ownAnswers = async (link: PhoneLink): Promise<boolean> => !link.own
 export const restOwn = (): Promise<void> => invoke<void>('plugin:reaperbrain|gemmarest').catch(() => undefined);
 /** Load Gemma before you ask, when it is the one that will answer. */
 export async function warmGemma(link: PhoneLink, settings?: OwnSettings): Promise<void> {
-  if (link.ownOff) return;
+  if (link.ownOff) return restOwn();
   const g = await gemmaState();
   if (g.state !== 'ready' || g.lowMemory) return;
   if (link.gemmaFirst || !navigator.onLine || !cloudNames(link).length) await invoke('plugin:reaperbrain|gemmawarm', settings && (onIos() || onAndroid()) ? ownOpening(settings) : {}).catch(() => undefined);

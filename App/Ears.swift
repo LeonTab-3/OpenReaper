@@ -24,6 +24,8 @@ final class Ears {
     func listen(language: String) async throws -> String { try await hear(language, needsName: false) }
 
     /// Waits as long as it takes until somebody calls Reaper. The sentence from its name on.
+    var isListening: Bool { waiting != nil }
+
     func waitForName(language: String) async throws -> String { try await hear(language, needsName: true) }
 
     private func hear(_ language: String, needsName: Bool) async throws -> String {

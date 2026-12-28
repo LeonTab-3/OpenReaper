@@ -40,10 +40,11 @@ final class Mind {
     private var halt = Halt()
     private var asked = 0
     private var answers = 0
-    private var isBusy: Bool { answers > 0 }
+    var isBusy: Bool { answers > 0 }
     private var isAway = false // another app is in front
     private var opening: ChatFormat.Opening?
     private var graphicsFailed = false
+    private var isResting = false // you switched it off
 
     init(files: MindFiles) {
         self.files = files
@@ -70,6 +71,7 @@ final class Mind {
     /// Loads it and reads the rules ahead, so the first answer comes at once.
     func warm(_ opening: ChatFormat.Opening) async {
         self.opening = opening
+        isResting = false
         guard !isBusy, let brain = files.brain else { return }
         let halt = self.halt
         _ = try? await think(brain, place, halt) { mind in try mind.prepare(opening) { halt.isOn } }
@@ -82,6 +84,21 @@ final class Mind {
             try await think(model, place, Halt()) { _ in }
             return nil
         } catch { return Self.words(for: error, isNew: true) }
+    }
+
+    /// Switched off: it answers nobody and gives its memory back.
+    func rest() {
+        isResting = true
+        stop()
+        forget()
+    }
+
+    /// Without the page it knows the rules from the last time.
+    var canAnswerAlone: Bool { !isResting && opening != nil && files.brain != nil }
+
+    func answerAlone(_ ask: String, talk: [ChatFormat.Turn], longest: Int, onText: @escaping @MainActor (String) -> Void) async throws {
+        guard canAnswerAlone, let opening else { throw Refusal("My own AI isn’t on this phone yet.") }
+        try await answer(.init(opening: opening, talk: talk, ask: ask, picture: nil, longest: longest), onText: onText)
     }
 
     /// Stops the answer that is being given.
@@ -98,6 +115,7 @@ final class Mind {
         let mine = asked
         answers += 1
         opening = q.opening
+        isResting = false
         defer {
             answers -= 1
             if isAway { forgetSoon() }

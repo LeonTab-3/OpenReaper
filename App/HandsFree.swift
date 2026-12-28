@@ -13,7 +13,15 @@ final class HandsFree {
     private var lastSign = Date.distantPast // of life, from the page
     private var pulse: Task<Void, Never>?
     private static let beat: Duration = .seconds(8)
-    private static let patience: Duration = .seconds(4)
+    private static let patience: TimeInterval = 2.5
+    private static let shortPatience: TimeInterval = 1
+    private static let mostMisses = 2
+    private var slept = false
+    private var isLost = false // a phone call has the microphone
+    private var misses = 0
+    /// Nobody listens or talks, and the page can't: somebody has to take over.
+    var onSilence: (() -> Void)?
+    var isQuiet: () -> Bool = { false }
 
     init(ears: Ears) {
         self.ears = ears
@@ -52,26 +60,41 @@ final class HandsFree {
     private func check() {
         guard isOn else { return }
         if ears.microphone.isDeaf, ears.microphone.revive() { back() }
-        if UIApplication.shared.applicationState == .background { keepAwake(page) }
+        guard isBehind else { return misses = 0 }
+        keepAwake(page)
+        Task { await lookAfter() }
     }
 
-    /// Somebody called Reaper. Should iOS have put the page to sleep, this wakes it, or says so: never silence.
-    func called(_ sentence: String, _ p: Phrases, say: @escaping @MainActor (String) async -> Void) {
-        guard isOn, UIApplication.shared.applicationState == .background else { return }
+    /// The page fell asleep in the middle of an answer: without this Reaper would stay deaf until you open it.
+    private func lookAfter() async {
+        guard !isLost, isQuiet() else { return misses = 0 }
+        misses = await answers(within: Self.patience) ? 0 : misses + 1
+        guard misses >= Self.mostMisses, isOn, isBehind, isQuiet() else { return }
+        misses = 0
+        slept = true
+        onSilence?()
+    }
+
+    /// Whether iOS has put the page to sleep. A look at it often wakes it.
+    func pageSleeps() async -> Bool {
+        guard isOn, isBehind else { return false }
         keepAwake(page)
+        slept = await !answers(within: slept ? Self.shortPatience : Self.patience)
+        return slept && isBehind
+    }
+
+    private var isBehind: Bool { UIApplication.shared.applicationState == .background }
+
+    private func answers(within patience: TimeInterval) async -> Bool {
         let asked = Date()
         Task { [weak self] in
             if (try? await self?.page?.callAsyncJavaScript("return true", contentWorld: .page)) != nil { self?.lastSign = Date() }
         }
-        Task {
-            try? await Task.sleep(for: Self.patience)
-            guard lastSign < asked, UIApplication.shared.applicationState == .background else { return }
-            note("asleep", body: p.say("You said: \(sentence). Tap here and I answer.", "Du hast gesagt: \(sentence). Tipp hier, dann antworte ich."))
-            await say(p.say("I heard you, but iOS put me to sleep. Tap the message.", "Ich habe dich gehört, Boss, aber iOS hat mich schlafen gelegt. Tipp auf die Nachricht."))
-        }
+        while lastSign < asked, Date().timeIntervalSince(asked) < patience { try? await Task.sleep(for: .milliseconds(50)) }
+        return lastSign >= asked
     }
 
-    private func note(_ id: String, body: String) {
+    static func note(_ id: String, body: String) {
         let content = UNMutableNotificationContent()
         content.title = "Reaper"
         content.body = body
@@ -80,6 +103,7 @@ final class HandsFree {
 
     /// In front again: whatever took the microphone away meanwhile, the page listens again.
     private func back() {
+        isLost = false
         guard isOn else { return }
         page?.evaluateJavaScript("window.dispatchEvent(new Event('reaper-front'))", completionHandler: nil)
     }
@@ -87,7 +111,8 @@ final class HandsFree {
     /// A phone call took the microphone, and iOS gives it back only in front.
     private func lost() {
         guard isOn else { return }
-        note("deaf", body: NSLocalizedString("deaf", comment: ""))
+        isLost = true
+        Self.note("deaf", body: NSLocalizedString("deaf", comment: ""))
         ears.stop()
     }
 }

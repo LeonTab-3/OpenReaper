@@ -4,7 +4,7 @@ import type React from 'react';
 import { useNavigate } from 'react-router';
 import { ChevronDown, Crosshair, Eye, History, LayoutGrid, Mic, MicOff, Send, Settings2, Square, X } from 'lucide-react';
 import { authHeaders, fetchReaperDiagnostics, synthesizeSpeech, transcribeAudio } from '../lib/api';
-import { cameraCommand, checkLink, fetchHistory, hub, isSynced, listenOnce, loadLink, logTurn, askedLook, onPhone, prepareNative, saveLink, setHandsFree, shownLook, speakNative, stopNative, takeCall, waitForName, type Cam, type PhoneLink } from '../lib/phone';
+import { cameraCommand, checkLink, fetchHistory, hub, isSynced, listenOnce, loadLink, logTurn, askedLook, onPhone, prepareNative, saveLink, setHandsFree, shownLook, speakNative, stopNative, takeCall, waitForName, type Cam, type Missed, type PhoneLink } from '../lib/phone';
 import { drawSphere, fire, makeMesh } from '../lib/neuralSphere';
 import { isHindi, replyIn } from '../lib/language';
 import { isBargeIn, isPastEcho, shouldBargeIn, STOP_WORDS } from '../lib/echo';
@@ -891,7 +891,11 @@ export function ReaperPage() {
     const mine = ++waitRef.current;
     openRef.current = false;
     go('idle');
-    void waitForName(settingsRef.current.lang).then(
+    const catchUp = (missed: Missed[]) => {
+      setLog((l) => [...l, ...missed.flatMap(({ asked, said }): Line[] => [{ role: 'user', text: asked }, { role: 'ultron', text: said }])]);
+      historyRef.current.push(...missed.flatMap(({ asked, said }) => [{ role: 'user', content: asked }, { role: 'assistant', content: said }]));
+    };
+    void waitForName(settingsRef.current.lang, catchUp).then(
       (said) => {
         if (mine !== waitRef.current || !alwaysOn(settingsRef.current) || phaseRef.current !== 'idle') return;
         if (!said) return void setTimeout(() => mine === waitRef.current && phaseRef.current === 'idle' && waitForCall(tries + 1), Math.min(30_000, 1_000 * 2 ** tries));

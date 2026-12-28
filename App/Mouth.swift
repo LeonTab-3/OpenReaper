@@ -19,6 +19,8 @@ final class Mouth: NSObject, AVSpeechSynthesizerDelegate {
         reaper.warm()
     }
 
+    var isTalking: Bool { !speaking.isEmpty || reaperTalks > 0 }
+
     /// The next sentence, made while this one is still heard.
     func prepare(_ text: String, language: String, male: Bool, speed: Double) {
         if VoiceScript.speaks(language: language, male: male) { reaper.prepare(text, speed: speed) }

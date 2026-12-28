@@ -20,12 +20,22 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     private let mind = Mind(files: .shared)
     private lazy var handsFree = HandsFree(ears: ears)
     private let commands = InstantCommands()
+    private lazy var standIn = StandIn(mind: mind, commands: commands) { [weak self] text in
+        guard let self else { return }
+        await self.mouth.speak(text, language: self.language, male: self.isMale, speed: self.speed)
+    }
+    private var (language, speed, isMale) = ("de-DE", 1.0, true) // as the page last wanted it
     private let agenda = Agenda()
     private weak var webView: WKWebView?
     private var thinking: UInt32? // the answer Reaper's own AI is giving
 
     func attach(_ webView: WKWebView) {
         self.webView = webView
+        handsFree.isQuiet = { [weak self] in
+            guard let self else { return false }
+            return !self.ears.isListening && !self.mouth.isTalking && !self.mind.isBusy
+        }
+        handsFree.onSilence = { [weak self] in self?.takeOver() }
         Calls.onCall = { [weak webView] in webView?.evaluateJavaScript("window.dispatchEvent(new Event('reaper-call'))", completionHandler: nil) }
     }
 
@@ -85,6 +95,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             return ["text": try await ears.listen(language: a.lang)]
         case "speak":
             let a: Speak = try read(args)
+            (speed, isMale) = (a.rate, a.male)
             await mouth.speak(a.text, language: a.lang, male: a.male, speed: a.rate)
             return nil
         case "prepare":
@@ -94,11 +105,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         case "wake": // answers when somebody called Reaper
             let a: Listen = try read(args)
             mouth.rest()
-            let sentence = try await ears.waitForName(language: a.lang)
-            if !sentence.isEmpty {
-                handsFree.called(sentence, Phrases(code: String(a.lang.prefix(2)))) { [mouth] in await mouth.speak($0, language: a.lang, male: true, speed: 1) }
-            }
-            return ["text": sentence]
+            language = a.lang
+            let sentence = try await hearWhileAsleep(first: try await ears.waitForName(language: a.lang))
+            return ["text": sentence, "missed": standIn.takeMissed()]
         case "handsfree":
             let a: Awake = try read(args)
             handsFree.turn(a.on, page: webView)
@@ -111,6 +120,28 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             let a: Picture = try read(args)
             return ["text": try QRReader.text(gray: a.gray, width: a.width)]
         default: throw Refusal("Unknown command")
+        }
+    }
+
+    /// While iOS keeps the page asleep, Reaper answers here and listens again. Gives the first sentence the page can hear itself.
+    private func hearWhileAsleep(first: String) async throws -> String {
+        var sentence = first
+        while !sentence.isEmpty, await handsFree.pageSleeps() {
+            await standIn.answer(sentence, Phrases(code: String(language.prefix(2))))
+            mouth.rest()
+            sentence = try await ears.waitForName(language: language)
+        }
+        return sentence
+    }
+
+    /// The page fell asleep before it had answered: Reaper says so, and listens itself from here on.
+    private func takeOver() {
+        Task {
+            let p = Phrases(code: String(language.prefix(2)))
+            await mouth.speak(p.say("I dozed off for a moment. Ask me again.", "Ich war kurz weg. Frag mich nochmal."), language: language, male: isMale, speed: speed)
+            guard !ears.isListening, let sentence = try? await ears.waitForName(language: language),
+                  let mine = try? await hearWhileAsleep(first: sentence), !mine.isEmpty else { return }
+            Calls.make(mine)
         }
     }
 
@@ -157,9 +188,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             mind.stop()
             mind.forget()
             MindFiles.shared.delete()
-        case "gemmarest": // switched off: it gives its memory back
-            mind.stop()
-            mind.forget()
+        case "gemmarest": mind.rest()
         case "ownmodel": return ["picked": try await OwnModel.pick(over: webView, mind: mind)]
         case "ownmodeldelete":
             mind.stop()
