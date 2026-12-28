@@ -3,6 +3,10 @@ import { asked } from './asked';
 
 const HOW = String.raw`(?:wie (?:mache?|kann|geht|lösche?|ändere?|wechs(?:el|le)|stelle?|nehme?|scanne?|teile?|verstecke?|blockiere?|erstelle?)(?: ich| man)? (?:das |mit )?|zeig(?:e)? mir,? wie (?:ich|man) )`;
 const HELP: [RegExp, string][] = [
+  [/^(?:mein |das )?(?:internet|wlan|wifi) (?:geht|funktioniert|läuft|klappt) (?:gerade |schon wieder )?nicht(?: mehr)?$|^ich habe? kein (?:internet|netz|wlan)$/i, 'Mach den Flugmodus kurz an und wieder aus. Hilft das nicht, starte den Router neu. Wecker, Timer und Rechnen kann ich auch ohne Netz.'],
+  [/^(?:mein )?(?:handy|iphone|speicher) ist (?:fast |ganz )?voll$|^ich habe? keinen speicher(?:platz)?(?: mehr)?$/i, 'Einstellungen, Allgemein, iPhone-Speicher: Da steht, was am meisten Platz frisst. Meist sind es Videos. In Fotos liegt Gelöschtes noch 30 Tage unter „Zuletzt gelöscht“.'],
+  [/^(?:mein )?(?:handy|iphone) (?:ist|wird) (?:so |total |sehr |zu )?heiß$/i, 'Nimm es vom Ladekabel, zieh die Hülle ab und leg es in den Schatten. Nicht in den Kühlschrank, da bildet sich Wasser.'],
+  [/^ich (?:habe? mein (?:handy|iphone) verloren|finde mein (?:handy|iphone) nicht)$|^mein (?:handy|iphone) (?:ist weg|wurde geklaut|ist geklaut)$/i, 'Öffne auf einem anderen Gerät icloud.com/find. Da siehst du es auf der Karte, lässt es klingeln oder sperrst es als verloren.'],
   [new RegExp(`^${HOW}?(?:einen |nen |ein )?(?:screenshot|bildschirmfoto)(?: machen| mache| macht)?$|^mache? (?:mir )?(?:einen |nen )?screenshot$`, 'i'), 'Drück die Seitentaste und Lauter gleichzeitig kurz. Bei einem iPhone mit Home-Taste: Seitentaste und Home.'],
   [new RegExp(`^${HOW}?(?:meinen |den )?bildschirm (?:aufnehmen|filmen|aufzeichnen)$|^${HOW}(?:eine )?bildschirmaufnahme(?: machen| starten)?$`, 'i'), 'Wisch von oben rechts herunter und tipp auf den Kreis mit dem Punkt. Fehlt er, füge im Kontrollzentrum „Bildschirmaufnahme“ hinzu.'],
   [new RegExp(`^${HOW}(?:eine |die )?apps?(?: löschen| deinstallieren)?$|^wie (?:deinstalliere|entferne) ich (?:eine )?app$`, 'i'), 'Halt das Symbol gedrückt, bis das Menü kommt, dann „App entfernen“ und „App löschen“.'],

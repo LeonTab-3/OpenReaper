@@ -7,3 +7,4 @@ it.each([
   ['Mein Handy reagiert nicht mehr', 'Apfel'], ['Wie blockiere ich eine Nummer', 'blockieren'], ['Gibt es ein Update', 'Datei'],
 ])('%s', (said, part) => expect(howTo(said) ?? '').toContain(part));
 it.each(['Lösch den Wecker', 'Wie mache ich Pfannkuchen', 'Mein Handy ist neu', 'Lösch die Einkaufsliste'])('leaves "%s" alone', (said) => expect(howTo(said)).toBeNull());
+it.each([['Mein Internet geht nicht', 'Flugmodus'], ['Mein Handy ist voll', 'iPhone-Speicher'], ['Mein Handy ist so heiß', 'Schatten'], ['Ich hab mein Handy verloren', 'icloud.com/find']])('helps with "%s"', (said, part) => expect(howTo(said) ?? '').toContain(part));

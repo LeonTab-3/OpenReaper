@@ -15,6 +15,14 @@ const FACTS = [
 const PUSH = ['Los, {boss}. Such dir die eine Sache, die heute zählt, und fang jetzt an. Ich stell dir gern einen Timer auf 25 Minuten.', '{boss}, du hast schon Schlimmeres geschafft. Aufstehen, Wasser trinken, erster Schritt.', 'Keiner kommt und macht es für dich, {boss}. Gute Nachricht: Du kannst das.'];
 
 const LINES: [RegExp, string[]][] = [
+  [/^heute ist mein geburtstag$/i, ['Alles Gute zum Geburtstag, {boss}! Heute machst du nichts, das mache ich.']],
+  [/^ich habe? (?:endlich |jetzt )?ferien$/i, ['Endlich, {boss}. Soll ich die Wecker löschen? Sag: Lösch alle Wecker.']],
+  [/^(?:ich habe?|wir haben) (?:heute )?gewonnen$/i, ['Stark, {boss}. Nichts anderes habe ich erwartet.']],
+  [/^(?:ich habe?|wir haben) (?:heute )?verloren$/i, ['Passiert, {boss}. Einmal ärgern, dann Revanche.']],
+  [/^ich habe? (?:heute )?(?:eine )?(?:eins|1|zwei|2)(?: (?:geschrieben|bekommen|gekriegt))?(?: in \p{L}+)?$/iu, ['Stark, {boss}! Das hast du dir verdient.']],
+  [/^ich habe? (?:heute )?(?:eine )?(?:fünf|5|sechs|6)(?: (?:geschrieben|bekommen|gekriegt))?(?: in \p{L}+)?$/iu, ['Mist, {boss}. Eine Note ist kein Urteil. Sag mir das Thema, dann üben wir es zusammen.']],
+  [/^ich habe? (?:so |voll )?durst$/i, ['Dann trink ein großes Glas Wasser, {boss}. Ich warte so lange.']],
+  [/^ich hasse (?:die )?schule$/i, ['Verstehe ich, {boss}. Was nervt am meisten? Sag mir das Fach, dann machen wir es kürzer.']],
   [/^(?:ich habe?|heute habe? ich|ich hab) (?:heute )?geburtstag$/i, ['Alles Gute zum Geburtstag, {boss}! Heute machst du nichts, das mache ich.', 'Alles Gute, {boss}. Wieder ein Jahr dem Sensenmann entwischt.']],
   [/^(?:bin ich|findest du mich) (?:süß|hübsch|schön|cool|heiß|attraktiv|hässlich)$/i, ['Ich habe nur Augenhöhlen, {boss}. Aber du hast Stil, sonst hättest du mich nicht.']],
   [/^(?:sag|erzähl)(?: mir)? (?:irgend ?)?(?:was|etwas)$/i, ['Ich bin wach, {boss}. Und ich warte auf Arbeit.', 'Knochen, Kapuze, null Geduld. Was brauchst du?']],

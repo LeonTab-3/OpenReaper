@@ -27,6 +27,9 @@ const WORDS: [RegExp, string][] = [
 /** What one buys: "Ich brauche noch Milch" is for the list, "Ich brauche noch Hilfe" is not. */
 const GOODS = '(?:milch|brot|eier|butter|käse|wasser|klopapier|toilettenpapier|nudeln|reis|mehl|zucker|kaffee|obst|äpfel|bananen|tomaten|kartoffeln|zahnpasta|shampoo|duschgel|waschmittel|spülmittel|cola|bier|chips|fleisch|hähnchen|joghurt|sahne|öl|salz|windeln|batterien)';
 const SHAPES: [RegExp, string][] = [
+  [/^ich (?:muss|sollte) (?:noch |mal |dringend )*tanken([.!]*)$/i, 'Gibt es hier eine Tankstelle$1'],
+  [/^(?:ich suche|ich brauche|zeig mir|welche|such) (?:eine?n? |nen? )?(restaurant|apotheke|tankstelle|supermarkt|hotel|bäcker|parkplatz|geldautomat|café|döner|pizzeria|krankenhaus|friseur|bahnhof)(?:en|s|n)? ?(?:gibt es )?(?:hier|in der nähe)?(?: in der nähe)?([.!?]*)$/i, 'Gibt es hier einen $1$2'],
+  [/^ich habe? (?:mein|das) auto (.{4,60}?) (?:geparkt|abgestellt|hingestellt)([.!]*)$/i, 'Merk dir, mein Auto steht $1$2'],
   [/^(?:mach |gib |pack )?(?:mir )?noch (\S+ (?:minuten?|sekunden?|stunden?)) (?:dazu|drauf|mehr|länger|extra)([.!?]*)$/i, 'Verlänger den Timer um $1$2'],
   [/^(?:mach )?(?:es |das |den ton )?(?:ganz|sehr|richtig) leise([.!?]*)$/i, 'Lautstärke auf 10 Prozent$1'],
   [/^(?:mach |schalt )?(?:den )?ton wieder an([.!?]*)$/i, 'Lautstärke auf 50 Prozent$1'],

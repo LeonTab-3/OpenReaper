@@ -26,3 +26,5 @@ it.each([
   ['Mach ganz leise', { action: 'volume', number: 10 }], ['Ton wieder an', { action: 'volume', number: 50 }], ['Fokus an', { action: 'shortcut', text: 'Nicht stören an' }], ['Mach meine Lieblingsmusik an', { action: 'play' }],
 ])('"%s"', (said, order) => expect(does(said)).toMatchObject([order]));
 it('writes a list for a dish with the AI', () => expect(tip('Schreib mir eine Einkaufsliste für Lasagne')).toBeNull());
+it.each([['Ich muss tanken', /tankstelle/i], ['Ich suche ein Restaurant', /restaurant/i], ['Welche Restaurants gibt es hier', /restaurant/i], ['Ich suche eine Apotheke', /apotheke/i]])('finds a place: "%s"', (said, place) => expect(does(said)).toMatchObject([{ action: 'route', text: expect.stringMatching(place) }]));
+it('remembers the car', () => expect(standard('Ich habe mein Auto am Bahnhof geparkt')).toBe('Merk dir, mein Auto steht am Bahnhof'));
