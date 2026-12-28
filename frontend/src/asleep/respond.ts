@@ -104,7 +104,7 @@ async function thought(text: string, mind: Mind, signal: AbortSignal): Promise<s
     }
   };
   const ask = (route: (typeof all)[number], stop: AbortSignal): AsyncGenerator<string> =>
-    route.name === 'Gemma' ? ownAnswer(ownArgs(s, talk, { found, memory: memoryNote(), now: new Date(), image: null, longest: LONGEST_OWN }), stop) : answer(route, messages, null, stop);
+    route.name === 'Gemma' ? ownAnswer(ownArgs(s, [...mind.talk, { role: 'user', content: text }], { found, memory: memoryNote(), now: new Date(), image: null, longest: LONGEST_OWN }), stop) : answer(route, messages, null, stop);
   const slow = setTimeout(() => !full && mind.say(s.lang === 'de-DE' ? 'Moment, Boss.' : 'One moment, Boss.'), SLOW_MS);
   try {
     for await (const delta of quickest(all, ask, signal, () => undefined, () => undefined)) {
