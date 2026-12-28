@@ -1,4 +1,5 @@
 /** "Sprich langsamer", "Antworte kürzer": changes his own settings. */
+import { cleanName } from '../callMe';
 import { asked, big } from './asked';
 
 export type Manner = { rate?: number; replyStyle?: 'short' | 'detailed'; callMe?: string; autoListen?: boolean; said: string };
@@ -15,7 +16,7 @@ export function manner(said: string, rate: number): Manner | null {
     return { rate: next, said: speed === 'normal' ? 'Normales Tempo.' : `Okay, ich rede ${speed}.` };
   }
   const name = text.match(/^nenn(?:e)? mich (?:ab jetzt |bitte )?(\p{L}[\p{L} -]{1,20})$/iu)?.[1];
-  if (name) return { callMe: big(name), said: `Okay, ${big(name)}.` };
+  if (name) return { callMe: big(cleanName(name, 'Boss')), said: `Okay, ${big(cleanName(name, 'Boss'))}.` };
   if (DEAF.test(text)) return { autoListen: false, said: 'Okay, ich höre nicht mehr zu. Tipp mich an, wenn du mich brauchst.' };
   if (/^(?:hör(?:e)? (?:mir )?(?:immer|dauerhaft|ab jetzt) zu|immer zuhören)$/i.test(text)) return { autoListen: true, said: 'Ab jetzt höre ich immer zu. Sag einfach Reaper.' };
   if (/^(?:rede?|laber|quatsch|sprich) nicht so viel$/i.test(text)) return { replyStyle: 'short', said: 'Okay, ab jetzt kurz.' };

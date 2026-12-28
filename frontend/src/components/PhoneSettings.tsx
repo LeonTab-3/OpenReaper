@@ -1,7 +1,9 @@
 /** @jsxImportSource @/i18n */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowLeft, AudioLines, ChevronRight, CircleHelp, ExternalLink, Heart, KeyRound, MessageSquareText, Monitor, Palette, PersonStanding, Radio, type LucideIcon, Volume2, FolderCode } from 'lucide-react';
-import { cloudNames, errorText, openKeyPage } from '../lib/brain';
+import { cloudNames, errorText, NAMES, openKeyPage, pcKeys, restOwn } from '../lib/brain';
+import { nameTyped } from '../lib/callMe';
+import { firstAi, readyAis, withFirst, type FirstAi } from '../lib/firstAi';
 import type { PhoneLink } from '../lib/phone';
 import { onAndroid, onIos } from '../lib/platform';
 import { t } from '../i18n/translate';
@@ -100,6 +102,8 @@ type Props = {
 export function PhoneSettings(p: Props) {
   const { page, onPage: go, settings: s, update, link } = p;
   const gemma = useGemma();
+  const ownReady = gemma?.state === 'ready' && !link.ownOff;
+  const ais = readyAis(link, pcKeys(), ownReady);
   const wide = useWide();
   const title = useRef<HTMLHeadingElement>(null);
   const body = useRef<HTMLElement>(null);
@@ -118,7 +122,7 @@ export function PhoneSettings(p: Props) {
   const menu = (
     <>
       <Card>
-        <Row icon={KeyRound} name="AI and keys" now={(gemma?.state === 'ready' && (onIos() || onAndroid()) ? [t('My own AI'), ...clouds] : clouds).join(', ') || (gemma?.state === 'ready' ? 'Gemma on this phone' : (onIos() || onAndroid()) ? 'Get my own AI' : 'Add a free key')} {...at('ai')} />
+        <Row icon={KeyRound} name="AI and keys" now={(ownReady && (onIos() || onAndroid()) ? [t('My own AI'), ...clouds] : clouds).join(', ') || (gemma?.state === 'ready' ? 'Gemma on this phone' : (onIos() || onAndroid()) ? 'Get my own AI' : 'Add a free key')} {...at('ai')} />
         <Row icon={Monitor} name="Your PC" now={link.standalone ? 'Not used' : p.linked ? 'Linked' : link.address && link.key ? 'Not answering' : 'Not linked yet'} {...at('pc')} />
       </Card>
       <Card>
@@ -160,9 +164,16 @@ export function PhoneSettings(p: Props) {
 
         {page === 'ai' && (
           <>
+            {ais.length > 1 && (
+              <>
+                <Pick<FirstAi | ''> name="Answers first" now={firstAi(link, pcKeys(), ownReady) ?? ''} from={ais.map((a) => [a, a === 'own' ? 'My own AI' : NAMES[a]])} onPick={(a) => a && p.onSave(withFirst(link, a))} />
+                <p className="jv-hint">The others step in when the first one can’t answer.</p>
+              </>
+            )}
             <div className="pu ps-pu"><KeyStep link={link} onSave={p.onSave} /></div>
             <Card>
-              <Row name={(onIos() || onAndroid()) ? 'My own AI' : 'Gemma on this phone'} now={gemma?.state === 'ready' ? 'Ready, works without internet' : (onIos() || onAndroid()) ? 'Private and free, no key' : 'Private and free, no key. 2.5 GB'} onClick={() => go('gemma')} />
+              <Row name={(onIos() || onAndroid()) ? 'My own AI' : 'Gemma on this phone'} now={gemma?.state === 'ready' && link.ownOff ? 'Switched off' : gemma?.state === 'ready' ? 'Ready, works without internet' : (onIos() || onAndroid()) ? 'Private and free, no key' : 'Private and free, no key. 2.5 GB'} onClick={() => go('gemma')} />
+              {(onIos() || onAndroid()) && gemma?.state === 'ready' && <Switch name="Own AI on" now="Off: it stays on the phone but never answers and uses no memory. Then only your keys answer." on={!link.ownOff} onFlip={(on) => (p.onSave({ ...link, ownOff: !on }), on || void restOwn())} />}
               <Row name="Another AI" now={link.cloudKey ? 'Key added' : 'Any service with an OpenAI-style address'} onClick={() => go('other')} />
             </Card>
           </>
@@ -246,7 +257,7 @@ export function PhoneSettings(p: Props) {
             <Pick name="Replies" now={s.replyStyle} from={[['short', 'Short'], ['detailed', 'Detailed']]} onPick={(v) => update({ replyStyle: v })} />
             <label>
               Reaper calls you
-              <input value={s.callMe} onChange={(e) => update({ callMe: e.target.value })} placeholder={(onIos() || onAndroid()) ? 'Boss' : 'sir'} />
+              <input value={s.callMe} onChange={(e) => update({ callMe: nameTyped(e.target.value) })} maxLength={20} autoCapitalize="words" autoCorrect="off" placeholder={(onIos() || onAndroid()) ? 'Boss' : 'sir'} />
             </label>
             {p.adhd !== null && (
               <Card>

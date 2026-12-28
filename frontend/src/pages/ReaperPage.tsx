@@ -28,10 +28,13 @@ import { PhoneSetup, type SetupStep } from '../components/PhoneSetup';
 import { Tip } from '../components/Tip';
 import { withoutAi } from '../lib/plain';
 import { windowsFrom } from '../lib/windows/fromNote';
+import { asList, windowsFromList } from '../lib/windows/listed';
+import { cleanName, nameTyped } from '../lib/callMe';
+import { switchAi, switchOwn, wantsAi, wantsOwn } from '../lib/firstAi';
 import { closesWindows, makeShow, wantsShow, type Show } from '../lib/windows/show';
 import { windowsText, type Win } from '../lib/windows/window';
 import { useTouch } from '../lib/feel';
-import { answer, cloudNames, errorText, ownAnswer, forgetPcKeys, gemmaState, pcKeys, quickest, routes as phoneRoutes, warmCloud, warmGemma, why } from '../lib/brain';
+import { answer, cloudNames, errorText, ownAnswer, forgetPcKeys, gemmaState, ownAnswers, pcKeys, quickest, restOwn, routes as phoneRoutes, warmCloud, warmGemma, why } from '../lib/brain';
 import { buildRequest, changeRequest, opensProjects } from '../lib/workshop/request';
 import { lastProject, runBuild, runChange } from '../lib/workshop/run';
 import { hydrateVault } from '../lib/vault';
@@ -153,6 +156,8 @@ const FRESH_KEY = 'ultron.freshFrom'; // history before this (unix s) isn't sent
 const NEW_CHAT = /^\W*(reaper\W+)?(start (a )?)?(new|fresh) (conversation|chat)\W*$|^\W*(reaper\W+)?forget (this|our) (conversation|chat)\W*$|^\W*(reaper\W+)?(starte? |beginne? )?(ein(en)? )?neue[rsn]? (chat|gespräch|unterhaltung)\W*$|^\W*(reaper\W+)?(vergiss (das|unser) gespräch|fang(en wir)? (bitte )?(ganz )?neu an|von vorne)\W*$/i;
 const NO_WINDOWS: Win[] = [];
 const PATIENCE_MS = 3500;
+const LONGEST_LIST = 420; // tokens: six short points
+const RETRY_FACE_MS = [400, 1500, 4000, 10_000]; // the graphics are often back in a moment
 const FOLLOW_UP_MS = 30000; // wake word needed again after 30 s of quiet
 // Saying just one of these while Reaper talks stops it, with no reply.
 const LEARN_VOICE = /\b(learn|train on|record|set up|remember) my voice\b/i;
@@ -184,7 +189,7 @@ function loadSettings(): Settings {
     if (onPhone() && !saved.look) Object.assign(saved, { look: 'orb', orb: DEFAULTS.orb });
     // iPhone, once: this app used to start in the phone's language and called you "sir".
     if ((onIos() || onAndroid()) && saved.german !== 1) Object.assign(saved, { german: 1, lang: 'de-DE', callMe: !saved.callMe || saved.callMe === 'sir' ? 'Boss' : saved.callMe });
-    return { ...DEFAULTS, ...saved };
+    return { ...DEFAULTS, ...saved, callMe: cleanName(saved.callMe, DEFAULTS.callMe) };
   } catch {
     return DEFAULTS;
   }
@@ -547,6 +552,7 @@ export function ReaperPage() {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const savePhoneLinkRef = useRef<(l: PhoneLink) => void>(saveLink);
   const logRef = useRef<HTMLDivElement>(null);
   const phaseRef = useRef<Phase>('idle');
   const levelRef = useRef(0);
@@ -610,6 +616,8 @@ export function ReaperPage() {
   // loaded behind the orb after that. The camera view has no look of its own.
   const [headReady, setHeadReady] = useState(false);
   const [orbRun, setOrbRun] = useState(0); // counts new starts after the graphics were lost
+  const [faceGone, setFaceGone] = useState(false); // the phone has no graphics to spare: a still picture stands in
+  const faceTriesRef = useRef(0);
   const headKept = useRef(false);
   headKept.current = look === 'humanoid' || (onPhone() && headKept.current);
   const shown = onPhone() ? shownLook(look, headReady, vision) : look;
@@ -1105,7 +1113,15 @@ export function ReaperPage() {
         })
         : null;
       if (runId !== runIdRef.current) return;
+      const wantedAi = own && !task && !newLook ? wantsAi(text) : null;
+      const ownOn = own && !task && !newLook ? wantsOwn(text) : null;
+      const hasOwn = wantedAi || ownOn !== null ? (await gemmaState()).state === 'ready' : false;
+      const switched = wantedAi ? switchAi(wantedAi, loadLink(), pcKeys(), hasOwn, inGerman) : ownOn !== null ? switchOwn(ownOn, loadLink(), pcKeys(), hasOwn, inGerman) : null;
+      if (runId !== runIdRef.current) return;
+      if (switched?.link) savePhoneLinkRef.current(switched.link);
+      if (switched?.link?.ownOff) void restOwn();
       const did =
+        switched?.said ||
         settled?.text ||
         (onPhone() && onlyName(text) && (settingsRef.current.lang === 'de-DE' ? `Ja, ${settingsRef.current.callMe || 'Boss'}?` : `Yes, ${settingsRef.current.callMe || 'sir'}?`)) ||
         (task && (await runTask(task, known, abort.signal))) ||
@@ -1170,7 +1186,8 @@ export function ReaperPage() {
       if (found) setWindows(windowsFrom(found));
       const language = replyIn(text, s.lang);
       const inWindows = onPhone() && !isSynced() && !visionRef.current && !found && wantsShow(text);
-      if (inWindows && phoneRoutes(loadLink(), pcKeys(), [], null, false, { temperature: 0, max_tokens: 1 }).length) {
+      const clouds = inWindows && !loadLink().gemmaFirst && navigator.onLine ? phoneRoutes(loadLink(), pcKeys(), [], null, false) : [];
+      if (clouds.length) {
         let ready: (line: string) => void = () => undefined;
         const first = new Promise<string>((done) => { ready = done; });
         let soFar: Show | null = null;
@@ -1266,7 +1283,7 @@ export function ReaperPage() {
 
       const alone = isSynced()
         ? []
-        : phoneRoutes(loadLink(), pcKeys(), messages, image, (await gemmaState()).state === 'ready', { temperature: body.temperature, max_tokens: body.max_tokens });
+        : phoneRoutes(loadLink(), pcKeys(), messages, image, await ownAnswers(loadLink()), { temperature: body.temperature, max_tokens: body.max_tokens });
       if (runId !== runIdRef.current) return;
       const plain = isSynced() ? '' : withoutAi(found, s.lang); // for when no AI answers
       if (!isSynced() && !alone.length && !plain) {
@@ -1391,18 +1408,25 @@ export function ReaperPage() {
       const reasons: string[] = [];
       // Behind another app its own AI thinks slowly: say so, instead of being silent.
       const patience = setTimeout(() => !full && runId === runIdRef.current && document.hidden && speak(t('One moment, Boss.')), PATIENCE_MS);
+      const listTalk = () => [...historyRef.current.slice(0, -1), { role: 'user', content: asList(text, s.lang === 'de-DE') }];
       const think = (route: (typeof alone)[number], signal: AbortSignal, onlyWords = false) =>
         // Gemma gets the short rules and no worked example: every word costs it time.
         route.name === 'Gemma' && (onIos() || onAndroid())
-          ? ownAnswer(ownArgs(s, historyRef.current, { found, memory: memoryNote(), now: new Date(), image, longest: body.max_tokens, onlyWords }), signal)
+          ? ownAnswer(ownArgs(s, inWindows ? listTalk() : historyRef.current, { found, memory: memoryNote(), now: new Date(), image, longest: inWindows ? LONGEST_LIST : body.max_tokens, onlyWords }), signal)
           : answer(route, route.name === 'Gemma' ? [{ role: 'system', content: systemPrompt(s, true) + looked + language }, ...historyRef.current.slice(-HISTORY_LIMIT)] : messages, image, signal);
+      const showList = () => {
+        const list = windowsFromList(full);
+        if (list.length) setWindows(list);
+      };
       const noAnswer = ({ name }: (typeof alone)[number], e: unknown) => void reasons.push(e ? why(name, e) : t('{} had no answer.', name));
       try {
         for await (const delta of quickest(alone, think, abort.signal, noAnswer, (route) => setLocal(route.name === 'Gemma'))) {
           if (runId !== runIdRef.current) return;
           feed(delta);
+          if (inWindows && delta.includes('\n')) showList();
           if (mayDo && askedDo(full)) break;
         }
+        if (inWindows) showList();
         const order = mayDo && startsDo(full) ? askedDo(`${full}]`) : null;
         if (order) {
           const wanted = aiCommand(order, text);
@@ -1427,6 +1451,8 @@ export function ReaperPage() {
       if (image && reasons.length && !loadLink().google) reasons.push(t('A free Google key helps with photos: Settings, AI and keys.'));
       if (!alone.length) reasons.push((onIos() || onAndroid()) ? t('For real answers get my own AI or add a free AI key: Settings, AI and keys.') : 'For real answers link your PC, or add a free AI key: Settings, AI and keys.');
       const failed = !isSynced() && !full;
+      // Another one stepped in: say in the chat why the first didn't answer, or you never find out.
+      if (!failed && !isSynced() && navigator.onLine && reasons.length && alone[0]?.name !== 'Gemma') setLog((l) => [...l.slice(0, -1), { role: 'system', text: reasons[0] }, l[l.length - 1]]);
       if (failed && plain) feed(plain);
       if (failed && !plain && onPhone()) speak([...new Set(reasons)][0] ?? t('That didn’t work. Ask me again.')); // you may not be looking at the screen
       if (failed)
@@ -1712,6 +1738,7 @@ export function ReaperPage() {
     saveLink(l);
     void relink();
   };
+  savePhoneLinkRef.current = savePhoneLink;
   // Gemma takes a while to load: start that now if it is the one that will answer.
   useEffect(() => {
     if (link !== 'standalone' || setup) return;
@@ -1870,9 +1897,21 @@ export function ReaperPage() {
     // The v3 neural orb needs WebGL2; without it (or if chosen in Settings) the classic web is drawn.
     const kind = settingsRef.current.orb;
     const orb = kind === 'skull' ? SkullOrb.create(canvas) : kind === 'neural' ? NeuralOrb.create(canvas) : null;
-    const g = orb ? null : canvas.getContext('2d');
+    const missing = kind === 'skull' && !orb;
+    const g = orb || missing ? null : canvas.getContext('2d');
+    setFaceGone(missing);
+    if (orb) faceTriesRef.current = 0;
+    // A phone short of memory, or one that slept, takes the graphics away: start again on a new canvas.
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const startAgain = () => {
+      if (again || document.hidden) return; // hidden it would only be taken away again
+      again = setTimeout(() => setOrbRun((n) => n + 1), RETRY_FACE_MS[Math.min(faceTriesRef.current++, RETRY_FACE_MS.length - 1)]);
+    };
+    const seen = () => (missing || orb?.contextLost) && startAgain();
+    seen();
+    document.addEventListener('visibilitychange', seen);
     const buf = new Float32Array(1024);
-    const mesh = orb ? null : makeMesh();
+    const mesh = g ? makeMesh() : null;
     const orbParams = new OrbParams();
     const orbDemo = new URLSearchParams(window.location.search).has('orbdemo'); // tour of every state
     let orbState: OrbState = 'idle';
@@ -1925,13 +1964,12 @@ export function ReaperPage() {
       levelRef.current += (Math.min(target, 1) - levelRef.current) * 0.25;
       const lvl = levelRef.current;
 
-      // A phone short of memory takes the graphics away: start again on a new canvas, or the orb stays frozen.
       if (orb?.contextLost) {
-        cancelAnimationFrame(raf);
-        return setOrbRun((n) => n + 1);
+        if (kind === 'skull') setFaceGone(true);
+        return startAgain();
       }
       if (coveredRef.current || (onPhone() && t - lastT < 30)) return; // phones: 30 frames a second is plenty
-      const dpr = Math.min(window.devicePixelRatio || 1, onPhone() ? 1.6 : 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, onPhone() ? 3 : 2);
       const size = canvas.clientWidth;
       if (canvas.width !== Math.round(size * dpr)) {
         canvas.width = canvas.height = Math.round(size * dpr);
@@ -1983,6 +2021,8 @@ export function ReaperPage() {
       if (document.hidden) frame(performance.now());
     };
     return () => {
+      clearTimeout(again);
+      document.removeEventListener('visibilitychange', seen);
       ticker.terminate();
       cancelAnimationFrame(raf);
       orb?.dispose();
@@ -1990,6 +2030,12 @@ export function ReaperPage() {
   }, [finishUtterance, startRecorder, stopRecorder, settings.orb, orbRun]);
 
   // ------------------------------------------------------------------- view
+  const face = (
+    <>
+      <canvas key={`${settings.orb}${orbRun}`} ref={canvasRef} className="jv-canvas" style={faceGone ? { visibility: 'hidden' } : undefined} />
+      {faceGone && <Skull className="jv-face" />}
+    </>
+  );
   const accent = ACCENTS[settings.accent].c;
   const listening = (!!streamRef.current || phoneEarsRef.current) && phase !== 'idle';
   const statusText = {
@@ -2046,7 +2092,7 @@ export function ReaperPage() {
         <PhoneHud
           phase={phase}
           linked={link === 'synced'}
-          brain={gemma && (phoneLink.gemmaFirst || !cloudNames(phoneLink).length) ? (onIos() ? t('My own AI') : 'Gemma') : (cloudNames(phoneLink)[0] ?? '')}
+          brain={gemma && !phoneLink.ownOff && (phoneLink.gemmaFirst || !cloudNames(phoneLink).length) ? (onIos() ? t('My own AI') : 'Gemma') : (cloudNames(phoneLink)[0] ?? '')}
           local={local}
           waitsForName={ios && !!settings.autoListen}
           log={log}
@@ -2075,7 +2121,7 @@ export function ReaperPage() {
           onCore={onCore}
           onDraft={setDraft}
           onAsk={ask}
-          orb={<canvas key={`${settings.orb}${orbRun}`} ref={canvasRef} className="jv-canvas" />}
+          orb={face}
           activity={
             stats?.actions?.length ? (
               <ol className="jv-feed">
@@ -2227,7 +2273,7 @@ export function ReaperPage() {
               <g className="jv-spin"><circle cx="200" cy="200" r="132" strokeWidth="4" strokeDasharray="90 740" /></g>
             </svg>
             {/* remounted when the orb style changes: a canvas keeps its first context type */}
-            <canvas key={`${settings.orb}${orbRun}`} ref={canvasRef} className="jv-canvas" />
+            {face}
           </button>
           <div className="jv-status" role="status">
             <span className="jv-dot" />
@@ -2714,7 +2760,7 @@ export function ReaperPage() {
 
             <label>
               Reaper calls you
-              <input value={settings.callMe} onChange={(e) => update({ callMe: e.target.value })} placeholder="sir" />
+              <input value={settings.callMe} onChange={(e) => update({ callMe: nameTyped(e.target.value) })} placeholder="sir" />
             </label>
 
             <label>
@@ -3048,6 +3094,7 @@ const CSS = `
 .jv-look-humanoid .jv-core-wrap{align-self:end;margin-bottom:6px}
 
 .jv-orb-skull{background:#050102}
+.jv-face{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-mask:linear-gradient(#000 76%,transparent);mask:linear-gradient(#000 76%,transparent)}
 .jv-look-humanoid{background:#030102;--panel:rgba(10,2,3,.28)}
 .jv-top{z-index:2}
 .jv-stage,.jv-bar{z-index:1}

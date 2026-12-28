@@ -33,6 +33,8 @@ export type PhoneLink = {
   paid: Paid | ''; // the one paid AI you switched on, if any
   off: Provider[]; // free ones you switched off
   gemmaFirst: boolean;
+  ownOff: boolean; // the phone's own AI stays loaded but doesn't answer
+  first: Provider | ''; // the free one you want to answer first
 };
 
 const LINK = 'ultron.phone';
@@ -53,6 +55,8 @@ const DEFAULTS: PhoneLink = {
   paid: '',
   off: [],
   gemmaFirst: false,
+  ownOff: false,
+  first: '',
 };
 
 export const onPhone = (): boolean => isTauri() && PHONE_AGENT.test(navigator.userAgent);

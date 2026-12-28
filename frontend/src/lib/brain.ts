@@ -16,6 +16,7 @@ export type Provider = 'groq' | 'nvidia' | 'openrouter' | 'google' | 'claude' | 
 /** The ones that cost you money. They answer only after you switch one on; 'other' is any AI you or the PC set up by address. */
 export type Paid = 'claude' | 'openai' | 'other';
 export const FREE: Provider[] = ['groq', 'nvidia', 'openrouter', 'google'];
+export const NAMES: Record<Provider, string> = { groq: 'Groq', openrouter: 'OpenRouter', nvidia: 'NVIDIA', google: 'Google', claude: 'Claude', openai: 'OpenAI' };
 export type AiKeys = VaultPcKeys;
 export type Route = { name: string; url: string; key: string; body: Record<string, unknown> } | { name: 'Gemma' };
 
@@ -146,13 +147,13 @@ export function routes(link: PhoneLink, pc: AiKeys, messages: Msg[], image: stri
     if (link.cloudKey) add('Your AI', { base: link.cloudBase, key: link.cloudKey, model: link.cloudModel });
     else if (pc.other) add('Your PC’s AI', pc.other);
   }
-  const free = FREE.filter((p) => !link.off.includes(p));
+  const free = FREE.filter((p) => !link.off.includes(p)).sort((a, b) => Number(b === link.first) - Number(a === link.first));
   for (const p of link.paid && link.paid !== 'other' ? [link.paid, ...free] : free) {
     const key = link[p] || pc[p];
     const models = (pilot && CLOUDS[p].drives) || (image ? CLOUDS[p].sees : CLOUDS[p].text);
     if (key) for (const model of models) add(CLOUDS[p].name, { base: CLOUDS[p].base, key, model }, { ...CLOUDS[p].more, ...CLOUDS[p].each?.[model] });
   }
-  if (!gemma) return cloud;
+  if (!gemma || link.ownOff) return cloud;
   return link.gemmaFirst ? [{ name: 'Gemma' }, ...cloud] : [...cloud, { name: 'Gemma' }];
 }
 
@@ -363,8 +364,13 @@ export async function tryKey(link: PhoneLink, p: Provider, key: string): Promise
 export type GemmaState = { state: 'none' | 'loading' | 'waiting' | 'checking' | 'ready' | 'failed'; done: number; lowMemory: boolean; bytes?: number; /** Gemma itself, also while a model of yours thinks. */ gemma?: GemmaState['state']; own?: string };
 export const gemmaState = async (): Promise<GemmaState> =>
   invoke<GemmaState>('plugin:reaperbrain|gemmastatus').catch(() => ({ state: 'none', done: 0, lowMemory: false }) as GemmaState);
+/** Whether the phone's own AI is there and may answer. */
+export const ownAnswers = async (link: PhoneLink): Promise<boolean> => !link.ownOff && (await gemmaState()).state === 'ready';
+/** You switched it off: give its memory back. */
+export const restOwn = (): Promise<void> => invoke<void>('plugin:reaperbrain|gemmarest').catch(() => undefined);
 /** Load Gemma before you ask, when it is the one that will answer. */
 export async function warmGemma(link: PhoneLink, settings?: OwnSettings): Promise<void> {
+  if (link.ownOff) return;
   const g = await gemmaState();
   if (g.state !== 'ready' || g.lowMemory) return;
   if (link.gemmaFirst || !navigator.onLine || !cloudNames(link).length) await invoke('plugin:reaperbrain|gemmawarm', settings && (onIos() || onAndroid()) ? ownOpening(settings) : {}).catch(() => undefined);

@@ -10,6 +10,12 @@ const COMPARE = new RegExp(`^\\W*(?:${WHO})?(?:bitte |please )?(?:vergleiche?|co
 const PLAN = new RegExp(`^\\W*(?:${WHO})?(?:bitte |please )?(?:mach|mache|erstell|erstelle|bau|baue|make|create) (?:mir |me )?(?:mal |bitte )*(?:eine?n? |nen |a |an )((?:[a-zäöüß-]*plan|übersicht|analyse|overview|analysis) .{3,200}?)[\\s.!?]*$`, 'i');
 // Those have their own place on the phone, or need something Reaper can't draw.
 const ELSEWHERE = /(?:^|\s)(?:dich|dein gesicht|kamera|camera|bild|bilder|foto|fotos|picture|pictures|photos?|videos?|karte|map|weg|route|chat|einstellungen|settings|totenkopf|skull|orb|humanoid)(?:$|\s)/i;
+/** Until the first window. After that the answer comes in words. */
+const PATIENCE_MS = 9000;
+// "Gib mir 5 Business-Ideen": a few of something reads well in windows, too.
+const FEW = '(?:\\d{1,2}|ein paar|einige|drei|vier|fünf|sechs|sieben|acht|neun|zehn|some|a few|three|four|five|six|ten)';
+const THINGS = '(?:[\\p{L}]*(?:ideen?|tipps|tricks|vorschläge|beispiele|gründe|möglichkeiten|fakten|vorteile|nachteile|geschenke|rezepte|übungen|strategien|nischen|ideas|tips|reasons|examples|facts))';
+const GIVE = new RegExp(`^\\W*(?:${WHO})?(?:bitte |please )?(?:gib|gebe?|nenne?|sag|sage|mach|mache|brauche|ich brauche|ich will|give|tell) (?:mir |me )?(?:bitte |mal )*((?:${FEW} )(?:[\\p{L}-]+ ){0,3}?(?:[\\p{L}]+-)?${THINGS}(?: .{2,150}?)?)[\\s.!?]*$`, 'iu');
 const CLOSE = new RegExp(`^\\W*(?:${WHO})?(?:bitte )?(?:(?:schließe?|close) (?:die |alle |the |all )?(?:fenster|windows)|(?:mach(?:e)? )?(?:die |alle )?fenster (?:zu|weg))\\W*$`, 'i');
 
 // Your own things and the phone's: without looking, an AI could only make them up.
@@ -20,7 +26,7 @@ export const closesWindows = (said: string): boolean => CLOSE.test(said);
 
 /** "Zeig mir …", "Vergleiche …", "Mach mir einen Plan …": something an AI can lay out in windows. */
 export function wantsShow(said: string): boolean {
-  const topic = [SHOW, COMPARE, PLAN].map((order) => said.match(order)?.[1]).find(Boolean) ?? '';
+  const topic = [SHOW, COMPARE, PLAN, GIVE].map((order) => said.match(order)?.[1]).find(Boolean) ?? '';
   return !!topic && ![ELSEWHERE, YOURS, AGAIN].some((not) => not.test(topic));
 }
 
@@ -81,10 +87,14 @@ export function readShow(answer: string): Show | null {
 /** Has the AI answer the end of `chat` in windows, and hands over each as soon as it is written. Null when none can: then it answers in words as always. */
 export const makeShow = (chat: { role: string; content: string }[], known: string, signal: AbortSignal, onPart: (show: Show) => void): Promise<Show | null> => {
   let count = 0;
-  const watch = (soFar: string): void => {
+  const watch = (tell: (show: Show) => void) => (soFar: string): void => {
     const show = soFar.endsWith('}') || soFar.includes('},') ? readShow(soFar) : null;
-    if (show && show.windows.length !== count) onPart(show);
+    if (show && show.windows.length !== count) tell(show);
     count = show?.windows.length ?? 0;
   };
-  return complete([{ role: 'system', content: `${ORDER}${known}` }, ...chat], signal, { temperature: 0.5, max_tokens: 1100 }, readShow, watch);
+  // Not on the phone's own AI: it would write for minutes. It gets a plain list instead (listed.ts).
+  const late = new AbortController();
+  const timer = setTimeout(() => late.abort(new Error('slow')), PATIENCE_MS);
+  const first = (part: Show): void => (clearTimeout(timer), onPart(part));
+  return complete([{ role: 'system', content: `${ORDER}${known}` }, ...chat], AbortSignal.any([signal, late.signal]), { temperature: 0.5, max_tokens: 1100 }, readShow, watch(first), { cloudOnly: true }).finally(() => clearTimeout(timer));
 };

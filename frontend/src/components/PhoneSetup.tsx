@@ -2,14 +2,14 @@
 import { OwnModel } from './OwnModel';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, KeyRound, Monitor, Smartphone, X } from 'lucide-react';
-import { cloudNames, copyPcKeys, errorText, forgetPaidPcKeys, FREE, gemmaDelete, gemmaGet, gemmaState, keyOwner, openKeyPage, pasteKey, pcKeys, tryKey, type GemmaState, type Paid, type Provider } from '../lib/brain';
+import { withFirst } from '../lib/firstAi';
+import { cloudNames, copyPcKeys, errorText, forgetPaidPcKeys, FREE, gemmaDelete, gemmaGet, gemmaState, keyOwner, NAMES, openKeyPage, pasteKey, pcKeys, restOwn, tryKey, type GemmaState, type Paid, type Provider } from '../lib/brain';
 import type { PhoneLink } from '../lib/phone';
 import { onAndroid, onIos } from '../lib/platform';
 import { t } from '../i18n/translate';
 import { Skull } from './Skull';
 
 export type SetupStep = 'start' | 'key' | 'gemma';
-const NAMES: Record<Provider, string> = { groq: 'Groq', openrouter: 'OpenRouter', nvidia: 'NVIDIA', google: 'Google', claude: 'Claude', openai: 'OpenAI' };
 const BRAINS: (Provider | 'other')[] = ['groq', 'google', 'openrouter', 'nvidia', 'claude', 'openai', 'other'];
 const SIGN_IN: Record<Provider, string> = {
   groq: 'It’s free, no card needed, and the fastest here.',
@@ -112,9 +112,11 @@ export function KeyStep({ link, onSave }: { link: PhoneLink; onSave: (l: PhoneLi
     const problem = await tryKey(link, owner, k);
     setBusy(false);
     if (problem) return setNote(problem);
-    onSave({ ...link, [owner]: k });
+    const saved = { ...link, [owner]: k };
     show(null);
-    if (!FREE.includes(owner)) setAsking(owner as Paid);
+    if (FREE.includes(owner)) return onSave(withFirst(saved, owner)); // whoever adds a key wants it to answer
+    onSave(saved);
+    setAsking(owner as Paid);
   };
   const flip = (b: Provider | 'other', on: boolean) => {
     if (FREE.includes(b as Provider)) onSave({ ...link, off: on ? link.off.filter((x) => x !== b) : [...link.off, b as Provider] });
@@ -216,7 +218,7 @@ export function GemmaStep({ link, gemma, onSave, onDone }: { link: PhoneLink; ge
   const pct = Math.min(100, Math.round((gemma?.done ?? 0) * 100));
   const size = `${((gemma?.bytes ?? 2.5e9) / 1e9).toLocaleString((onIos() || onAndroid()) ? 'de-DE' : 'en-US', { maximumFractionDigits: 1 })} GB`;
   // On the iPhone whoever loads it wants it to answer.
-  const get = () => (setNote(''), (onIos() || onAndroid()) && !link.gemmaFirst && onSave({ ...link, gemmaFirst: true }), void gemmaGet().catch((e) => setNote(errorText(e))));
+  const get = () => (setNote(''), (onIos() || onAndroid()) && onSave({ ...link, gemmaFirst: true, ownOff: false }), void gemmaGet().catch((e) => setNote(errorText(e))));
   return (
     <>
       <p>{(onIos() || onAndroid()) ? 'I think right here on the phone: no key, no account, no internet. It is loaded once over Wi‑Fi, and what you say stays here. For very hard questions a cloud key is smarter.' : 'Google’s free AI runs inside your phone. It answers and sees pictures without internet, and nothing you say leaves the phone. Cloud keys are smarter and easier on the battery.'}</p>
@@ -238,7 +240,11 @@ export function GemmaStep({ link, gemma, onSave, onDone }: { link: PhoneLink; ge
       {(s === 'ready' || !!gemma?.own) && (
         <>
           <label className="pu-check">
-            <input type="checkbox" checked={link.gemmaFirst} onChange={(e) => onSave({ ...link, gemmaFirst: e.target.checked })} />
+            <input type="checkbox" role="switch" checked={!link.ownOff} onChange={(e) => (onSave({ ...link, ownOff: !e.target.checked }), e.target.checked || void restOwn())} />
+            <span><b>Own AI on</b><small>Off: it stays on the phone but never answers and uses no memory. Then only your keys answer.</small></span>
+          </label>
+          <label className="pu-check">
+            <input type="checkbox" disabled={link.ownOff} checked={link.gemmaFirst && !link.ownOff} onChange={(e) => onSave({ ...link, gemmaFirst: e.target.checked })} />
             <span><b>{(onIos() || onAndroid()) ? 'My own AI answers first' : 'Always use Gemma first'}</b><small>{(onIos() || onAndroid()) ? 'Off: only without internet or without a key' : 'Off: Gemma steps in when there is no internet or no key.'}</small></span>
           </label>
           {onDone && <button className="jv-reset jv-go" onClick={onDone}>Done</button>}
@@ -249,7 +255,7 @@ export function GemmaStep({ link, gemma, onSave, onDone }: { link: PhoneLink; ge
       )}
       {(onIos() || onAndroid()) && <p className="jv-hint">Under the hood: Gemma by Google, under its own terms of use.</p>}
       <p role="alert">{note}</p>
-      {onIos() && !onDone && <OwnModel name={gemma?.own ?? ''} onUse={() => onSave({ ...link, gemmaFirst: true })} />}
+      {onIos() && !onDone && <OwnModel name={gemma?.own ?? ''} onUse={() => onSave({ ...link, gemmaFirst: true, ownOff: false })} />}
     </>
   );
 }

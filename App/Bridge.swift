@@ -157,6 +157,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             mind.stop()
             mind.forget()
             MindFiles.shared.delete()
+        case "gemmarest": // switched off: it gives its memory back
+            mind.stop()
+            mind.forget()
         case "ownmodel": return ["picked": try await OwnModel.pick(over: webView, mind: mind)]
         case "ownmodeldelete":
             mind.stop()

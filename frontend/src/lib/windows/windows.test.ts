@@ -79,3 +79,6 @@ it.each(['', 'kein JSON', '{"say":"x"}', '{"say":"x","windows":[]}', '[1,2]'])('
 it('turns windows into text for the AI to remember', () => {
   expect(windowsText([{ title: 'A', rows: [{ name: 'x', value: '1' }, { name: 'y' }] }, { title: 'B', text: 'Hallo.' }])).toBe('A: x (1), y\nB: Hallo.');
 });
+
+it.each(['Gebe mir 5 Business Ideen', 'Gib mir fünf Business-Ideen', 'Nenn mir ein paar Tipps zum Lernen', 'Reaper, gib mir 3 Geschenkideen für Mama', 'Sag mir 5 Gründe für Sport'])('lays out %s', (said) => expect(wantsShow(said)).toBe(true));
+it.each(['Gib mir 5 Minuten', 'Sag mir die Uhrzeit', 'Gib mir einen Tipp', 'Nenn mich Chef', 'Mach mir drei Wecker'])('leaves %s alone', (said) => expect(wantsShow(said)).toBe(false));

@@ -18,6 +18,7 @@ float noise(vec3 x){
              mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
 float fbm(vec3 p){ return .55 * noise(p) + .28 * noise(p * 2.1) + .17 * noise(p * 4.3); }
+float pores(vec3 p){ return .6 * noise(p * 8.3) + .4 * noise(p * 17.9); } // what only shows in a fine picture
 mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 float smin(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
 float smax(float a, float b, float k){ return -smin(-a, -b, k); }
@@ -158,7 +159,10 @@ void main(){
       vec3 q = h * (isTooth ? 9. : 6.5);
       grain = fbm(q);
       vec3 g = vec3(fbm(q + vec3(.12, 0, 0)), fbm(q + vec3(0, .12, 0)), fbm(q + vec3(0, 0, .12))) - grain;
-      n = normalize(n - g * (isTooth ? .25 : 1.15));
+      float fine = pores(q);
+      vec3 f = vec3(pores(q + vec3(.03, 0, 0)), pores(q + vec3(0, .03, 0)), pores(q + vec3(0, 0, .03))) - fine;
+      n = normalize(n - g * (isTooth ? .25 : 1.15) - f * (isTooth ? .10 : .85));
+      grain = clamp(grain + (fine - .5) * (isTooth ? .10 : .20), 0., 1.);
     }
     float ao = occlusion(p, n);
     vec3 key = normalize(vec3(-.80, .62, .72)), low = normalize(vec3(.5, -.75, .7));
@@ -172,6 +176,7 @@ void main(){
     }
     if (isBone || isTooth) {
       float crack = smoothstep(.035, .0, abs(fbm(h * 3.1 + 7.) - .5)) * smoothstep(.15, .7, h.y) * .55;
+      crack = max(crack, smoothstep(.016, .0, abs(fbm(h * 6.3 + 2.) - .5)) * .42 * (isTooth ? .4 : 1.));
       vec3 dark = uAcc * .13, light = uAcc * .40 + vec3(.055, .030, .026);
       vec3 base = mix(dark, light, smoothstep(.22, .72, grain));
       if (isTooth) base = (uAcc * .22 + vec3(.24, .16, .12)) * (.35 + .9 * grain);
@@ -183,7 +188,7 @@ void main(){
       col += uAcc * fres * .22 * ao;
       col += base * glow * 3.;
     } else {
-      float weave = .85 + .3 * noise(p * vec3(60., 60., 20.));
+      float weave = .72 + .3 * noise(p * vec3(60., 60., 20.)) + .26 * noise(p * vec3(150., 110., 60.));
       vec3 base = m.y > 2.5 ? vec3(.10, .085, .085) : vec3(.026, .021, .023) * weave;
       col = base * (kd * 1.6 + .20) * (.35 + .65 * ao);
       col += uAcc * (.075 * ld * ld + .30 * pow(fres, 1.4)) * ao;
@@ -252,7 +257,12 @@ vec4 smoothed(vec2 uv){
 }
 void main(){
   vec2 uv = gl_FragCoord.xy / uRes;
-  vec4 c = smoothed(uv); vec3 g = texture(uGlow, uv).rgb;
+  vec4 c = smoothed(uv);
+  // Crisper edges and teeth: what differs from its surroundings is lifted a little.
+  vec2 px = 1.2 / vec2(textureSize(uT, 0));
+  vec3 near = .25 * (texture(uT, uv + vec2(px.x, 0)) + texture(uT, uv - vec2(px.x, 0)) + texture(uT, uv + vec2(0, px.y)) + texture(uT, uv - vec2(0, px.y))).rgb;
+  c.rgb = clamp(c.rgb + (c.rgb - near) * .55, 0., 1.);
+  vec3 g = texture(uGlow, uv).rgb;
   vec2 e = smoothstep(vec2(0), vec2(.12), uv) * smoothstep(vec2(1), vec2(.88), uv);
   vec3 glow = g * .6 * e.x * e.y;
   o = vec4(c.rgb + glow, min(1., c.a + max(glow.r, max(glow.g, glow.b)) * .6));
