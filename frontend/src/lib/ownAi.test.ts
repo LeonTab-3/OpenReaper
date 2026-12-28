@@ -48,7 +48,7 @@ describe('what the own AI is asked', () => {
     expect(ownOpening(settings)).toEqual(ownOpening(settings));
     expect(JSON.stringify(ownOpening(settings))).not.toMatch(/\d{1,2}:\d{2} Uhr|20\d\d/);
     expect(ownOpening(settings).examples.every((x) => x.text && (x.role === 'user' || x.role === 'assistant'))).toBe(true);
-    expect(ownOpening(settings).examples.filter((x) => x.text.startsWith('[do:')).every((x) => aiCommand(askedDo(x.text)!, 'sechs Minuten', NOW))).toBe(true);
+    expect(ownOpening(settings).examples.filter((x) => x.text.startsWith('[do:')).every((x) => aiCommand(askedDo(x.text)!, 'sechs Minuten, Papa, Mama', NOW))).toBe(true);
   });
 
   it('puts what changes beside the question', () => {
@@ -90,5 +90,24 @@ describe('what the phone has read already', () => {
     const firsts = [9, 11, 13, 15, 17].map((n) => ownArgs(s, talk.slice(0, n), note).turns);
     expect(firsts.map((turns) => turns[0].text)).toEqual(['Zeile 0', 'Zeile 4', 'Zeile 4', 'Zeile 8', 'Zeile 8']);
     expect(Math.max(...firsts.map((turns) => turns.length))).toBeLessThanOrEqual(8);
+  });
+});
+
+describe('people in the AI’s commands', () => {
+  it.each([
+    ['ruf mama an', { action: 'call', who: 'Mama' }], ['rufe Mama an', { action: 'call', who: 'Mama' }], ['anruf mama', { action: 'call', who: 'Mama' }], ['facetime mama', { action: 'call', who: 'Mama', kind: 'facetime' }],
+    ['ruf mama auf whatsapp an', { action: 'call', who: 'Mama', kind: 'whatsapp' }], ['schreib mama: komme später', { action: 'message', who: 'Mama', text: 'Komme später' }], ['whatsapp an mama: komme später', { action: 'message', who: 'Mama', kind: 'whatsapp' }],
+  ])('%s', (words, order) => expect(aiCommand(words, 'Ich will was von Mama', NOW)).toMatchObject(order));
+  it('calls nobody you did not name', () => {
+    for (const words of ['ruf max an', 'ruf 112 an', 'anruf chef']) expect(aiCommand(words, 'Ich will mit jemandem reden', NOW), words).toBeNull();
+  });
+  it('understands how a small AI writes the rest', () => {
+    const said = 'Die Pizza braucht zehn Minuten';
+    expect(aiCommand('timer für 10 minuten pizza', said, NOW)).toMatchObject({ action: 'timer', number: 600 });
+    expect(aiCommand('musik abspielen', said, NOW)).toMatchObject({ action: 'play' });
+    expect(aiCommand('öffne die app Netflix', said, NOW)).toMatchObject({ action: 'open', text: 'Netflix' });
+    expect(aiCommand('notiz: Milch kaufen', said, NOW)).toMatchObject({ action: 'todo', text: 'Milch kaufen' });
+    expect(aiCommand('einkaufsliste: Milch', said, NOW)).toMatchObject({ action: 'todo', kind: 'shopping', text: 'Milch' });
+    expect(aiCommand('foto', said, NOW)).toMatchObject({ action: 'open' });
   });
 });

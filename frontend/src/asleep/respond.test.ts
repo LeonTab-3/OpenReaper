@@ -27,6 +27,16 @@ beforeEach(() => {
   answers();
 });
 
+it('uses words when the AI wrote a command no phone knows', async () => {
+  let asked = 0;
+  quickest.mockImplementation(async function* () { yield asked++ ? 'Bestellen kann ich nichts, aber ich finde dir eine Seite.' : '[do: bestelle turnschuhe]'; });
+  const { reply, lines } = await ask('Besorg mir irgendwie neue Turnschuhe');
+  expect([asked, reply.front, lines.join(' ')]).toEqual([2, undefined, 'Bestellen kann ich nichts, aber ich finde dir eine Seite.']);
+});
+it('never stays silent, whatever the AI writes', async () => {
+  answers('[do: bestelle turnschuhe]');
+  expect((await ask('Besorg mir irgendwie neue Turnschuhe')).lines).toEqual(['Das geht auf dem iPhone nicht.']);
+});
 it('does everything you asked for in one sentence', async () => {
   expect((await ask('Weck mich um 6 und mach das Licht an')).lines).toEqual(['OK alarm OK torch']);
 });

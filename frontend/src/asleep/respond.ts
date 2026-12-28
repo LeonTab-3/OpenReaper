@@ -83,6 +83,18 @@ async function known(text: string, mind: Mind, signal: AbortSignal): Promise<Kno
   return told ? { said: told } : null;
 }
 
+type Routes = ReturnType<typeof routes>;
+/** A small AI writes a command for things no phone can do: asked once more, it has to use words. */
+async function inWords(all: Routes, ask: (route: Routes[number], stop: AbortSignal) => AsyncGenerator<string>, signal: AbortSignal): Promise<string> {
+  let full = '';
+  try {
+    for await (const delta of quickest(all, ask, signal, () => undefined, () => undefined)) full += delta;
+  } catch {
+    return ''; // then he says that it can't be done
+  }
+  return startsDo(full) || askedDo(full) ? '' : full;
+}
+
 /** With an AI, spoken sentence by sentence as it comes. */
 async function thought(text: string, mind: Mind, signal: AbortSignal): Promise<string> {
   const s = mind.settings;
@@ -103,8 +115,8 @@ async function thought(text: string, mind: Mind, signal: AbortSignal): Promise<s
       pending = next.rest;
     }
   };
-  const ask = (route: (typeof all)[number], stop: AbortSignal): AsyncGenerator<string> =>
-    route.name === 'Gemma' ? ownAnswer(ownArgs(s, [...mind.talk, { role: 'user', content: text }], { found, memory: memoryNote(), now: new Date(), image: null, longest: LONGEST_OWN }), stop) : answer(route, messages, null, stop);
+  const ask = (route: (typeof all)[number], stop: AbortSignal, onlyWords = false): AsyncGenerator<string> =>
+    route.name === 'Gemma' ? ownAnswer(ownArgs(s, [...mind.talk, { role: 'user', content: text }], { found, memory: memoryNote(), now: new Date(), image: null, longest: LONGEST_OWN, onlyWords }), stop) : answer(route, messages, null, stop);
   const slow = setTimeout(() => !full && mind.say(s.lang === 'de-DE' ? 'Moment, Boss.' : 'One moment, Boss.'), SLOW_MS);
   try {
     for await (const delta of quickest(all, ask, signal, () => undefined, () => undefined)) {
@@ -119,8 +131,9 @@ async function thought(text: string, mind: Mind, signal: AbortSignal): Promise<s
   if (order) {
     const wanted = aiCommand(order, text);
     const done = wanted && (await runCommand(wanted));
-    if (done) mind.say(done);
-    return done ?? '';
+    const said = done || cleanForSpeech(await inWords(all, (route, stop) => ask(route, stop, true), signal)) || (s.lang === 'de-DE' ? 'Das geht auf dem iPhone nicht.' : 'The iPhone can’t do that.');
+    mind.say(said);
+    return said;
   }
   if (pending.trim()) mind.say(cleanForSpeech(pending));
   if (full) return cleanForSpeech(full);

@@ -26,9 +26,9 @@ const GERMAN_EXAMPLES: [string, string][] = [
   ['Warum schlafen wir?', 'Dein Gehirn räumt nachts auf, und dein Körper repariert sich. Ohne Schlaf läufst du auf Notstrom.'],
   ['Weck mich morgen um halb sieben.', '[do: wecker auf 6:30]'],
   ['Erzähl mir einen Witz.', 'Treffen sich zwei Magnete. Sagt der eine: Was soll ich heute bloß anziehen?'],
-  ['Ich darf in einer Stunde den Müll nicht vergessen.', '[do: erinnere mich in 60 minuten an den müll]'],
-  ['Am Freitag um drei hab ich Zahnarzt.', '[do: termin am freitag um 15:00 zahnarzt]'],
-  ['Denk dran, dass ich morgen Mama anrufen muss.', '[do: erinnere mich morgen um 9:00 an mama anrufen]'],
+  ['Ich darf in einer Stunde den Müll nicht vergessen.', '[do: erinnere mich in 60 Minuten an den Müll]'],
+  ['Am Freitag um drei hab ich Zahnarzt.', '[do: termin am Freitag um 15:00 Zahnarzt]'],
+  ['Denk dran, dass ich morgen Mama anrufen muss.', '[do: erinnere mich morgen um 9:00 an Mama anrufen]'],
   ['Wie koche ich Nudeln?', 'Viel Wasser kochen, salzen, Nudeln rein und nach der Zeit auf der Packung abgießen. Etwas Nudelwasser für die Soße aufheben.'],
   ['Ich brauch Licht.', '[do: taschenlampe an]'],
   ['Die Musik nervt, mach aus.', '[do: musik aus]'],
@@ -37,10 +37,11 @@ const GERMAN_EXAMPLES: [string, string][] = [
   ['Ich hör kaum was.', '[do: lauter]'],
   ['Das dröhnt mir in den Ohren.', '[do: leiser]'],
   ['Der Bildschirm ist zu dunkel.', '[do: helligkeit 90]'],
-  ['Ich hab Bock auf einen Song von Rammstein.', '[do: spiele rammstein]'],
-  ['Zeig mir Netflix.', '[do: öffne netflix]'],
-  ['Wie komme ich zum Kölner Dom?', '[do: navigiere nach kölner dom]'],
-  ['Sag Papa, dass ich im Stau stehe.', '[do: schreib whatsapp: Ich stehe im Stau, komme später.]'],
+  ['Ich hab Bock auf einen Song von Rammstein.', '[do: spiele Rammstein]'],
+  ['Zeig mir Netflix.', '[do: öffne Netflix]'],
+  ['Wie komme ich zum Kölner Dom?', '[do: navigiere nach Kölner Dom]'],
+  ['Sag Papa, dass ich im Stau stehe.', '[do: schreib Papa: Ich stehe im Stau, komme später.]'],
+  ['Ich will Mamas Stimme hören. Mama fehlt mir.', '[do: ruf Mama an]'],
   ['Kannst du über WhatsApp schreiben und meinen Standort schicken?', 'Klar, Boss. Sag einfach: Schick Max meinen Standort. Oder: Schreib Max, dass ich später komme.'],
   ['Ich bin heute irgendwie traurig.', 'Das tut mir leid. Magst du erzählen, was los ist? Ich hör dir zu.'],
 ];
@@ -122,10 +123,43 @@ export const askedDo = (reply: string): string | null => reply.match(/\[do:\s*([
 /** A command begins, or is all there: nothing of it is shown or read out. */
 export const startsDo = (reply: string): boolean => /\[(?:d|do\b[^\]]*\]?\s*)?$/i.test(reply);
 
+/** Whom the AI means, spelled the way you said it. Null when you never named them: it may not pick people itself. */
+function saidName(name: string, said: string): string | null {
+  const small = name.trim().toLowerCase();
+  const words = said.match(/[\p{L}\p{M}\d'’-]+/gu) ?? [];
+  const size = small.split(/\s+/).length;
+  for (let i = 0; i + size <= words.length; i++) {
+    const found = words.slice(i, i + size).join(' ');
+    if (found.toLowerCase() === small) return found.charAt(0).toUpperCase() + found.slice(1);
+  }
+  return null;
+}
+const CALLS = /^(?:(ruf|telefonier|facetime|videoanruf|whatsapp[- ]anruf|anruf|anrufen|call)e?)(?: (?:bei|mit|an|zu))?:? (\p{L}[\p{L}\p{M} '’-]{1,30}?)(?: (?:per |über |mit |auf )?(facetime|whatsapp|video))?(?: an)?$/iu;
+const WRITES = /^(?:(?:schreibe?|sende?|schicke?)(?: (?:eine )?(?:whatsapp|nachricht|sms))?(?: an)?|(?:whatsapp|nachricht|sms) an) (\p{L}[\p{L}\p{M}'’-]{1,24}): ?(.{2,})$/iu;
+/** Orders with a person in them. */
+function withPerson(text: string, said: string): Command | null {
+  const call = text.match(CALLS);
+  const callee = call && saidName(call[2], said);
+  if (call && callee) {
+    const way = `${call[1]} ${call[3] ?? ''}`.toLowerCase();
+    const kind = way.includes('facetime') ? 'facetime' : way.includes('whatsapp') ? 'whatsapp' : way.includes('video') ? 'video' : undefined;
+    return { action: 'call', who: callee, text: callee, ...(kind ? { kind } : {}), lang: 'de' };
+  }
+  const note = text.match(WRITES);
+  const reader = note && saidName(note[1], said);
+  return note && reader ? { action: 'message', kind: /\bsms\b/i.test(text) ? 'sms' : 'whatsapp', who: reader, text: note[2].charAt(0).toUpperCase() + note[2].slice(1), lang: 'de' } : null;
+}
+
 type Loose = [RegExp, (m: RegExpMatchArray) => string];
 /** How a small AI says it, and how the phone's code wants it. */
 const LOOSE: Loose[] = [
   [/^(?:wecker|alarm|timer) (?:in|für|auf|von)? ?((?:\d+|\p{L}+) ?(?:sek|min|std|stunde|minute|sekunde)\p{L}*)$/iu, (m) => `timer ${m[1].replace(/\bmin$/i, 'minuten').replace(/\bstd$/i, 'stunden').replace(/\bsek$/i, 'sekunden')}`],
+  [/^timer (?:für |auf )?(\d+ ?\p{L}+) (?:für )?\p{L}+$/iu, (m) => `timer ${m[1]}`],
+  [/^musik (?:abspielen|starten|spielen)$/i, () => 'musik an'],
+  [/^(?:öffne|starte) (?:die )?app (.{2,30})$/i, (m) => `öffne ${m[1]}`],
+  [/^(?:notiz|todo|aufgabe|merke?):? (.{2,})$/i, (m) => `setz ${m[1]} auf die liste`],
+  [/^(?:einkaufsliste|einkaufen):? (.{2,})$/i, (m) => `setz ${m[1]} auf die einkaufsliste`],
+  [/^(?:foto|selfie|bild)(?: (?:machen|aufnehmen))?$/i, () => 'öffne kamera'],
   [/^(?:wecker|alarm) .*?\b(\d{1,2}(?::\d{2})?)(?: uhr)?$/i, (m) => `wecker auf ${m[1]}`],
   [/^(?:musik |lautstärke |ton |sound )?(?:leiser|runter|(?:lauter |lautstärke |musik )?(?:reduzieren|verringern|senken))$/i, () => 'leiser'],
   [/^(?:musik |lautstärke |ton |sound )?(?:lauter|hoch|erhöhen)$/i, () => 'lauter'],
@@ -144,18 +178,22 @@ const LOOSE: Loose[] = [
 function checked(command: Command, said: string, now: Date): Command | null {
   if (command.who === '') return null; // it must know whom
   if (/^(?:shortcut|lock|confirm|addcontact|nickname|home|dictate|sendplace|whereami|park|letterat|remindplace|tododone|eventdrop|eventmove|hint|store|sendnow)$/.test(command.action)) return null; // your switches move only when you say so yourself
+  if (command.action === 'call' && !saidName(command.who ?? command.text ?? '', said) && !(/^[\d+ ]+$/.test(command.text ?? '') && said.replace(/\D/g, '').includes((command.text ?? '').replace(/\D/g, '')))) return null; // it dials nobody by itself, least of all 112
   if (command.action === 'web') return /\b(?:such|google|browser|internet|netz|safari|webs|search|look up)/i.test(said) ? command : null;
   if (command.action === 'timer') {
     const span = said.match(new RegExp(`\\b${SPAN}(?![\\p{L}])`, 'iu'));
     const number = span ? seconds(span[1]) : 0;
     return number > 0 ? { ...command, number } : null;
   }
+  if (command.action === 'message' && command.who && !saidName(command.who, said)) return { ...command, who: undefined }; // then you pick the person
   const when = command.action === 'alarm' ? findWhen(`${said} früh`, now) : null;
   return when ? { ...command, hour: when.at.getHours(), minute: when.at.getMinutes() } : command;
 }
 
 /** The command the AI meant, or null when the phone has no such thing. `said`: the question it answers. */
 export function aiCommand(words: string, said: string, now = new Date()): Command | null {
+  const person = withPerson(words.trim().replace(/\.$/, ''), said);
+  if (person) return person;
   const command = understood(words, now);
   return command && checked(command, said, now);
 }
@@ -163,7 +201,7 @@ export function aiCommand(words: string, said: string, now = new Date()): Comman
 function understood(words: string, now: Date): Command | null {
   const text = words.trim().replace(/\.$/, '');
   if (!text) return null;
-  const exact = parseCommand(text, false, now);
+  const exact = /^(?:öffne|starte) (?:die )?app /i.test(text) ? null : parseCommand(text, false, now);
   if (exact) return exact;
   for (const [pattern, say] of LOOSE) {
     const m = text.match(pattern);
