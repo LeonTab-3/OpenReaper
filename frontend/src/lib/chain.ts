@@ -1,5 +1,6 @@
 /** "Mach die Taschenlampe an und stell einen Timer auf 5 Minuten": several instant commands in one sentence. */
 import { alsoTo, wrote } from './alsoTo';
+import { emergency } from './instant/emergency';
 import { parked } from './instant/parked';
 import { parseCommand, runCommand, type Command } from './commands';
 import { intent } from './intent';
@@ -51,6 +52,7 @@ function twoPeople(said: string, now: Date): Command[] | null {
 
 /** The commands in the sentence, in the order they are done. Null when it is for the AI. */
 export function chain(said: string, now = new Date(), linked = false): Command[] | null {
+  if (emergency(said)) return null; // he answers that himself, at once
   const then = !linked && onIos() ? later(said, now) : null;
   if (then) return [then];
   const also = !linked ? alsoTo(said) : null;

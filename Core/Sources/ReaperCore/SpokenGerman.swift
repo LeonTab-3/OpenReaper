@@ -83,6 +83,8 @@ enum SpokenGerman {
         Rule("(?<=\\d)–(?=\\d)") { _ in " bis " },
         Rule("(?<=\\d) ?[x×] ?(?=\\d)") { _ in " mal " },
         Rule("−(?=\\d)") { _ in "-" },
+        Rule("(?<=(?:Ruf|ruf) )(11[02])(?= an\\b)") { digits($0[1]) },
+        Rule("\\(edge)(116 ?11[1-7]|116 ?123)\\(end)(?! ?(?:€|%|Euro))") { digits($0[1]) },
         Rule("(?<=(?:die|Die|der|Notruf|Nummer) )(11[02])\(end)(?! ?(?:€|%|\\p{L}+(?:mal|en|er) ))") { digits($0[1]) },
         Rule("\(edge)(?:\\+\\d{2}|0)\\d{1,5}[ /-]?\\d{3,}(?:[ -]?\\d+)*\(end)") { digits($0[0]) },
     ]

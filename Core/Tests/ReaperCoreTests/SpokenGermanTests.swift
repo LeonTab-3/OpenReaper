@@ -41,6 +41,7 @@ final class SpokenGermanTests: XCTestCase {
     }
 
     func testPhoneNumbersDigitByDigit() {
+        check([("Sag jetzt: Ruf 112 an.", "Sag jetzt: Ruf 1 1 2 an."), ("Der Sperrnotruf ist 116116, Tag und Nacht.", "Der Sperrnotruf ist 1 1 6 1 1 6, Tag und Nacht."), ("Ruf 116117 an.", "Ruf 1 1 6 1 1 7 an."), ("Ruf 0800 1110111 an.", "Ruf 0 8 0 0 1 1 1 0 1 1 1 an."), ("Das kostet 116116 Euro.", "Das kostet 116116 Euro.")])
         check([("Ruf die 112 an.", "Ruf die 1 1 2 an."), ("Die Nummer ist 0171 2345678.", "Die Nummer ist 0 1 7 1 2 3 4 5 6 7 8."), ("Im Jahr 2027", "Im Jahr 2027"), ("Das sind 112 Euro", "Das sind 112 Euro")])
     }
 

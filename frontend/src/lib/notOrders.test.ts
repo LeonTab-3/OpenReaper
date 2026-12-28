@@ -22,7 +22,7 @@ it.each([
   'Die Musik war zu laut', 'Warum ist das Licht rot', 'Wie stellt man einen Wecker auf einem iPhone', 'Was passiert wenn ich 112 anrufe', 'Soll ich Max anrufen', 'Was soll ich Max antworten',
   'Wie lange hält ein Akku', 'Wer hat den Wecker erfunden', 'Warum schneit es im Winter', 'Was ist der Unterschied zwischen Wetter und Klima', 'Such dir was aus', 'Zeig mir wie das geht',
   'Ruf mich nicht mehr so', 'Öffne dein Herz', 'Mach dir keine Sorgen', 'Mach das nicht nochmal', 'Spiel nicht mit mir', 'Stell mir eine Frage', 'Stell dir vor du bist ein Pirat', 'Gib mir einen Rat', 'Wo ist der Unterschied',
-  'Wie alt wird ein Elefant', 'Wie weit ist der Mond entfernt', 'Wie lange dauert ein Flug nach New York', 'Ich habe eine Frage zu meinem Auto', 'Mein Bruder nervt mich', 'Ich muss morgen eine Prüfung schreiben',
+  'Wie alt wird ein Elefant', 'Wie ist der Mond entstanden', 'Wie lange dauert ein Flug nach New York', 'Ich habe eine Frage zu meinem Auto', 'Mein Bruder nervt mich', 'Ich muss morgen eine Prüfung schreiben',
   'In zwei Wochen habe ich Urlaub', 'In 5 Minuten kann man viel schaffen', 'Heute war ein guter Tag', 'Ich will mit meiner Freundin Schluss machen', 'Kann ich das Handy im Regen benutzen', 'Schreib was über Hunde',
 ])('%s is for the AI', (raw) => {
   const said = standard(raw);

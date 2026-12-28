@@ -15,7 +15,6 @@ const FACTS = [
 const PUSH = ['Los, {boss}. Such dir die eine Sache, die heute zählt, und fang jetzt an. Ich stell dir gern einen Timer auf 25 Minuten.', '{boss}, du hast schon Schlimmeres geschafft. Aufstehen, Wasser trinken, erster Schritt.', 'Keiner kommt und macht es für dich, {boss}. Gute Nachricht: Du kannst das.'];
 
 const LINES: [RegExp, string[]][] = [
-  [/^(?:sos|notfall|ich brauche (?:sofort |dringend )?(?:einen )?(?:arzt|notarzt|krankenwagen)|(?:ich hatte|es gab|hier war) einen? unfall|(?:hier |es |das haus |die wohnung )+brennt(?: es| hier)?|feuer|ich (?:bekomme|kriege) keine luft|(?:hier ist )?(?:jemand|er|sie) (?:ist )?(?:bewusstlos|umgekippt|atmet nicht(?: mehr)?))$/i, ['Sag jetzt: Ruf 112 an. Dann wähle ich sofort. Wenn du nicht sprechen kannst: Seitentaste und Lauter gedrückt halten.']],
   [/^(?:ich habe?|heute habe? ich|ich hab) (?:heute )?geburtstag$/i, ['Alles Gute zum Geburtstag, {boss}! Heute machst du nichts, das mache ich.', 'Alles Gute, {boss}. Wieder ein Jahr dem Sensenmann entwischt.']],
   [/^(?:bin ich|findest du mich) (?:süß|hübsch|schön|cool|heiß|attraktiv|hässlich)$/i, ['Ich habe nur Augenhöhlen, {boss}. Aber du hast Stil, sonst hättest du mich nicht.']],
   [/^(?:sag|erzähl)(?: mir)? (?:irgend ?)?(?:was|etwas)$/i, ['Ich bin wach, {boss}. Und ich warte auf Arbeit.', 'Knochen, Kapuze, null Geduld. Was brauchst du?']],
