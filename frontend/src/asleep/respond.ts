@@ -6,7 +6,7 @@ import { nextClause } from '../lib/clauses';
 import { runCommand } from '../lib/commands';
 import { answered } from '../lib/confirm';
 import { wantsEyes } from '../lib/everydaySaid';
-import { aiNow, asksAi, wantsAi, wantsOwn } from '../lib/firstAi';
+import { wantsAi, wantsOwn, aiNow, asksAi, switchAi, switchOwn } from '../lib/firstAi';
 import type { Manner } from '../lib/instant/manner';
 import { intent } from '../lib/intent';
 import { replyIn } from '../lib/language';
@@ -17,7 +17,7 @@ import { onlyName } from '../lib/names';
 import { aiCommand, askedDo, ownArgs, startsDo } from '../lib/ownAi';
 import { ownPage } from '../lib/ownPages';
 import { cleanForSpeech, personaExample, systemPrompt } from '../lib/persona';
-import { loadLink } from '../lib/phone';
+import { loadLink, type PhoneLink } from '../lib/phone';
 import { withoutAi } from '../lib/plain';
 import { quick } from '../lib/quick';
 import { routineCommand } from '../lib/routines';
@@ -28,7 +28,9 @@ import { buildRequest, opensProjects } from '../lib/workshop/request';
 import { standard } from '../lib/slang';
 import type { Settings } from '../pages/ReaperPage';
 
-export type Patch = Omit<Manner, 'said'>;
+/** Which AI answers: the page saves it when it wakes up. The keys stay out of it. */
+export type Choice = Pick<PhoneLink, 'gemmaFirst' | 'ownOff' | 'first' | 'paid' | 'off'>;
+export type Patch = Omit<Manner, 'said'> & { accent?: Settings['accent']; choice?: Choice };
 export type Mind = { settings: Settings; talk: Msg[]; change: (patch: Patch) => void; say: (line: string) => void };
 /** `front`: only the page can do it. */
 export type Reply = { said: string; front?: boolean };
@@ -41,7 +43,25 @@ const LONGEST_OWN = 160; // behind another app its own AI thinks slowly
 const SLOW_MS = 3500;
 
 /** These need the page: its look, its settings, its workshop. */
-const needsPage = (text: string): boolean => !!(wantsEyes(text) || wantsLook(text) || wantsFace(text) || ownPage(text) || wantsAi(text) || wantsOwn(text) !== null || opensProjects(text) || buildRequest(text));
+const needsPage = (text: string): boolean => !!(wantsEyes(text) || wantsLook(text) || wantsFace(text) || ownPage(text) || opensProjects(text) || buildRequest(text));
+
+const LINK = 'ultron.phone';
+/** "Wechsel auf Groq", "Mach die Augen grün": counts at once here, and the page takes it over. */
+async function turned(text: string, mind: Mind): Promise<string | null> {
+  const face = wantsFace(text);
+  if (face?.tint) mind.change({ accent: face.tint });
+  if (face?.tint) return face.said;
+  const [want, isOn] = [wantsAi(text), wantsOwn(text)];
+  if (!want && isOn === null) return null;
+  const [link, german] = [loadLink(), mind.settings.lang === 'de-DE'];
+  const hasOwn = await ownAnswers({ ...link, ownOff: false });
+  const { said, link: next } = want ? switchAi(want, link, pcKeys(), hasOwn, german) : switchOwn(isOn === true, link, pcKeys(), hasOwn, german);
+  if (!next) return said;
+  const choice: Choice = { gemmaFirst: next.gemmaFirst, ownOff: next.ownOff, first: next.first, paid: next.paid, off: next.off };
+  localStorage.setItem(LINK, JSON.stringify({ ...(JSON.parse(localStorage.getItem(LINK) ?? '{}') as object), ...choice }));
+  mind.change({ choice });
+  return said;
+}
 
 async function known(text: string, mind: Mind, signal: AbortSignal): Promise<Known | null> {
   const german = mind.settings.lang === 'de-DE';
@@ -111,6 +131,9 @@ async function thought(text: string, mind: Mind, signal: AbortSignal): Promise<s
 
 export async function respond(heard: string, mind: Mind, signal: AbortSignal): Promise<Reply> {
   const text = standard(heard);
+  const switched = await turned(text, mind);
+  if (switched) mind.say(switched);
+  if (switched) return { said: switched };
   if (needsPage(text)) return { said: '', front: true };
   const done = await known(text, mind, signal);
   if (done) {

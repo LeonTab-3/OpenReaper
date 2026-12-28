@@ -31,10 +31,20 @@ it('does everything you asked for in one sentence', async () => {
   expect((await ask('Weck mich um 6 und mach das Licht an')).lines).toEqual(['OK alarm OK torch']);
 });
 it('leaves the look, the settings and the workshop to the page', async () => {
-  for (const text of ['Mach deine Augen blau', 'Öffne deine Einstellungen', 'Wechsel auf Groq', 'Schalte deine eigene KI aus']) {
+  for (const text of ['Tanz für mich', 'Öffne deine Einstellungen', 'Zeig den Totenkopf']) {
     const { reply, lines } = await ask(text);
     expect([text, reply.front, lines]).toEqual([text, true, []]);
   }
+});
+it('changes the AI and the eyes without the page', async () => {
+  store.set('ultron.phone', JSON.stringify({ groq: 'gsk_x', gemmaFirst: true }));
+  const { lines, changes } = await ask('Wechsel auf Groq');
+  expect(lines).toEqual(['Okay, ab jetzt antwortet Groq zuerst.']);
+  expect(changes).toEqual([{ choice: expect.objectContaining({ gemmaFirst: false, first: 'groq' }) }]);
+  expect(JSON.stringify(changes)).not.toContain('gsk_x');
+  expect((await ask('Welche KI benutzt du gerade')).lines[0]).toContain('Groq');
+  expect((await ask('Schalte deine eigene KI aus')).changes).toEqual([{ choice: expect.objectContaining({ ownOff: true }) }]);
+  expect((await ask('Mach deine Augen blau')).changes).toEqual([{ accent: 'neon' }]);
 });
 it('remembers how you want it to talk', async () => {
   expect((await ask('Sprich schneller')).changes).toEqual([expect.objectContaining({ rate: 1.15 })]);

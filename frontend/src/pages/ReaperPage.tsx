@@ -899,7 +899,8 @@ export function ReaperPage() {
     openRef.current = false;
     go('idle');
     const catchUp = (missed: Missed[], learned: string) => {
-      const patch = unpacked(learned);
+      const { choice, ...patch } = unpacked(learned);
+      if (choice) savePhoneLinkRef.current({ ...loadLink(), ...choice });
       if (Object.keys(patch).length) update(patch);
       setLog((l) => [...l, ...missed.flatMap(({ asked, said }): Line[] => [{ role: 'user', text: asked }, { role: 'ultron', text: said }])]);
       historyRef.current.push(...missed.flatMap(({ asked, said }) => [{ role: 'user', content: asked }, { role: 'assistant', content: said }]));
