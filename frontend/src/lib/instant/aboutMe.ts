@@ -16,6 +16,13 @@ function birthday(m: RegExpMatchArray): Fact | null {
   const line = `Ich habe am ${day}. ${MONTHS[month - 1]}${m[4] ? ` ${m[4]}` : ''} Geburtstag`;
   return { key: /^Ich habe am .* Geburtstag$/, line, said: `Gemerkt, ${day}. ${MONTHS[month - 1]}. Den vergesse ich nicht.` };
 }
+const theirs = (who: string): string => big(who.replace(/^mein(e?) /i, 'Dein$1 '));
+function othersBirthday(m: RegExpMatchArray): Fact | null {
+  const own = birthday([m[0], ...m.slice(2)] as RegExpMatchArray);
+  if (!own) return null;
+  const day = own.line.slice('Ich habe am '.length);
+  return { key: new RegExp(`^${escaped(m[1])} hat am .* Geburtstag$`, 'i'), line: `${big(m[1])} hat am ${day}`, said: `Gemerkt: ${theirs(m[1])}, ${day.replace(/ Geburtstag$/, '')}.` };
+}
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const TELLS: [RegExp, (m: RegExpMatchArray) => Fact | null][] = [
@@ -28,6 +35,9 @@ const TELLS: [RegExp, (m: RegExpMatchArray) => Fact | null][] = [
   [/^ich bin allergisch (?:gegen|auf) (.{2,60})$/i, (m) => ({ key: /^Ich bin allergisch gegen /, line: `Ich bin allergisch gegen ${m[1]}`, said: `Keine ${m[1]} für dich. Gemerkt.` })],
   [/^mein(e?) ((?!name\b)[\p{L}-]{2,30}) heißt (\p{Lu}[\p{L}'’ -]{1,40})$/iu, (m) => (PASSING.test(m[2]) ? null : { key: new RegExp(`^Meine? ${escaped(m[2])} heißt `, 'i'), line: `Mein${m[1]} ${m[2]} heißt ${m[3]}`, said: `${m[3]}, gemerkt.` })],
   [/^mein(e?) (lieblings[\p{L}-]{2,30}) (?:ist|sind) (?:der |die |das )?(.{2,60})$/iu, (m) => ({ key: new RegExp(`^Meine? ${escaped(m[2])} ist `, 'i'), line: `Mein${m[1]} ${big(m[2])} ist ${m[3]}`, said: `${big(m[3])}, gemerkt.` })],
+  [new RegExp(`^(?!ich\\b)((?:mein(?:e)? )?\\p{L}[\\p{L}-]{1,30}) hat (?:am )?${DATE} geburtstag$`, 'iu'), (m) => othersBirthday(m)],
+  [/^ich bin (vegetarier(?:in)?|veganer(?:in)?|vegetarisch|vegan)$/i, (m) => ({ key: /^Ich bin (?:vegetari|vegan)/i, line: `Ich bin ${m[1]}`, said: 'Gemerkt. Dann schlage ich dir kein Fleisch vor.' })],
+  [/^mein(?: auto hat das)? kennzeichen(?: ist| lautet)? (\p{L}{1,3}[ -]?\p{L}{1,2}[ -]?\d{1,4} ?[he]?)$/iu, (m) => ({ key: /^Mein Kennzeichen ist /, line: `Mein Kennzeichen ist ${m[1].toUpperCase()}`, said: `${m[1].toUpperCase()}, gemerkt.` })],
 ];
 
 const find = (shape: RegExp): RegExpMatchArray | null => memories().map((x) => x.match(shape)).find((m): m is RegExpMatchArray => !!m) ?? null;
@@ -58,6 +68,8 @@ const ASKS: [RegExp, (m: RegExpMatchArray, now: Date) => string | null][] = [
   [/^(?:wie heiße ich|wer bin ich|was ist mein name|kennst du meinen namen|weißt du,? wie ich heiße)$/i, () => { const m = find(/^Mein Name ist (.+)$/); return m ? `Du heißt ${m[1]}.` : unknown('Ich heiße Max'); }],
   [/^(?:wo wohne ich|in welcher stadt (?:wohne|lebe) ich|woher komme ich)$/i, () => { const m = find(/^Ich wohne in (.+)$/); return m ? `Du wohnst in ${m[1]}.` : unknown('Ich wohne in Köln'); }],
   [/^(?:wann habe ich geburtstag|wann ist mein geburtstag|wie (?:lange|viele tage)(?: ist es| sind es)?(?: noch)? bis (?:zu )?meine[mn] geburtstag)$/i, (_, now) => whenBirthday(now)],
+  [/^(?:wann hat ((?:mein(?:e)? )?[\p{L}-]{2,30}) geburtstag|wann ist der geburtstag von ([\p{L}-]{2,30}))$/iu, (m) => { const who = m[1] ?? m[2]; const f = find(new RegExp(`^${escaped(who)} hat am (.+) Geburtstag$`, 'i')); return f ? `${theirs(who)} hat am ${f[1]} Geburtstag.` : null; }],
+  [/^(?:was|wie) (?:ist|lautet) mein (?:auto)?kennzeichen$/i, () => { const f = find(/^Mein Kennzeichen ist (.+)$/); return f ? `${f[1]}.` : unknown('Mein Kennzeichen ist B AB 123'); }],
   [/^wie alt bin ich$/i, (_, now) => ownAge(now)],
   [/^(?:gegen was|wogegen|worauf) bin ich allergisch$/i, () => { const m = find(/^(?:dass )?ich (?:bin )?allergisch (?:gegen|auf) (.+?)(?: bin)?$/i); return m ? `Gegen ${m[1]}.` : unknown('Ich bin allergisch gegen Nüsse'); }],
   [/^wie heißt mein(e?) ([\p{L}-]{2,30})$/iu, (m) => { const f = find(new RegExp(`^Meine? ${escaped(m[2])} heißt (.+)$`, 'i')); return f ? `Dein${m[1]} ${big(m[2])} heißt ${f[1]}.` : null; }],

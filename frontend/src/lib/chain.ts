@@ -1,4 +1,5 @@
 /** "Mach die Taschenlampe an und stell einen Timer auf 5 Minuten": several instant commands in one sentence. */
+import { alsoTo, wrote } from './alsoTo';
 import { parseCommand, runCommand, type Command } from './commands';
 import { intent } from './intent';
 import { later } from './later';
@@ -45,6 +46,8 @@ function twoPeople(said: string, now: Date): Command[] | null {
 export function chain(said: string, now = new Date(), linked = false): Command[] | null {
   const then = !linked && onIos() ? later(said, now) : null;
   if (then) return [then];
+  const also = !linked ? alsoTo(said) : null;
+  if (also) return [also];
   const split = !linked && onIos() ? twoPeople(said, now) : null;
   if (split) return split;
   const many = !linked && onIos() ? several(said, now) : null;
@@ -72,6 +75,7 @@ export function chain(said: string, now = new Date(), linked = false): Command[]
 export async function runAll(commands: Command[]): Promise<string | null> {
   const said: string[] = [];
   for (const command of commands) {
+    wrote(command);
     const line = await runCommand(command, true);
     if (line) said.push(line);
   }

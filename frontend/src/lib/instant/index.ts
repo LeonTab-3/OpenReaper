@@ -4,12 +4,14 @@ import type { Told } from './asked';
 import { chat } from './chat';
 import { code } from './code';
 import { dates } from './dates';
+import { moon } from './moon';
 import { news } from './news';
 import { notes } from './notes';
 import { digits, numbers } from './numbers';
 import { parked } from './parked';
 import { play } from './play';
 import { quiz } from './quiz';
+import { riddle } from './riddle';
 import { stopwatch } from './stopwatch';
 import { talk } from './talk';
 
@@ -17,7 +19,7 @@ export type { Told } from './asked';
 export function instant(said: string, boss: string): Told | null {
   const drawn = code(said);
   if (drawn) return drawn;
-  const line = quiz(said) ?? news(said) ?? parked(said) ?? aboutMe(said) ?? dates(said) ?? numbers(said) ?? stopwatch(said) ?? notes(said);
+  const line = quiz(said) ?? riddle(said) ?? news(said) ?? parked(said) ?? aboutMe(said) ?? dates(said) ?? moon(said) ?? numbers(said) ?? stopwatch(said) ?? notes(said);
   if (line) return { text: line };
   const game = play(/\bzähle? /i.test(said) ? digits(said) : said);
   if (game) return game;

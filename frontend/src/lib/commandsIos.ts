@@ -24,7 +24,7 @@ function dated(action: 'event' | 'remindon', text: string, now: Date): Command |
   if (repeats(text)) return null; // alarms.ts knows "every day"
   const when = findWhen(fromTo(text), now);
   const what = when && thing(when.rest).replace(action === 'event' ? /^bei(?:m| der| dem)? / : /^$/, '');
-  return when && what ? { action, date: stamp(when.at), text: action === 'remindon' ? what.replace(/^ich (.+) (?:soll|muss|will|sollte|wollte)$/i, '$1') : what } : null;
+  return when && what ? { action, date: stamp(when.at), text: action === 'remindon' ? what.replace(/^ich los(?:muss| muss)$/i, 'Du musst los').replace(/^ich (.+) (?:soll|muss|will|sollte|wollte)$/i, '$1') : what } : null;
 }
 
 const light = (percent: string): Command | null => (Number(percent) <= 100 ? { action: 'brightness', number: Number(percent) } : null);
@@ -37,7 +37,7 @@ const PAGE = String.raw`(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?`;
 
 const WHO = String.raw`(?:(?:meine[nmr]?|mein) )?([\p{L}\p{M}][\p{L}\p{M}'’.-]*(?: [\p{L}\p{M}][\p{L}\p{M}'’.-]*){0,2})`;
 const NUMBER = String.raw`(\+?\d[\d /-]{4,20}\d)`;
-const save = (name: string, number: string): Command => ({ action: 'addcontact', who: name.trim(), text: number.replace(/[^\d+]/g, '') });
+const save = (name: string, number: string): Command => ({ action: 'addcontact', who: name.replace(/(?:['’]s?)? (?:nummer|handynummer)$/i, '').trim(), text: number.replace(/[^\d+]/g, '') });
 
 export const ON_IOS_DE: Rule[] = [
   ...WAYS,
@@ -58,6 +58,8 @@ export const ON_IOS_DE: Rule[] = [
   ['(?:lied|song) zurück|(?:vorheriges|letztes) (?:lied|song)', () => ({ action: 'previous' })],
   [`wann (?:hat ${WHO} geburtstag|ist der geburtstag von ${WHO})`, (m) => ({ action: 'contact', kind: 'birthday', who: m[1] ?? m[2] })],
   [`(?:speicher[en]?|merke? dir) (?:die nummer )?${NUMBER} (?:als|unter|für|von) ${WHO}(?: ab| ein)?`, (m) => save(m[2], m[1])],
+  [`speicher[en]? (?:die )?(?:nummer von )?${WHO}(?:['’]?s?)? (?:nummer )?(?:ab |ein )?(?:mit |unter )?${NUMBER}`, (m) => save(m[1], m[2])],
+  ['sag mir (.{3,30}?) bescheid,? (?:dass|zu[mr]?|wegen) (.{2,120})', (m, now) => dated('remindon', `${m[1]} dass ${m[2]}`, now)],
   [`(?:(?:erstelle?|lege?|mache?|speicher[en]?) )?(?:einen )?neue[nr]? kontakt(?: an)?[:,]? ${WHO}[,:]? (?:mit (?:der )?(?:nummer )?)?${NUMBER}`, (m) => save(m[1], m[2])],
   [`(?:wenn ich ${WHO} sage,? (?:dann )?meine ich|mit ${WHO} meine ich) ${WHO}`, (m) => ({ action: 'nickname', who: m[1] ?? m[2], text: m[3] })],
   ['(?:(?:stelle?|mache?) )?(?:den |das )?(?:bildschirm|display|helligkeit) (?:auf )?(?:volle helligkeit|ganz hell|voll|maximum|(ganz dunkel|minimum))|(?:volle|maximale) helligkeit', (m) => ({ action: 'brightness', number: m[1] ? DARKEST : 100 })],

@@ -133,6 +133,7 @@ const RULES: Rule[] = [
   [/^ist (heute|morgen|übermorgen|(?:am )?\p{L}+tag|am mittwoch)(?: ein)? feiertag$/iu, (m, now) => isHoliday(m[1], now)],
   [/^(?:(?:in )?welche[r]? (?:kalender)?woche (?:haben|sind|ist)(?: wir| es)?(?: gerade| jetzt| heute)?|(?:aktuelle )?kalenderwoche|was für eine (?:kalender)?woche (?:haben|ist) (?:wir|es))$/i, (_, now) => `Wir haben Kalenderwoche ${weekOf(now)}.`],
   [new RegExp(`^(?:welche[rn]? (?:wochen)?tag|was für ein (?:wochen)?tag) (?:ist|war|wird|fällt auf)(?: der| den| am)? ${DATE}$`, 'i'), (m, now) => weekday(dateIn(m, 1, now), now)],
+  [/^(?:welches datum|was für ein datum|der wievielte) (?:ist|haben wir|war) (?:am )?((?:nächsten |kommenden |diesen )?\p{L}+tag|(?:nächsten |kommenden )?mittwoch|morgen|übermorgen)$/iu, (m, now) => { const on = findWhen(`${m[1]} um 12 Uhr`, now)?.at; return on ? `${big(spoken(on))}.` : null; }],
   [new RegExp(`^auf welchen (?:wochen)?tag fällt (?:der )?${DATE}$`, 'i'), (m, now) => weekday(dateIn(m, 1, now), now)],
   [new RegExp(`^wie ?viele? tage (?:sind|ist|ist es)(?: es)? (?:her )?(?:seit )?(?:dem |den |der )?${DATE}(?: vergangen| her)?$`, 'i'), (m, now) => since(dateIn(m, 1, now), now)],
   [new RegExp(`^wie lange ist (?:der )?${DATE} her$`, 'i'), (m, now) => since(dateIn(m, 1, now), now)],
