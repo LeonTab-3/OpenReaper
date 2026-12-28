@@ -1,23 +1,25 @@
 import ReaperCore
 import UIKit
 
-/// Answers in the page's place while iOS keeps the page asleep behind another app: everyday orders at once,
-/// questions with Reaper's own AI. What needs the page waits for a tap. Never silence.
+/// Answers in the page's place while iOS keeps the page asleep behind another app: with all the page understands
+/// (SleepMind.swift), and by itself when that fails. What needs the page waits for a tap. Never silence.
 @MainActor
 final class StandIn {
     private static let patience: Duration = .milliseconds(3500)
     private static let longest = 160 // tokens: behind another app it thinks slowly
     private static let mostTurns = 4
     private static let keeps: TimeInterval = 600 // a question nobody tapped is forgotten after that
+    private let whole: SleepMind
     private let mind: Mind
     private let commands: InstantCommands
     private let say: @MainActor (String) async -> Void
     private var talk: [ChatFormat.Turn] = []
     /// What happened meanwhile, for the page's chat.
     private var missed: [[String: String]] = []
+    private(set) var isAnswering = false
 
-    init(mind: Mind, commands: InstantCommands, say: @escaping @MainActor (String) async -> Void) {
-        (self.mind, self.commands, self.say) = (mind, commands, say)
+    init(whole: SleepMind, mind: Mind, commands: InstantCommands, say: @escaping @MainActor (String) async -> Void) {
+        (self.whole, self.mind, self.commands, self.say) = (whole, mind, commands, say)
     }
 
     func takeMissed() -> [[String: String]] {
@@ -26,15 +28,34 @@ final class StandIn {
     }
 
     func answer(_ heard: String, _ p: Phrases) async {
-        let said: String
-        if let meaning = Asleep.meaning(of: heard), let done = await carryOut(meaning, p) {
-            await say(done)
-            said = done
-        } else {
-            said = await think(heard, p)
-        }
+        isAnswering = true
+        defer { isAnswering = false }
+        let said = if let known = await askWhole(heard, p) { known } else { await answerAlone(heard, p) }
         missed.append(["asked": heard, "said": said])
         talk = (talk + [.init(isReaper: false, text: heard), .init(isReaper: true, text: said)]).suffix(Self.mostTurns)
+    }
+
+    /// With everything the page understands. Nil when that isn't there, and nothing was heard yet.
+    private func askWhole(_ heard: String, _ p: Phrases) async -> String? {
+        let (lines, out) = AsyncStream.makeStream(of: String.self)
+        let speaker = Task { [say] in for await line in lines { await say(line) } }
+        var spoken: [String] = []
+        let reply = await whole.hear(heard) { line in
+            spoken.append(line)
+            out.yield(line)
+        }
+        out.finish()
+        await speaker.value
+        guard let reply else { return spoken.isEmpty ? nil : spoken.joined(separator: " ") }
+        if reply.front == true { return await handOver(heard, p) }
+        return reply.said ?? spoken.joined(separator: " ")
+    }
+
+    /// The everyday orders at once, questions with its own AI.
+    private func answerAlone(_ heard: String, _ p: Phrases) async -> String {
+        guard let meaning = Asleep.meaning(of: heard), let done = await carryOut(meaning, p) else { return await think(heard, p) }
+        await say(done)
+        return done
     }
 
     private func carryOut(_ meaning: Asleep.Meaning, _ p: Phrases) async -> String? {

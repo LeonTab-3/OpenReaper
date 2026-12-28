@@ -180,9 +180,9 @@ export async function listenOnce(lang: string): Promise<string> {
 /** What the app answered itself while iOS had this page asleep (App/StandIn.swift). */
 export type Missed = { asked: string; said: string };
 /** iPhone: waits, also behind other apps, until somebody says "Reaper". '' when it was told to stop. */
-export async function waitForName(lang: string, onMissed: (talk: Missed[]) => void = () => undefined): Promise<string> {
-  const r = await invoke<{ text?: string; missed?: Missed[] }>('plugin:reapervoice|wake', { lang });
-  if (r?.missed?.length) onMissed(r.missed);
+export async function waitForName(lang: string, onMissed: (talk: Missed[], learned: string) => void = () => undefined, kept = ''): Promise<string> {
+  const r = await invoke<{ text?: string; missed?: Missed[]; learned?: string }>('plugin:reapervoice|wake', { lang, kept });
+  if (r?.missed?.length) onMissed(r.missed, r.learned ?? '');
   return r?.text ?? '';
 }
 

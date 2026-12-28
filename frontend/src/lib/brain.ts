@@ -10,7 +10,7 @@ import { ownOpening, type OwnArgs, type OwnSettings } from './ownAi';
 import { withImage, type PhoneLink } from './phone';
 import { clearVaultPcKeys, readVaultPcKeys, writeVaultPcKeys, type VaultPcKeys } from './vault';
 
-type Msg = { role: string; content: string };
+export type Msg = { role: string; content: string };
 type Other = { base: string; key: string; model: string };
 export type Provider = 'groq' | 'nvidia' | 'openrouter' | 'google' | 'claude' | 'openai';
 /** The ones that cost you money. They answer only after you switch one on; 'other' is any AI you or the PC set up by address. */

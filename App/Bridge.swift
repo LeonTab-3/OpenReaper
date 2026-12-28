@@ -20,7 +20,11 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     private let mind = Mind(files: .shared)
     private lazy var handsFree = HandsFree(ears: ears)
     private let commands = InstantCommands()
-    private lazy var standIn = StandIn(mind: mind, commands: commands) { [weak self] text in
+    private lazy var sleepMind = SleepMind { [weak self] command, args in
+        guard let self else { return nil }
+        return try await self.answer(command, args)
+    }
+    private lazy var standIn = StandIn(whole: sleepMind, mind: mind, commands: commands) { [weak self] text in
         guard let self else { return }
         await self.mouth.speak(text, language: self.language, male: self.isMale, speed: self.speed)
     }
@@ -33,7 +37,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         self.webView = webView
         handsFree.isQuiet = { [weak self] in
             guard let self else { return false }
-            return !self.ears.isListening && !self.mouth.isTalking && !self.mind.isBusy
+            return !self.ears.isListening && !self.mouth.isTalking && !self.mind.isBusy && !self.standIn.isAnswering
         }
         handsFree.onSilence = { [weak self] in self?.takeOver() }
         Calls.onCall = { [weak webView] in webView?.evaluateJavaScript("window.dispatchEvent(new Event('reaper-call'))", completionHandler: nil) }
@@ -83,7 +87,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     private func read<T: Decodable>(_ data: Data) throws -> T { try JSONDecoder().decode(T.self, from: data) }
 
     // MARK: Voice
-    private struct Listen: Decodable { let lang: String }
+    private struct Listen: Decodable { let lang: String; let kept: String? }
     private struct Speak: Decodable { let text: String; let lang: String; let male: Bool; let rate: Double }
     private struct Picture: Decodable { let gray: Data; let width: Int }
 
@@ -106,8 +110,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             let a: Listen = try read(args)
             mouth.rest()
             language = a.lang
+            if let kept = a.kept { sleepMind.know(kept) }
             let sentence = try await hearWhileAsleep(first: try await ears.waitForName(language: a.lang))
-            return ["text": sentence, "missed": standIn.takeMissed()]
+            return ["text": sentence, "missed": standIn.takeMissed(), "learned": sleepMind.takeLearned()]
         case "handsfree":
             let a: Awake = try read(args)
             handsFree.turn(a.on, page: webView)
@@ -215,6 +220,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         var index = 0
         func send(_ script: String) {
             index += 1
+            if channel.value >= SleepRules.firstChannel { return sleepMind.run(script) }
             webView?.evaluateJavaScript(script, completionHandler: nil)
         }
         defer { send(channel.closing(index: index)) }

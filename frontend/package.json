@@ -12,7 +12,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:tauri": "tsc -b && vite build --outDir dist",
+    "build:tauri": "tsc -b && vite build --outDir dist && npm run build:asleep",
+    "build:asleep": "vite build -c vite.asleep.config.ts --logLevel warn && node scripts/check-asleep.mjs",
     "preview": "vite preview",
     "tauri": "tauri",
     "test": "vitest run"

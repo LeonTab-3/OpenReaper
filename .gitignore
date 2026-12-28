@@ -1,4 +1,5 @@
 node_modules
+frontend/dist-asleep
 frontend/dist
 /web
 /Vendor

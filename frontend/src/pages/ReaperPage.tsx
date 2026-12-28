@@ -52,6 +52,7 @@ import { onAndroid, onIos, phoneWords } from '../lib/platform';
 import { setGerman, t } from '../i18n/translate';
 import { cleanForSpeech, personaExample, systemPrompt } from '../lib/persona';
 import { nextClause } from '../lib/clauses';
+import { packed, unpacked } from '../asleep/kept';
 import { ownPage } from '../lib/ownPages';
 import { calledName, onlyName, toReaper } from '../lib/names';
 import { again } from '../lib/again';
@@ -893,11 +894,13 @@ export function ReaperPage() {
     const mine = ++waitRef.current;
     openRef.current = false;
     go('idle');
-    const catchUp = (missed: Missed[]) => {
+    const catchUp = (missed: Missed[], learned: string) => {
+      const patch = unpacked(learned);
+      if (Object.keys(patch).length) update(patch);
       setLog((l) => [...l, ...missed.flatMap(({ asked, said }): Line[] => [{ role: 'user', text: asked }, { role: 'ultron', text: said }])]);
       historyRef.current.push(...missed.flatMap(({ asked, said }) => [{ role: 'user', content: asked }, { role: 'assistant', content: said }]));
     };
-    void waitForName(settingsRef.current.lang, catchUp).then(
+    void waitForName(settingsRef.current.lang, catchUp, packed(historyRef.current.slice(-HISTORY_LIMIT))).then(
       (said) => {
         if (mine !== waitRef.current || !alwaysOn(settingsRef.current) || phaseRef.current !== 'idle') return;
         if (!said) return void setTimeout(() => mine === waitRef.current && phaseRef.current === 'idle' && waitForCall(tries + 1), Math.min(30_000, 1_000 * 2 ** tries));

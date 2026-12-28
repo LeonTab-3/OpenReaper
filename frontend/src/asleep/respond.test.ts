@@ -1,0 +1,54 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import type { Settings } from '../pages/ReaperPage';
+
+const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
+vi.mock('@tauri-apps/api/core', () => ({ invoke, Channel: class { id = 1; onmessage = () => undefined; } }));
+const { quickest } = vi.hoisted(() => ({ quickest: vi.fn() }));
+vi.mock('../lib/brain', async (whole) => ({ ...(await whole<object>()), quickest, ownAnswers: async () => true }));
+import { setGerman } from '../i18n/translate';
+import { respond } from './respond';
+
+const store = new Map<string, string>();
+const settings = { lang: 'de-DE', callMe: 'Boss', rate: 1, replyStyle: 'short' } as Settings;
+const ask = async (text: string, talk: { role: string; content: string }[] = []) => {
+  const lines: string[] = [];
+  const changes: object[] = [];
+  const reply = await respond(text, { settings, talk, say: (l) => void lines.push(l), change: (p) => void changes.push(p) }, new AbortController().signal);
+  return { reply, lines, changes };
+};
+const answers = (...parts: string[]) => quickest.mockImplementation(async function* () { yield* parts; });
+
+beforeEach(() => {
+  store.clear();
+  setGerman(true);
+  invoke.mockReset().mockImplementation(async (command: string, order: { action?: string }) => (command.endsWith('|run') ? { said: `OK ${order.action}` } : {}));
+  vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
+  vi.stubGlobal('navigator', { userAgent: 'ReaperIOS', onLine: true, language: 'de-DE' });
+  answers();
+});
+
+it('does everything you asked for in one sentence', async () => {
+  expect((await ask('Weck mich um 6 und mach das Licht an')).lines).toEqual(['OK alarm OK torch']);
+});
+it('leaves the look, the settings and the workshop to the page', async () => {
+  for (const text of ['Mach deine Augen blau', 'Öffne deine Einstellungen', 'Wechsel auf Groq', 'Schalte deine eigene KI aus']) {
+    const { reply, lines } = await ask(text);
+    expect([text, reply.front, lines]).toEqual([text, true, []]);
+  }
+});
+it('remembers how you want it to talk', async () => {
+  expect((await ask('Sprich schneller')).changes).toEqual([expect.objectContaining({ rate: 1.15 })]);
+});
+it('speaks an AI’s answer sentence by sentence', async () => {
+  answers('Der Himmel streut ', 'das blaue Licht am stärksten. Deshalb', ' ist er blau.');
+  const { reply, lines } = await ask('Warum ist der Himmel blau?');
+  expect(lines).toEqual(['Der Himmel streut das blaue Licht am stärksten.', 'Deshalb ist er blau.']);
+  expect(reply.said).toBe(lines.join(' '));
+});
+it('does what the AI understood instead of reading it out', async () => {
+  answers('[do: taschenlampe an]');
+  expect((await ask('Hier unten im Keller sehe ich ja gar nichts mehr du')).lines).toEqual(['OK torch']);
+});
+it('hands over when nobody has an answer', async () => {
+  expect((await ask('Warum ist der Himmel blau?')).reply.front).toBe(true);
+});
