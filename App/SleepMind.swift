@@ -12,6 +12,8 @@ final class SleepMind {
     private let act: Act
     /// What the page knew last, as frontend/src/asleep/kept.ts packed it.
     private var kept = ""
+    /// The page may know more than what `open` got last.
+    private var isStale = true
     private var context: JSContext?
     private var waiting: [Int: CheckedContinuation<String, Never>] = [:]
     private var onLine: ((String) -> Void)?
@@ -24,8 +26,9 @@ final class SleepMind {
     /// The page may fall asleep now. What it hasn't taken back yet is newer than this.
     func know(_ kept: String) {
         guard learned.isEmpty else { return }
-        self.kept = kept
-        context = nil
+        (self.kept, isStale) = (kept, true)
+        guard context == nil else { return }
+        Task { _ = opened() } // now, not when you are waiting for an answer
     }
 
     /// Runs a script of Bridge.swift's: the words of an AI as they come.
@@ -33,13 +36,13 @@ final class SleepMind {
 
     /// The page is awake again and takes over.
     func takeLearned() -> String {
-        defer { (learned, context) = ("", nil) }
+        defer { (learned, isStale) = ("", true) }
         return learned
     }
 
     /// `onLine` gets the answer sentence by sentence. Nil when it can't think: the file is missing or broke.
     func hear(_ text: String, onLine: @escaping (String) -> Void) async -> SleepRules.Reply? {
-        guard let mind = await opened() else { return nil }
+        guard let mind = opened() else { return nil }
         asked += 1
         let mine = asked
         self.onLine = onLine
@@ -60,15 +63,22 @@ final class SleepMind {
 
     private func finish(_ id: Int, _ json: String) { waiting.removeValue(forKey: id)?.resume(returning: json) }
 
-    private func opened() async -> JSValue? {
-        if let context { return context.objectForKeyedSubscript("reaperMind") }
+    /// Its mind with what the page knew last. Loading takes a moment, so it is loaded only once.
+    private func opened() -> JSValue? {
+        guard let mind = context?.objectForKeyedSubscript("reaperMind") ?? loaded() else { return nil }
+        guard isStale else { return mind }
+        isStale = false
+        _ = mind.invokeMethod("open", withArguments: [kept.isEmpty ? "{}" : kept])
+        return mind
+    }
+
+    private func loaded() -> JSValue? {
         guard let file = Bundle.main.url(forResource: "asleep", withExtension: "js", subdirectory: "web"),
               let script = try? String(contentsOf: file, encoding: .utf8), let fresh = JSContext() else { return nil }
         give(fresh)
         fresh.evaluateScript(script, withSourceURL: file)
         guard let mind = fresh.objectForKeyedSubscript("reaperMind"), mind.isObject else { return nil }
         context = fresh
-        _ = mind.invokeMethod("open", withArguments: [kept.isEmpty ? "{}" : kept])
         return mind
     }
 

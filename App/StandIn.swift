@@ -41,16 +41,28 @@ final class StandIn {
     private func askWhole(_ heard: String, _ p: Phrases) async -> String? {
         let (lines, out) = AsyncStream.makeStream(of: String.self)
         let speaker = Task { [say] in for await line in lines { await say(line) } }
+        let hurry = bridgeSilence(out, p)
         var spoken: [String] = []
         let reply = await whole.hear(heard) { line in
+            hurry.cancel()
             spoken.append(line)
             out.yield(line)
         }
+        hurry.cancel()
         out.finish()
         await speaker.value
         guard let reply else { return spoken.isEmpty ? nil : spoken.joined(separator: " ") }
         if reply.front == true { return await handOver(heard, p) }
-        return reply.said ?? spoken.joined(separator: " ")
+        let said = reply.said ?? spoken.joined(separator: " ")
+        return said.isEmpty ? nil : said
+    }
+
+    /// A word when the answer takes long, so nobody waits in silence.
+    private func bridgeSilence(_ out: AsyncStream<String>.Continuation, _ p: Phrases) -> Task<Void, any Error> {
+        Task {
+            try await Task.sleep(for: Self.patience)
+            out.yield(p.say("One moment, Boss.", "Moment, Boss."))
+        }
     }
 
     /// The everyday orders at once, questions with its own AI.
@@ -76,10 +88,7 @@ final class StandIn {
         guard mind.canAnswerAlone else { return await handOver(heard, p) }
         let (lines, out) = AsyncStream.makeStream(of: String.self)
         let speaker = Task { [say] in for await line in lines { await say(line) } }
-        let hurry = Task {
-            try await Task.sleep(for: Self.patience)
-            out.yield(p.say("One moment, Boss.", "Moment, Boss."))
-        }
+        let hurry = bridgeSilence(out, p)
         var feed = SentenceFeed()
         try? await mind.answerAlone(heard, talk: talk, longest: Self.longest) { text in
             for sentence in feed.add(text) {
