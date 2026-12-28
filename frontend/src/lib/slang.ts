@@ -27,6 +27,15 @@ const WORDS: [RegExp, string][] = [
 /** What one buys: "Ich brauche noch Milch" is for the list, "Ich brauche noch Hilfe" is not. */
 const GOODS = '(?:milch|brot|eier|butter|käse|wasser|klopapier|toilettenpapier|nudeln|reis|mehl|zucker|kaffee|obst|äpfel|bananen|tomaten|kartoffeln|zahnpasta|shampoo|duschgel|waschmittel|spülmittel|cola|bier|chips|fleisch|hähnchen|joghurt|sahne|öl|salz|windeln|batterien)';
 const SHAPES: [RegExp, string][] = [
+  // Numbers as the speech recognition writes them.
+  [/^((?:weck|stell|mach)\p{L}* .*?|wecker )(um |auf )(?:1\/2|½) (\d{1,2})(?!\d)/iu, '$1$2halb $3'],
+  [/^((?:weck\p{L}*|stell|mach|wecker)(?: (?:mich|mir|den|einen|wecker|morgen|früh))* (?:um|auf)) ([01]?\d|2[0-3])([0-5]\d)(?: uhr)?([.!?]*)$/iu, '$1 $2:$3$4'],
+  [/^(.*timer (?:auf |für |von )?)(\d{1,2}):([0-5]\d)(?: minuten?)?([.!?]*)$/i, '$1$2 Minuten und $3 Sekunden$4'],
+  [/^(.*timer (?:auf |für |von )?)1 ?(?:1\/2|½) (stunden?|minuten?)([.!?]*)$/i, '$1anderthalb $2$3'],
+  [/^(.*timer (?:auf |für |von )?)(zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|zwölf|fünfzehn|zwanzig|dreißig)([.!?]*)$/i, '$1$2 Minuten$3'],
+  [/^(?:mach |stell |setz )?(?:die |den )?(helligkeit|lautstärke) (?:auf )?(?:die )?(?:hälfte|halb|halbe)([.!?]*)$/i, '$1 auf 50 Prozent$2'],
+  [/^((?:was|wie ?viel) (?:ist|sind|macht) \d+(?:[.,]\d+)? ?(?:%|prozent) (?:von|auf) \d[\d.,]*) ?(?:€|euro)([.!?]*)$/i, '$1$2'],
+  [/^((?:was|wie ?viel) (?:ist|sind|macht|kosten?) .*?\d) ?€(.*)$/i, '$1 Euro$2'],
   [/^((?:lösch|stopp|mach)e? (?:den |meinen )(timer|wecker)(?: aus| weg)?,? und (?:stell|mach|starte?)e? (?:mir )?(?:einen )?)neuen (auf|für|um|von) /i, '$1$2 $3 '],
   [/^((?:lösch|stopp|stell|mach)e? (?:den |die |das |meinen )?(?:wecker|timer|erinnerung|alarm)) wieder( aus| weg| ab)?([.!?]*)$/i, '$1$2$3'],
   [/^(?:mach )?lauter(?: bitte)?,? (?:ich|man) (?:kann |hör|versteh).{3,40}$|^ich (?:hör|versteh)e? (?:dich|nichts|nix|kaum was)(?: kaum| schlecht| nicht)?,? (?:mach|red|sprich)e? (?:mal |bitte )?lauter([.!?]*)$/i, 'lauter'],
@@ -140,6 +149,11 @@ const BOTH_ENDS = new RegExp(`^((?:ey |yo |hey )?${ANY_PAL}[\\s,].+?)[\\s,]+${AN
 const AGREED = /^(?:okay|ok)[\s,]+(?=\p{L}+[\s,]+\p{L}|timer |wecker )(?!danke|reaper|jarvis)/iu;
 /** A please at the very end. In a message to somebody it is for them and stays. */
 const PLEASE = /^(\S+\s.*?\S\s\S+?|\S{5,}\s+\S{3,}),?\s+bitte[.!?]*$/i;
+/** "WhatsApp an Max ich bin da" */
+const NOTE_TO = /^(whats ?app|nachricht|sms|telegram)(?:[ -]?nachricht)? an (\p{Lu}[\p{L}'’-]+)[,:]? (?!schreiben|schicken|senden)(.{2,})$/iu;
+const noteTo = (_: string, by: string, who: string, text: string): string => `Schreib ${who} ${/^nachricht$/i.test(by) ? '' : `${/^sms$/i.test(by) ? 'per SMS' : `auf ${by}`} `}${text}`;
+/** Quotation marks around the whole message belong to the sentence, not to the message. */
+const QUOTED = /^((?:schreibe?|schicke?|sende?|sage?) .{2,40}?):? ["„“»](.+)["“”«][.\s]*$/iu;
 const SAY_E = /^sage /i;
 const SET_JUST = /^setze? (?:mal|bitte|bitte mal) /i;
 /** "Ruf Max an jetzt": the order was whole already. */
@@ -155,7 +169,7 @@ const WRITE_AND_ASK = /^(?:schreibe?|schicke?) (.{2,30}?) (?:auf|per|bei|über) 
 
 export function standard(said: string): string {
   const name = said.match(CALLED)?.[0] ?? '';
-  const text = said.slice(name.length).trim().replace(HUMMED, '').replace(AGREED, '').replace(SAY_E, 'Sag ').replace(SET_JUST, 'Setz ').replace(ROUNDABOUT, 'kannst du $1$2').replace(BOTH_ENDS, '$1').replace(START_UP, '').replace(POLITE, '$1').replace(WRITE_AND_ASK, 'frag $1 auf $2 $3').replace(THEIR_DAY, '$1 hat am $2 Geburtstag$3');
+  const text = said.slice(name.length).trim().replace(HUMMED, '').replace(AGREED, '').replace(NOTE_TO, noteTo).replace(QUOTED, '$1 $2').replace(SAY_E, 'Sag ').replace(SET_JUST, 'Setz ').replace(ROUNDABOUT, 'kannst du $1$2').replace(BOTH_ENDS, '$1').replace(START_UP, '').replace(POLITE, '$1').replace(WRITE_AND_ASK, 'frag $1 auf $2 $3').replace(THEIR_DAY, '$1 hat am $2 Geburtstag$3');
   if (!text) return said;
   if (FOR_OTHERS.test(text)) return name + text.replace(DROPPED, '$1$2e');
   return name + tidied(tidied(text.replace(PLEASE, '$1').replace(AT_ONCE, '$1'), WORDS), SHAPES);

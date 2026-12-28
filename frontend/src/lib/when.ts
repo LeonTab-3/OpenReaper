@@ -72,6 +72,7 @@ function date(now: Date, day: number, month: number, year?: number): Date | null
   return !year && at < plus(now, 0) ? of(now.getFullYear() + 1) : at;
 }
 
+const NEXT_WEEK = new RegExp(`(?<![\\p{L}])(?:(?:nächste|kommende) woche (?:am )?(${DAYS.join('|')})|(?:am )?(${DAYS.join('|')}) (?:in der )?(?:nächste[rn]?|kommende[rn]?) woche)(?![\\p{L}])`, 'iu');
 function day(text: string, now: Date): Found<Date> {
   return (
     cut(text, /\b(?:am |den )?(\d{1,2})\.\s?(\d{1,2})\.(?:\s?(20\d{2}))?/i, (m) => (Number(m[2]) < 13 ? date(now, Number(m[1]), Number(m[2]) - 1, m[3] ? Number(m[3]) : undefined) : null)) ??
@@ -79,6 +80,7 @@ function day(text: string, now: Date): Found<Date> {
     cut(text, /\b(?:am|zum) (\d{1,2})\.(?!\s?\d)(?= |$)/i, (m) => monthDay(now, Number(m[1]))) ??
     cut(text, new RegExp(`(?<![\\p{L}])in (\\d{1,3}|eine[rm]?|${Object.keys(HOURS).join('|')}) (tag|woche|monat)(?:en|e|n)?(?![\\p{L}])`, 'iu'), (m) => ahead(now, /^ein/i.test(m[1]) ? 1 : number(m[1]), m[2])) ??
     cut(text, /(?<![\p{L}])übermorgen\b/iu, () => plus(now, 2)) ??
+    cut(text, NEXT_WEEK, (m) => plus(now, ((8 - now.getDay()) % 7 || 7) + ((DAYS.indexOf((m[1] ?? m[2]).toLowerCase()) + 6) % 7))) ??
     cut(text, new RegExp(`\\b(?:am |nächsten |kommenden )*(${DAYS.join('|')})\\b`, 'i'), (m) => plus(now, (DAYS.indexOf(m[1].toLowerCase()) - now.getDay() + 7) % 7 || 7)) ??
     cut(text, /\b(?:morgen|tomorrow)\b/i, () => plus(now, 1)) ??
     cut(text, /\b(?:heute|today)\b/i, () => plus(now, 0))
