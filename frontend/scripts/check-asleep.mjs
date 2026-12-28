@@ -57,7 +57,7 @@ if (process.argv[1]?.endsWith('check-asleep.mjs')) {
   must(both.lines?.join(' ') === 'OK alarm OK torch', `two orders gave ${JSON.stringify(both.lines)}`);
   const sum = await hear('Was sind 20 Prozent von 80');
   must(sum.said?.includes('16'), `the sum was “${sum.said}”`);
-  const front = await hear('Mach deine Augen blau');
+  const front = await hear('Zeig den Totenkopf');
   must(front.front === true && !front.lines.length, 'the look belongs to the page');
   const nobody = await hear('Warum ist der Himmel blau?');
   must(nobody.front === true, 'without an AI it must hand over');

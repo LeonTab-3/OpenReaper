@@ -22,6 +22,7 @@ import { phrases } from './phrases';
 import { play } from './play';
 import { quiz } from './quiz';
 import { riddle } from './riddle';
+import { school } from './school';
 import { solve } from './solve';
 import { stopwatch } from './stopwatch';
 import { talk } from './talk';
@@ -37,7 +38,7 @@ export function instant(said: string, boss: string): Told | null {
   if (drawn) return drawn;
   const played = ticTacToe(said) ?? hangman(said) ?? lesson(said);
   if (played) return played;
-  const line = quiz(said) ?? riddle(said) ?? news(said) ?? parked(said) ?? aboutMe(said) ?? toldMe(said) ?? howTo(said) ?? phrases(said) ?? translated(said) ?? bedtime(said) ?? dates(said) ?? moon(said) ?? solve(said) ?? maths(said) ?? capitals(said) ?? knowledge(said) ?? kitchen(said) ?? numbers(said) ?? stopwatch(said) ?? notes(said);
+  const line = quiz(said) ?? riddle(said) ?? news(said) ?? parked(said) ?? aboutMe(said) ?? toldMe(said) ?? howTo(said) ?? phrases(said) ?? translated(said) ?? bedtime(said) ?? dates(said) ?? moon(said) ?? solve(said) ?? maths(said) ?? school(said) ?? capitals(said) ?? knowledge(said) ?? kitchen(said) ?? numbers(said) ?? stopwatch(said) ?? notes(said);
   if (line) return { text: line };
   const game = play(/\bzähle? /i.test(said) ? digits(said) : said);
   if (game) return game;

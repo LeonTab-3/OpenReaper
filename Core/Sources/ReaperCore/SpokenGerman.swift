@@ -83,8 +83,10 @@ enum SpokenGerman {
         Rule("(?<=\\d)–(?=\\d)") { _ in " bis " },
         Rule("(?<=\\d) ?[x×] ?(?=\\d)") { _ in " mal " },
         Rule("−(?=\\d)") { _ in "-" },
+        Rule("(?<=\\b[a-ln-z])²") { _ in " Quadrat" },
+        Rule("\(edge)(\\d{1,3})/(\\d{1,3})\(end)(?!/)") { m in fraction(m) },
         Rule("(?<=(?:Ruf|ruf) )(11[02])(?= an\\b)") { digits($0[1]) },
-        Rule("\\(edge)(116 ?11[1-7]|116 ?123)\\(end)(?! ?(?:€|%|Euro))") { digits($0[1]) },
+        Rule("\(edge)(116 ?11[1-7]|116 ?123)\(end)(?! ?(?:€|%|Euro))") { digits($0[1]) },
         Rule("(?<=(?:die|Die|der|Notruf|Nummer) )(11[02])\(end)(?! ?(?:€|%|\\p{L}+(?:mal|en|er) ))") { digits($0[1]) },
         Rule("\(edge)(?:\\+\\d{2}|0)\\d{1,5}[ /-]?\\d{3,}(?:[ -]?\\d+)*\(end)") { digits($0[0]) },
     ]
@@ -101,6 +103,14 @@ enum SpokenGerman {
             from = match.range.location + match.range.length
         }
         return said + source.substring(from: from)
+    }
+
+    /// "3/4": drei Viertel. Two whole numbers too big for that are "12 durch 18".
+    private static func fraction(_ m: [String]) -> String? {
+        let names = [2: "halbe", 3: "Drittel", 4: "Viertel", 5: "Fünftel", 6: "Sechstel", 7: "Siebtel", 8: "Achtel", 9: "Neuntel", 10: "Zehntel"]
+        guard let top = Int(m[1]), let under = Int(m[2]) else { return nil }
+        guard let name = names[under] else { return "\(top) durch \(under)" }
+        return top == 1 ? (under == 2 ? "ein halb" : "ein \(name)") : "\(top) \(name)"
     }
 
     private static func clock(_ m: [String]) -> String? {
