@@ -39,6 +39,7 @@ import { answer, cloudNames, errorText, ownAnswer, forgetPcKeys, gemmaState, own
 import { buildRequest, changeRequest, opensProjects } from '../lib/workshop/request';
 import { lastProject, runBuild, runChange } from '../lib/workshop/run';
 import { hydrateVault } from '../lib/vault';
+import { warmUp } from '../lib/warmUp';
 import { chain, runAll } from '../lib/chain';
 import { runCommand } from '../lib/commands';
 import { answered } from '../lib/confirm';
@@ -1764,6 +1765,7 @@ export function ReaperPage() {
     void relink();
   };
   savePhoneLinkRef.current = savePhoneLink;
+  useEffect(() => warmUp(), []);
   // Gemma takes a while to load: start that now if it is the one that will answer.
   useEffect(() => {
     if (link !== 'standalone' || setup) return;

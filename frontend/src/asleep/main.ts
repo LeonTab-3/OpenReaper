@@ -4,6 +4,7 @@ import { setGerman } from '../i18n/translate';
 import { hydrateVault } from '../lib/vault';
 import type { Msg } from '../lib/brain';
 import type { Settings } from '../pages/ReaperPage';
+import { STEPS } from '../lib/warmUp';
 import { respond, type Patch } from './respond';
 
 const SETTINGS = 'ultron.settings';
@@ -17,6 +18,14 @@ const PLAIN = { lang: 'de-DE', callMe: 'Boss', rate: 1, replyStyle: 'short' } as
 let talk: Msg[] = [];
 let patch: Patch = {};
 let opened: Promise<void> = Promise.resolve();
+let isWarm = false;
+
+/** Loads the rules once, before you speak. A rule that fails here only fails again when it is asked. */
+function warm(): void {
+  if (isWarm) return;
+  isWarm = true;
+  STEPS.forEach((step) => step());
+}
 
 function settings(): Settings {
   try {
@@ -33,6 +42,7 @@ function open(json: string): void {
   talk = kept.talk ?? [];
   patch = {};
   opened = hydrateVault().catch(() => undefined); // the keys
+  void opened.then(warm).catch(() => undefined);
 }
 
 /** Says the answer line by line, and tells what the page has to learn from it. */

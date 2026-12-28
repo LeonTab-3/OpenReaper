@@ -17,9 +17,12 @@ export const NUMBERS: Record<string, number> = Object.fromEntries([
   ['anderthalb', 1.5],
   ...UNDER_20.slice(1, 10).map((word, n) => [`${word}einhalb`, n + 1.5]),
 ]);
+/** The same words for a pattern. Listed one by one they made every timer rule thousands of letters long, and the first answer late. */
+const DIGITS = UNDER_20.slice(1, 10).join('|');
+const NUMBER_WORDS = `null|${UNDER_20.slice(10).join('|')}|anderthalb|eine[nr]?|(?:(?:${DIGITS})und)?(?:${TENS.join('|')})|(?:${DIGITS})(?:einhalb)?`;
 const UNITS: Record<string, number> = { s: 1, m: 60, h: 3600 };
 const DAY_SECONDS = 24 * 3600;
-const ONE_SPAN = String.raw`(?:(?:(?:eine |einer )?(?:halbe[nr]? |viertel ?|dreiviertel ?)stunde)|(?:\d{1,4}(?:,\d)?|${Object.keys(NUMBERS).join('|')})\s*-?\s*(?:sekunden?|minuten?|stunden?))`;
+const ONE_SPAN = String.raw`(?:(?:(?:eine |einer )?(?:halbe[nr]? |viertel ?|dreiviertel ?)stunde)|(?:\d{1,4}(?:,\d)?|${NUMBER_WORDS})\s*-?\s*(?:sekunden?|minuten?|stunden?))`;
 export const SPAN = `(${ONE_SPAN}(?:(?: und|,)? ${ONE_SPAN})?)`;
 const CLOCK = String.raw`(\d{1,2})(?:[:.](\d{2}))?(?: uhr(?: (\d{1,2}))?)?`;
 const PUT = '(?:(?:stelle?|starte?|mache?|setze?) (?:bitte )?(?:mir )?(?:bitte )?)';
