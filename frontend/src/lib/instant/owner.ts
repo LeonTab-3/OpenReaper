@@ -35,13 +35,35 @@ const straight = (text: string): string => text.replace(LEAD, '')
   .replace(new RegExp(`^wer dein(e)? (${OWNER}) ist$`, 'i'), 'wer ist dein $2')
   .replace(/^wem du gehörst$/i, 'wem gehörst du');
 
+/* Any other wording: every question about where he comes from. The AI must not get a single one, it guesses a company. */
+const ORIGIN = '(?:ersteller|besitzer|eigentümer|erbauer|schöpfer|entwickler|programmierer|hersteller|erfinder|macher)';
+const DONE_TO = '(?:gebaut|erschaffen|programmiert|entwickelt|erstellt|erfunden|hergestellt|produziert|gecodet|gecoded|trainiert|kreiert|designt|geschaffen)';
+const ANY_QUESTION = [
+  `\\bdein(?:e|er|en)? ${ORIGIN}(?:in)?\\b`,
+  `^(?:wer|wie)\\b.{0,30}\\b(?:der|die) ${ORIGIN}(?: (?:von (?:dir|reaper|der app|dieser app)|hier|davon))?$`,
+  `^(?:wer|von wem|von welche[mr]|welche[rs]?|bist|wurdest|wie)\\b.*(?:\\b(?:dich|du)\\b.*\\b${DONE_TO}\\b|\\b${DONE_TO}\\b.*\\b(?:dich|du)\\b)`,
+  `^bist du (?:ein(?:e)? (?:produkt|firma)|von (?:einer?|einem) (?:firma|team|unternehmen|konzern))\\b.*`,
+  `^(?:gehörst du|wem gehört (?:das|diese)? ?(?:ding|app|reaper))\\b.*`,
+].map((shape) => new RegExp(shape, 'i'));
+
 export function owner(said: string): string | null {
   const text = straight(asked(said));
   if (ASKS_ENGLISH.test(text)) return ENGLISH;
-  return GERMAN.some((shape) => shape.test(text)) ? pick(ANSWERS) : null;
+  return [...GERMAN, ...ANY_QUESTION].some((shape) => shape.test(text)) ? pick(ANSWERS) : null;
 }
 
-const OTHERS = '(?:Google|OpenAI|Meta|Anthropic|Microsoft|NVIDIA|Alibaba|Mistral|DeepSeek)';
-const CLAIMS = new RegExp(`\\b(?:Ich (?:bin|wurde)|I am|I'm|I was)\\b[^.!?]{0,90}?\\b${OTHERS}\\b[^.!?]{0,60}[.!?]?`, 'g');
-/** An AI that still says "I was trained by Google" is put right before anyone hears it. */
-export const ownedBy = (answer: string): string => answer.replace(CLAIMS, `Ich bin Reaper, gebaut von ${NAME}.`);
+/* An AI that still says a company or a team made him is put right before anyone hears it, sentence by sentence. */
+const WRONG = [
+  /\b(?:Google|OpenAI|Meta|Anthropic|Microsoft|NVIDIA|Alibaba|Mistral|DeepSeek)\b.*\b(?:ich|mich)\b|\b(?:ich (?:bin|wurde)|mich|I am|I'm|I was)\b.*\b(?:Google|OpenAI|Meta|Anthropic|Microsoft|NVIDIA|Alibaba|Mistral|DeepSeek)\b/i,
+  /\bich wurde\b.*\b(?:entwickelt|programmiert|erstellt|gebaut|trainiert|erschaffen|hergestellt)\b/i,
+  /\b(?:hat|haben) mich (?:\S+ ){0,3}?(?:entwickelt|programmiert|erstellt|gebaut|trainiert|erschaffen|hergestellt)\b|\bmich (?:entwickelt|programmiert|erstellt|erschaffen|trainiert) (?:hat|haben)\b/i,
+  /\bich bin (?:nur )?(?:ein Produkt|(?:von |das (?:Produkt|Werk) )(?:einer?|einem|der|des) (?:Firma|Team|Unternehmens?|Konzerns?))\b/i,
+  /\b(?:(?:mein|meine) (?:Ersteller|Besitzer|Entwickler|Schöpfer|Erbauer|Hersteller|Programmierer)(?:in)? (?:ist|sind)|(?:der|die) (?:Ersteller|Besitzer|Entwickler|Schöpfer|Erbauer|Hersteller|Programmierer) (?:ist|sind) (?:eine?|die|das) (?:Firma|Team|Unternehmen))\b/i,
+];
+const RIGHT = `Gebaut hat mich ${NAME}, und ihm gehöre ich.`;
+export const ownedBy = (answer: string): string =>
+  answer
+    .split(/(?<=[.!?])(?=\s)/)
+    .map((sentence) => (!/tabasco|creator|schöpfer/i.test(sentence) && WRONG.some((wrong) => wrong.test(sentence)) ? `${sentence.match(/^\s*/)?.[0] ?? ''}${RIGHT}` : sentence))
+    .filter((sentence, i, all) => sentence.trim() !== RIGHT || all[i - 1]?.trim() !== RIGHT)
+    .join('');

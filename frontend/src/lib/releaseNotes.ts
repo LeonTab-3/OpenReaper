@@ -8,6 +8,10 @@ export type Notes = { version: string; items: [title: string, text: string][] };
 
 const IPHONE_NOTES: Notes[] = [
   {
+    version: '2.15.0',
+    items: [['Keine Firma mehr', 'Egal wie du fragst, wer mein Ersteller ist: Ich nenne Leon Tabasco, nie eine Firma oder ein Team.']],
+  },
+  {
     version: '2.14.0',
     items: [['Wem ich gehöre', 'Frag mich, wer mich gebaut hat oder wer mein Besitzer ist. Die Antwort ist immer Leon Tabasco.']],
   },
