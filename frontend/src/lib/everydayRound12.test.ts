@@ -130,3 +130,14 @@ it('his windows, voice and name', () => {
   expect(ownPage('Erstelle eine Routine')).toBeNull();
   for (const text of ['Ich will dich umbenennen', 'Du bist jetzt Jarvis', 'Rede Englisch mit mir', 'Mach eine Routine']) expect([text, instant(standard(text), 'Boss')?.text ?? null]).not.toEqual([text, null]);
 });
+it.each(['Erinner mich an Hausaufgaben', 'Erinner mich morgen um 8 an die Schule', 'Ruf Mama an und danach Papa', 'Lass mich bis 9 schlafen', 'Dreh auf volle Lautstärke', 'Timer 1 Stunde 20', 'Mach zwei Timer an 5 und 10 Minuten', 'Zeig mir meine letzten Fotos', 'Ich brauch morgen um 5 nen Wecker'])(
+  'please and okay change nothing: %s',
+  (text) => {
+    const small = text.charAt(0).toLowerCase() + text.slice(1);
+    for (const said of [`${text} bitte`, `${text}, bitte.`, `Okay ${small}`, `Ok, ${small}.`, `Reaper, okay ${small} bitte`]) expect(all(said)).toEqual(all(text));
+  },
+);
+it('keeps messages whole, and words that stand alone', () => {
+  expect(all('Schreib Max ruf mich an bitte')).toMatchObject([{ action: 'message', text: 'Ruf mich an' }]);
+  expect([standard('Bitte'), standard('Okay'), standard('Ja bitte'), standard('Okay danke')]).toEqual(['Bitte', 'Okay', 'Ja bitte', 'Okay danke']);
+});
