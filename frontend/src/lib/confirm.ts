@@ -7,23 +7,43 @@ const COUNTED = [/^(?:der |die |den )?(?:erste[nr]?|first|eins)$/i, /^(?:der |di
 const SEND_NOW = 'reaper.send.now';
 
 type Question = { choices: string[]; order: Command | null; wantsWords?: boolean; wantsWho?: boolean };
-let waiting: Question | null = null;
+const ASKED = 'reaper.asked';
+const OPEN_MS = 300_000;
+let here: Question | null = null; // when nothing can be stored
+/** Stored, because the page and its copy behind another app (asleep/main.ts) must know of the same question. */
+const wait = (question: Question | null): void => {
+  here = question;
+  try {
+    if (question) localStorage.setItem(ASKED, JSON.stringify({ question, at: Date.now() }));
+    else if (localStorage.getItem(ASKED)) localStorage.setItem(ASKED, 'null');
+  } catch {
+    // private mode: `here` has it
+  }
+};
+function open(): Question | null {
+  try {
+    const kept = JSON.parse(localStorage.getItem(ASKED) ?? 'null') as { question: Question; at: number } | null;
+    return kept && Math.abs(Date.now() - kept.at) < OPEN_MS ? kept.question : null;
+  } catch {
+    return here;
+  }
+}
 
 export const awaitAnswer = (): void => {
-  waiting = { choices: [], order: null };
+  wait({ choices: [], order: null });
 };
 export const awaitChoice = (order: Command, choices: string[]): void => {
-  waiting = { choices, order };
+  wait({ choices, order });
 };
 
 /** You said who, not what: the next thing you say is the message. */
 export const awaitWords = (order: Command): void => {
-  waiting = { choices: [], order, wantsWords: true };
+  wait({ choices: [], order, wantsWords: true });
 };
 
 /** You said what, not who: a name comes next. */
 export const awaitWho = (order: Command): void => {
-  waiting = { choices: [], order, wantsWho: true };
+  wait({ choices: [], order, wantsWho: true });
 };
 const NAME = /^(?:(?:[Aa]n|[Dd]e[nmr]|[Dd]ie|[Mm]eine[nmr]?|[Mm]ein) )*(\p{L}[\p{L}'’.-]*(?:(?:,| und)? \p{L}[\p{L}'’.-]*){0,5})$/u;
 
@@ -44,8 +64,8 @@ function picked(text: string, choices: string[]): string | null {
 
 /** Your answer as a command. Anything else you say drops the question, so nothing is sent by a later "ja". */
 export function answered(said: string, german: boolean): Command | null {
-  const question = waiting;
-  waiting = null;
+  const question = open();
+  wait(null);
   if (!question) return null;
   const text = said.trim().replace(/^(?:reaper|jarvis)[\s,.!]+/i, '').replace(/[\s.!]+$/, '').replace(/\s+(?:reaper|bitte)$/i, '');
   if (question.order && question.wantsWords) return text && !NO.test(text) && !/^(?:egal|vergiss es|schon gut)$/i.test(text) ? { ...question.order, action: 'message', text: said.trim() } : null;

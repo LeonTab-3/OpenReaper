@@ -18,3 +18,10 @@ it('takes back what was learnt', () => {
   expect([...store]).toEqual([['reaper.notes', '["Milch"]']]);
   expect(unpacked('nonsense')).toEqual({});
 });
+it('hands an open question over, so a "ja" behind another app still counts', async () => {
+  const { answered, awaitAnswer } = await import('../lib/confirm');
+  awaitAnswer();
+  expect(JSON.parse(packed([])).items['reaper.asked']).toContain('question');
+  expect(answered('Ja', true)).toMatchObject({ action: 'confirm', number: 1 });
+  expect(answered('Ja', true)).toBeNull();
+});
