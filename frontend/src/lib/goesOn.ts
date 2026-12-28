@@ -5,7 +5,7 @@ const WITH_LINK = new RegExp(`^(?:und )(in|auf|von|für|nach) (${PLACE})$`, 'u')
 const ALONE = new RegExp(`^(?:und|oder) (${PLACE})$`, 'u');
 const LISTED = /^(?:und |noch |und noch |ach und |auch noch )(?:noch )?(\p{L}[\p{L}\d ,-]{1,60})$/iu;
 const LIST = /^((?:setz|schreib|pack|tu)e? )(.+?)( (?:auf|in) (?:die|meine) (?:einkaufs|to-?do-?)?liste)$/i;
-const BACK = /^(?:und )?(?:jetzt )?(?:wieder|doch wieder) (an|aus)$/i;
+const BACK = /^(?:und )?(?:mach |schalt )?(?:es |das )?(?:jetzt )?(?:wieder|doch wieder) (an|aus)$/i;
 
 export function goesOn(said: string, prev: string): string | null {
   const back = said.match(BACK);

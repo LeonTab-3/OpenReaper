@@ -30,11 +30,29 @@ function changed(said: string, old: Command | null, wish: string, reply: string)
   return old.action === 'message' && /Abschicken\?$/.test(reply) ? again : null;
 }
 
+const INSTEAD = /^(?:(?:nein|ne|nee|doch|lieber|besser)[\s,]+)+(?:spiel |nach |zu )?(\p{Lu}[\p{L}\d .'’-]{1,40})$/u;
+const OFF_LIST = /^(?:streich|lösch|nimm)e? (.{2,40}?)(?: doch)? wieder(?: runter| weg)?$/i;
+const LISTED = /^(?:setz|schreib|pack|tu)e? (.+?) (?:auf|in) (die|meine) (einkaufs|to-?do-?)?liste$/i;
+
+/** "Lieber Rammstein" after a song, "Doch nach Köln" after a route, "Streich Milch wieder" after the list. */
+function other(text: string, said: string): string | null {
+  const off = text.match(OFF_LIST);
+  const on = off && said.match(LISTED);
+  if (on && on[1].toLowerCase() === off[1].toLowerCase()) return `Streich ${on[1]} von der ${on[3] ?? 'Einkaufs'}liste`;
+  const wish = text.replace(/^(?:Nein|Ne|Nee|Doch|Lieber|Besser)(?= |,)/, (word) => word.toLowerCase()).match(INSTEAD)?.[1];
+  if (!wish) return null;
+  const old = parseCommand(said) ?? intent(said);
+  if (old?.action === 'playthis') return `Spiel ${wish}`;
+  return old?.action === 'route' ? `Navigier nach ${wish}` : null;
+}
+
 /** The order that does it, or null. `prev`: what you said before, `reply`: what Reaper answered, `raw`: with its "mal", which is no filler in a sum. */
 export function revised(text: string, prev: string, reply: string, raw = text): string | null {
   const sum = raw.replace(/[.!?\s]+$/, '').match(SUM);
   const result = sum && reply.match(/^Das ist (-?\d[\d.,]*?)\.?$/)?.[1];
   if (result) return `Was ist ${result} ${sum[1]} ${sum[2]}`;
+  const instead = other(text, standard(prev));
+  if (instead) return instead;
   const change = text.match(CHANGE);
   if (!change && !UNDO.test(text)) return null;
   const said = standard(prev).replace(/^Lösch den (?:Timer|Wecker um [\d:]+) und (?=timer |weck )/i, ''); // changed once already

@@ -33,3 +33,10 @@ it('knows who your sister is', () => {
   expect(toldMe('Wie heißt meine Schwester')).toBe('Du hast mir gesagt: Meine Schwester heißt Lisa.');
   expect(toldMe('Wer ist mein Boss')).toBeNull();
 });
+it.each([
+  ['Lieber Rammstein', 'Spiel Musik von Eminem', { action: 'playthis', text: 'Rammstein' }], ['Nein, doch lieber Peter Fox', 'Spiel Eminem', { action: 'playthis', text: 'Peter Fox' }],
+  ['Doch nach Köln', 'Navigier nach Berlin', { action: 'route', text: 'Köln' }], ['Streich Milch wieder', 'Setz Milch auf die Einkaufsliste', { action: 'tododone', text: 'Milch' }],
+  ['Mach es wieder aus', 'Mach das Licht an', { action: 'torch', number: 0 }], ['Noch 5 Minuten dazu', 'Stell einen Timer auf 5 Minuten', { action: 'shift', kind: 'timer', number: 300 }],
+])('"%s" after "%s"', (said, prev, order) => expect(does(said, prev)).toMatchObject([order]));
+it.each([['Lieber nicht', 'Spiel Eminem'], ['Doch schön', 'Navigier nach Berlin'], ['Streich Brot wieder', 'Setz Milch auf die Einkaufsliste'], ['Lieber Max', 'Erzähl einen Witz']])('leaves "%s" alone after "%s"', (said, prev) =>
+  expect(completed(said, [{ role: 'user', text: prev }, { role: 'ultron', text: 'Okay.' }])).toBe(said));

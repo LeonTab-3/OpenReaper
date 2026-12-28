@@ -27,6 +27,7 @@ const WORDS: [RegExp, string][] = [
 /** What one buys: "Ich brauche noch Milch" is for the list, "Ich brauche noch Hilfe" is not. */
 const GOODS = '(?:milch|brot|eier|butter|käse|wasser|klopapier|toilettenpapier|nudeln|reis|mehl|zucker|kaffee|obst|äpfel|bananen|tomaten|kartoffeln|zahnpasta|shampoo|duschgel|waschmittel|spülmittel|cola|bier|chips|fleisch|hähnchen|joghurt|sahne|öl|salz|windeln|batterien)';
 const SHAPES: [RegExp, string][] = [
+  [/^(?:mach |gib |pack )?(?:mir )?noch (\S+ (?:minuten?|sekunden?|stunden?)) (?:dazu|drauf|mehr|länger|extra)([.!?]*)$/i, 'Verlänger den Timer um $1$2'],
   [/^(?:mach )?(?:es |das |den ton )?(?:ganz|sehr|richtig) leise([.!?]*)$/i, 'Lautstärke auf 10 Prozent$1'],
   [/^(?:mach |schalt )?(?:den )?ton wieder an([.!?]*)$/i, 'Lautstärke auf 50 Prozent$1'],
   [/^(?:mach |schalt )?(?:den )?fokus(?:modus)? (an|aus)([.!?]*)$/i, 'Mach nicht stören $1$2'],
