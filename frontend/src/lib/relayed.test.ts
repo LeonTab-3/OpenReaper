@@ -21,7 +21,7 @@ describe('what you say about a message becomes what you would type', () => {
   it.each([
     ['ich später komme', 'Ich komme später'], ['ich ihn gleich abhole', 'Ich hole ihn gleich ab'],
     ['ich später komme und Brot mitbringe', 'Ich komme später und bringe Brot mit'], ['wir uns freuen', 'Wir freuen uns'],
-    ['sein Auto kaputt ist', 'Sein Auto ist kaputt'], ['morgen Schule ist', 'Morgen Schule ist'], ['ich da bin, wenn du kommst', 'Ich da bin, wenn du kommst'],
+    ['sein Auto kaputt ist', 'Sein Auto ist kaputt'], ['morgen Schule ist', 'Morgen ist Schule'], ['ich da bin, wenn du kommst', 'Ich da bin, wenn du kommst'],
   ])('%s', (clause, text) => expect(direct(clause)).toBe(text));
 
   it.each([

@@ -37,7 +37,7 @@ describe('calling and writing to people', () => {
     ['schreib max auf whatsapp bin gleich da', 'whatsapp', 'max', 'Bin gleich da'],
     ['Schick Lisa eine SMS ich bin unterwegs', 'sms', 'Lisa', 'Ich bin unterwegs'],
     ['Schick Max Müller eine WhatsApp mit dem Text Alles klar', 'whatsapp', 'Max Müller', 'Alles klar'],
-    ['Sende eine WhatsApp an Papa wann kommst du', 'whatsapp', 'Papa', 'Wann kommst du'],
+    ['Sende eine WhatsApp an Papa wann kommst du', 'whatsapp', 'Papa', 'Wann kommst du?'],
     ['Schreib Oma, dass wir kommen', 'whatsapp', 'Oma', 'Wir kommen'],
   ])('%s', (text, kind, who, words) => expect(said(text)).toEqual({ action: 'message', kind, who, text: words, lang: 'de' }));
 

@@ -65,7 +65,7 @@ const TIDY: [RegExp, string][] = [
   [/^(?:(?:ey|yo|jo|digga|diggah|bro|brudi|bruder|alter|komm|also|äh+m?|so|na|hey|hi)[ ,]+)+(?=\p{L}{3,} )/iu, ''],
   [/^(kannst|könntest)(?:e| mal| bitte)* (?!du\b)/i, '$1 du '],
   [/^((?:kannst|könntest) du )(?:(?:bitte|mal|ganz|kurz|schnell|eben) )+/i, '$1'],
-  [/^((?:schreibe?|schicke?|sende?|sag) .+?) komma /i, '$1 '],
+  [/^((?:[Ss]chreibe?|[Ss]chicke?|[Ss]ende?|[Ss]ag) (?:[^ ]+|\p{Lu}[^ ]* \p{Lu}[^ ]*)) [Kk]omma /u, '$1 '],
   [/^((?:schreibe?|schicke?|sende?|sag) .+?) doppelpunkt /i, '$1: '],
   [/^((?:schreibe?|schicke?|sende?|sag) .+?) fragezeichen$/i, '$1?'],
   [/^((?:mache?|schalte?|stelle?) )?((?:den |das )?(?:flug(?:zeug)?modus|wlan|bluetooth|hotspot|nicht stören|ruhemodus)) rein(?:machen)?$/i, '$2 an'],

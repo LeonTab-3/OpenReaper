@@ -20,6 +20,9 @@ function turned(clause: string, person: (verb: string) => string = (v) => v): st
 export function direct(clause: string): string {
   const whole = clause.trim();
   if (/[,;]/.test(whole)) return big(whole);
+  const day = whole.match(/^((?:heute|morgen|übermorgen|gestern|(?:am|nächsten|diesen) \p{L}+tag|(?:nächste|diese) woche)(?: (?:früh|abend|mittag|nachmittag))?) (.+)$/iu); // "morgen frei ist": the verb comes second
+  const onDay = day && !new RegExp(` ${SUBJECT} .+ und `, 'iu').test(whole) ? turned(day[2]) : null;
+  if (day && onDay) return `${big(day[1])} ${onDay}`;
   const parts = whole.split(/\s+und\s+/i).map((part, at) => {
     const m = part.match(new RegExp(`^(${SUBJECT}) (.+)$`, 'iu'));
     if (!m && !at) return null;

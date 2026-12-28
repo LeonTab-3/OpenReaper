@@ -6,6 +6,7 @@ import { pick } from './instant/asked';
 import { JOKES } from './instant/play';
 import { lately, named, SOMEONE } from './lately';
 import { timed } from './timed';
+import { typed } from './typed';
 import { placeFor, reworded } from './wording';
 
 export { direct };
@@ -83,11 +84,17 @@ function told(text: string): string {
   const m = text.match(AND_ORDER);
   return m ? `${direct(m[1])} ${m[2]}` : direct(text);
 }
-function shaped(said: string, isClause: boolean, isLiteral: boolean): string {
+/** "ob er Zeit hat und ob er Lisa mitbringt" are two questions. */
+function questions(clause: string): string | null {
+  const each = clause.split(/,? und (?=(?:ob|wann|wo|wie|was|warum|wohin) (?:er|sie) )/i).map(question);
+  return each.every(Boolean) ? each.join(' ') : question(clause);
+}
+const shaped = (said: string, isClause: boolean, isLiteral: boolean): string => typed(worded(said, isClause, isLiteral));
+function worded(said: string, isClause: boolean, isLiteral: boolean): string {
   const text = said.replace(FEELS, (_, before?: string, after?: string) => `${before ?? after}dich`);
   const plain = isClause ? told(text) : text;
   if (isLiteral && !isClause) return text;
-  const asks = /^(?:ob|(?:wann|wo|wie|was|warum|wohin) (?:er|sie)) /i.test(plain) ? question(plain) : null; // "ob er mich abholen kann"
+  const asks = /^(?:ob|(?:wann|wo|wie|was|warum|wohin) (?:er|sie)) /i.test(plain) ? questions(plain) : null; // "ob er mich abholen kann"
   return asks ?? request(plain) ?? plain.charAt(0).toUpperCase() + plain.slice(1);
 }
 
@@ -116,7 +123,8 @@ const GREETS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^(?:schreibe?|schicke?|sende?|erzähle?) (.{2,40}?) (?:einen|noch einen) (?:witz|flachwitz)$/i, () => pick(JOKES)],
   [/^(?:schreibe?|schicke?|sende?|sage?) (.{2,40}?) (?:(?:et)?was (?:nettes|liebes|schönes|süßes)|ein kompliment)$/i, () => pick(NICE)],
   [/^gratuliere?(?: an| bitte| mal)* (.{2,40}?)(?: zum geburtstag)?$/i, () => 'Alles Gute zum Geburtstag!'],
-  [/^wünsche? (.{2,40}?) ((?:gute|viel|einen|eine|schöne|frohe|alles)\b.{3,60})$/i, (m) => `Ich wünsche dir ${m[2]}!`],
+  [/^wünsche? (.{2,40}?) ((?:gute|viel|einen|eine|ein|schöne|frohe|frohes|alles)\b.{3,60})$/i, (m) => `Ich wünsche dir ${m[2]}!`],
+  [/^entschuldige? dich (?:mal |bitte )*bei (.{2,40}?)(?: ((?:für|wegen) .{3,60}))?$/i, (m) => `Tut mir leid${m[2] ? ` ${m[2]}` : ''}!`],
   [/^bedanke? dich (?:mal |bitte )*bei (.{2,40}?)(?: (für .{3,60}))?$/i, (m) => `Danke${m[2] ? ` ${m[2]}` : ''}!`],
 ];
 /** A number instead of a name. */
