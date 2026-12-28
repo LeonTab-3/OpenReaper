@@ -10,8 +10,8 @@ export const asked = (said: string): string =>
     .replace(/^(?:bitte|und|also)\s+/i, '')
     .trim();
 
-/** What is said, and what is only shown: a password is nothing to read out. */
-export type Told = { text: string; aloud?: string; windows?: Win[] };
+/** What is said, and what is only shown: a password is nothing to read out. `copy`: it is for pasting. */
+export type Told = { text: string; aloud?: string; copy?: true; windows?: Win[] };
 const GAME_OVER_MS = 2 * 60_000;
 /** "Noch eine?" is only asked for a moment: a later yes means something else. */
 export const isFresh = (at: number | undefined): boolean => at !== undefined && Date.now() - at < GAME_OVER_MS;

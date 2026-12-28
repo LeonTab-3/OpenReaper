@@ -29,6 +29,6 @@ export async function bySelf(said: string, self: Self): Promise<Told | null> {
     return { text };
   }
   const told = instant(said, self.boss);
-  if (told?.aloud) await runCommand({ action: 'copy', text: told.text, lang: 'de' }, true); // a password is for pasting
+  if (told?.copy) await runCommand({ action: 'copy', text: told.text, lang: 'de' }, true);
   return told;
 }

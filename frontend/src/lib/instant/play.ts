@@ -32,7 +32,7 @@ function guess(n: number): string | null {
 function password(length: number): Told {
   const some = crypto.getRandomValues(new Uint32Array(Math.min(64, Math.max(8, length))));
   const text = [...some].map((n) => LETTERS[n % LETTERS.length]).join('');
-  return { text, aloud: 'Dein neues Passwort steht im Chat, und ich habe es kopiert.' };
+  return { text, copy: true, aloud: 'Dein neues Passwort steht im Chat, und ich habe es kopiert.' };
 }
 
 const DECIDE = /^(?:entscheide?(?: für mich)?|(?:such|wähl)e?(?: mir| für mich)? aus|was (?:soll ich nehmen|ist besser)|(?:soll ich|lieber))[:,]? (.{1,60}?)(?:,? oder )(.{1,60})$/i;
