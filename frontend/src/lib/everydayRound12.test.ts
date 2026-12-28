@@ -43,3 +43,13 @@ it.each([
   ['Wann habe ich Zahnarzt', 'Zahnarzt'], ['Wann hab ich den Termin beim Friseur', 'Friseur'], ['Wann ist mein Friseurtermin', 'Friseur'], ['Wann muss ich zum Arzt', 'Arzt'], ['Wie lange noch bis zum Zahnarzt', 'Zahnarzt'], ['Wann ist meine Mathe Prüfung', 'Mathe Prüfung'],
 ])('%s looks into the calendar', (text, title) => expect(all(text)).toMatchObject([{ action: 'eventwhen', text: title }]));
 it.each(['Wann habe ich Geburtstag', 'Wann habe ich Zeit', 'Wann ist mein nächster Termin', 'Wann habe ich dich gekauft', 'Wann ist Ostern', 'Wann habe ich morgen Schule'])('%s does not', (text) => expect(all(text)?.[0]?.action).not.toBe('eventwhen'));
+it.each([
+  ['Schreib 0171 2345678 Hallo', [{ action: 'message', who: '0171 2345678', text: 'Hallo' }]], ['Schreib Max eine Mail wegen morgen', [{ action: 'dictate', kind: 'mail', who: 'Max' }]], ['Diktier eine Nachricht an Max', [{ action: 'dictate', who: 'Max' }]],
+  ['Hat Max geschrieben', [{ action: 'hint' }]], ['Was hat Max geschrieben', [{ action: 'hint' }]], ['Blockier Max', [{ action: 'hint' }]], ['Erinner mich Max anzurufen', [{ action: 'todo', text: 'Max anrufen' }]], ['Erinner mich an Hausaufgaben', [{ action: 'todo', text: 'Hausaufgaben' }]],
+  ['Erinner mich daran den Müll rauszubringen', [{ action: 'todo', text: 'den Müll rausbringen' }]], ['Speicher Max unter 0151 1234567', [{ action: 'addcontact', who: 'Max', text: '01511234567' }]],
+])('%s', (text, wanted) => expect(all(text)).toMatchObject(wanted));
+it('writes a joke or something nice', () => {
+  expect(all('Schreib Max einen Witz')[0]).toMatchObject({ action: 'message', who: 'Max', text: expect.stringMatching(/.{20,}/) });
+  expect(all('Schreib Max was Nettes')[0]?.text).not.toContain('Nettes');
+});
+it.each(['Erinner mich morgen um 8 an die Schule', 'Erinner mich in 10 Minuten an den Ofen'])('%s keeps its time', (text) => expect(all(text)[0]?.action).toMatch(/^remind/));

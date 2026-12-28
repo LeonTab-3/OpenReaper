@@ -86,5 +86,5 @@ describe('the way people really talk', () => {
     ['Licht an', { action: 'torch', number: 1 }], ['Licht aus', { action: 'torch', number: 0 }], ['Eieruhr 6 Minuten', { action: 'timer', number: 360 }], ['Morgen 7 Uhr Wecker', { action: 'alarm', hour: 7 }],
     ['Mach Flugmodus rein', { text: 'Flugmodus an' }], ['Bluetooth aus machen', { text: 'Bluetooth aus' }],
   ])('%s', (text, order) => expect(said(text)).toMatchObject(order));
-  it.each(['Na wie gehts', 'So was von egal', 'Komm wir spielen was', 'Schreib Max einen Witz', 'Wünsch mir Glück'])('%s is talk', (text) => expect(said(text)).toBeNull());
+  it.each(['Na wie gehts', 'So was von egal', 'Komm wir spielen was', 'Wünsch mir Glück'])('%s is talk', (text) => expect(said(text)).toBeNull());
 });

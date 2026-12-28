@@ -7,7 +7,7 @@ const HIGHEST = 100;
 const LETTERS = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!?#%+-';
 const LENGTH = 16;
 const MOST_COUNTED = 30;
-const JOKES = [
+export const JOKES = [
   'Was ist rot und schlecht für die Zähne? Ein Ziegelstein.', 'Warum können Skelette so schlecht lügen? Man durchschaut sie sofort.', 'Was macht ein Skelett im Fitnessstudio? Es will endlich Fleisch auf die Rippen bekommen.',
   'Treffen sich zwei Jäger. Beide tot.', 'Was sitzt auf dem Baum und ruft Aha? Ein Uhu mit Sprachfehler.', 'Was ist orange und geht über die Berge? Eine Wanderine.', 'Wie nennt man einen Bumerang, der nicht zurückkommt? Stock.',
   'Was sagt ein großer Stift zu einem kleinen Stift? Wachsmalstift.', 'Warum summen Bienen? Weil sie den Text vergessen haben.', 'Was ist weiß und stört beim Essen? Eine Lawine.', 'Geht ein Skelett zum Arzt. Sagt der Arzt: Sie kommen aber spät.',

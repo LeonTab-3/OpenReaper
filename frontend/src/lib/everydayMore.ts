@@ -19,6 +19,10 @@ const timer = (span: string, text: string): Command | null => {
   const s = seconds(span);
   return s >= 1 && s <= DAY_SECONDS ? { action: 'timer', number: s, text: label(text) } : null;
 };
+/** A reminder with a time belongs to the rules for dates. */
+const TIMED = /\d|zu ?hause|\b(?:daheim|bei[mr]?|dort|unterwegs|kindheit|früher|damals|um|in|nach|vor|wenn|sobald|bevor|heute|morgen|abends?|früh|mittags?|nachts?|jeden?|jede[sn]?|täglich|immer|später|gleich|am|ab|bis|wann|(?:mon|diens|donners|frei|sams|sonn)tags?|mittwochs?|wochenende)\b|übermorgen/i;
+/** "Max anzurufen" → "Max anrufen", "den Müll zu holen" → "den Müll holen". */
+const infinitive = (text: string): string => text.trim().replace(/(?<=\p{L}{2})zu(?=\p{L}{3,}n$)/u, '').replace(/ zu (?=\p{Ll}+n$)/u, ' ');
 const SETTINGS = 'wlan|w-lan|bluetooth|mobilfunk|akku|batterie|ton|display|bildschirm|mitteilungs|datenschutz|sicherheits|speicher|tastatur|hotspot|vpn|standort|kamera|siri';
 const START = '(?:spiele?|starte?|mache?|schalte?|höre?|stelle?)';
 
@@ -63,6 +67,15 @@ export const MORE: Rule[] = [
   ['(?:aufgabe |to-?do )?(.{2,80}?) (?:ist |sind )?(?:schon )?(?:erledigt|abgehakt|abhaken)', (m) => (/^(?:das|es|alles|ich|wir|was)\b/i.test(m[1]) ? null : { action: 'tododone', text: m[1].trim() })],
   ['(?:ich |wir )(?:habe?n? )(?:die |das |den )?(.{2,40}) (?:schon )?(?:gekauft|eingekauft|besorgt)', (m) => (/\b(?:mir|uns|dir|ein|einen|eine|neues?|neuen|gestern|heute|nichts?)\b/i.test(m[1]) ? null : { action: 'tododone', text: m[1].trim() })],
   ['mache? (?:mal )?(?:laut|lärm|krach),? damit ich (?:mein|das) (?:handy|iphone) finde', () => ({ action: 'volume', number: 100 })],
+  ['(?:erinner[en]? mich|vergiss nicht)(?: bitte)?,? (?:bitte )?(?:daran,? )?(?:ans? |dass ich )?(.{3,120})', (m) => (TIMED.test(m[1]) ? null : { action: 'todo', text: infinitive(m[1]) })],
+  ['(?:schreibe?|schicke?) (\\p{Lu}[\\p{L} -]{1,30}?) (?:eine? )?(?:e-?mail|mail)(?: wegen .{2,60}| über .{2,60})?', (m) => ({ action: 'dictate', kind: 'mail', who: m[1], text: '' })],
+  ['diktiere? (?:eine |ne )?(?:whatsapp|nachricht|whatsapp-nachricht) (?:an|für) (\\p{L}[\\p{L} -]{1,30})', (m) => ({ action: 'dictate', kind: 'whatsapp', who: m[1], text: '' })],
+  ['(?:hat|was hat|was schreibt|hat mir|was hat mir) (\\p{Lu}[\\p{L}-]{1,20}) (?:mir )?(?:schon |gerade )?(?:geschrieben|geantwortet)', hint('Fremde Nachrichten zeigt Apple keiner App. Siri liest sie dir aber vor: Hey Siri, lies meine Nachrichten vor.')],
+  ['schreibe? (?:auf|bei|in|über) snapchat(?: an)? (\\p{Lu}[\\p{L} -]{1,30})', () => ({ action: 'open', text: 'Snapchat' })],
+  ['(?:blockiere?|sperre?) (?!.*karte)(?:den |die )?(\\p{Lu}[\\p{L} -]{1,30})', hint('Das musst du selbst machen: In WhatsApp oder Telefon auf den Namen tippen, ganz unten steht Blockieren.')],
+  ['(?:lösche?|nimm) (?:die |meine )?(?:letzte )?nachricht (?:an|bei) .{2,30}(?: zurück)?', hint('In WhatsApp: Nachricht gedrückt halten, Löschen, dann „Für alle löschen“. Ran lässt Apple mich da nicht.')],
+  ['(?:ändere?|änder) die (?:telefon|handy)?nummer von .{2,30}', hint('Das geht in Kontakte: Namen antippen, dann Bearbeiten. Einen neuen lege ich an: Speicher 0171 1234567 als Max.')],
+  ['(?:füge?|speichere?|speicher) (\\p{Lu}[\\p{L} -]{1,30}?)(?: als kontakt)? (?:hinzu|ein|ab)', hint('Gern. Sag mir die Nummer dazu, zum Beispiel: Speicher 0171 1234567 als Max.')],
   ['(?:neue aufgabe|aufgabe|neues to-?do)[:,]? (.{2,160})', (m) => ({ action: 'todo', text: m[1].trim() })],
   ['schreibe? (?:mir )?auf,? dass (?:ich|wir) (?:noch )?(.{2,80}) (?:brauchen?|kaufen müssen|kaufen muss)', (m) => ({ action: 'todo', text: m[1].trim(), kind: 'shopping' })],
   ['was (?:muss|soll|wollte) ich (?:heute |alles |noch )*(?:machen|erledigen|tun)|(?:zeige?|lies)(?: mir)? meine aufgaben(?: vor)?', () => ({ action: 'todos' })],

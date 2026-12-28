@@ -2,6 +2,8 @@
 import type { Command } from './commands';
 import { direct, question, request } from './relayed';
 import { message } from './commandsIos';
+import { pick } from './instant/asked';
+import { JOKES } from './instant/play';
 import { lately, named, SOMEONE } from './lately';
 import { timed } from './timed';
 import { placeFor, reworded } from './wording';
@@ -109,12 +111,19 @@ const sendPlace = (said: string): Command | null => {
   return who === null || (who && NOBODY.test(who)) ? null : { action: 'sendplace', who, kind: 'whatsapp' };
 };
 /** Things you have someone told, without saying the words. */
+const NICE = ['Schön, dass es dich gibt.', 'Ich wollte nur mal sagen: Du bist super.', 'Hab gerade an dich gedacht. Ich wünsch dir einen richtig guten Tag!'];
 const GREETS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^(?:schreibe?|schicke?|sende?|erzähle?) (.{2,40}?) (?:einen|noch einen) (?:witz|flachwitz)$/i, () => pick(JOKES)],
+  [/^(?:schreibe?|schicke?|sende?|sage?) (.{2,40}?) (?:(?:et)?was (?:nettes|liebes|schönes|süßes)|ein kompliment)$/i, () => pick(NICE)],
   [/^gratuliere?(?: an| bitte| mal)* (.{2,40}?)(?: zum geburtstag)?$/i, () => 'Alles Gute zum Geburtstag!'],
   [/^wünsche? (.{2,40}?) ((?:gute|viel|einen|eine|schöne|frohe|alles)\b.{3,60})$/i, (m) => `Ich wünsche dir ${m[2]}!`],
   [/^bedanke? dich (?:mal |bitte )*bei (.{2,40}?)(?: (für .{3,60}))?$/i, (m) => `Danke${m[2] ? ` ${m[2]}` : ''}!`],
 ];
+/** A number instead of a name. */
+const TO_NUMBER = /^(?:schreibe?|schicke?|sende?)(?: an)?(?: die nummer)? (\+?\d[\d /-]{5,20}\d):? (?:dass (?=\p{L}))?(?!an\b)(\p{L}.{1,600})$/iu;
 function greeted(said: string): Command | null {
+  const number = said.match(TO_NUMBER);
+  if (number) return message('whatsapp', number[2].charAt(0).toUpperCase() + number[2].slice(1), number[1]);
   for (const [shape, words] of GREETS) {
     const m = said.match(shape);
     const who = m?.[1].replace(/^(?:de[mrn]|meine[mnr]?) /i, '');

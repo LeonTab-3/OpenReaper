@@ -37,7 +37,7 @@ const PAGE = String.raw`(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?`;
 
 const WHO = String.raw`(?:(?:meine[nmr]?|mein) )?([\p{L}\p{M}][\p{L}\p{M}'’.-]*(?: [\p{L}\p{M}][\p{L}\p{M}'’.-]*){0,2})`;
 const NUMBER = String.raw`(\+?\d[\d /-]{4,20}\d)`;
-const save = (name: string, number: string): Command => ({ action: 'addcontact', who: name.replace(/(?:['’]s?)? (?:nummer|handynummer)$/i, '').trim(), text: number.replace(/[^\d+]/g, '') });
+const save = (name: string, number: string): Command => ({ action: 'addcontact', who: name.replace(/(?:['’]s?)? (?:nummer|handynummer)$/i, '').replace(/ (?:unter|mit)$/i, '').trim(), text: number.replace(/[^\d+]/g, '') });
 
 export const ON_IOS_DE: Rule[] = [
   ...WAYS,

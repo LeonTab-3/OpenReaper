@@ -15,6 +15,8 @@ enum AddressBook {
                                CNContactPhoneNumbersKey, CNContactBirthdayKey, CNContactPostalAddressesKey] as [CNKeyDescriptor] }
 
     static func find(_ name: String, landline: Bool = false) async -> Answer {
+        // "Schreib 0171 2345678 Hallo": a number needs no contact.
+        if name.range(of: #"^\+?\d[\d /()-]{5,20}$"#, options: .regularExpression) != nil { return .one(name: name, number: name, isSure: true) }
         guard let people = await everybody() else { return .notAllowed }
         switch People.find(meant(name), among: people.map(\.person), landline: landline) {
         case .one(let name, let number, let isSure): return .one(name: name, number: number, isSure: isSure)
