@@ -72,3 +72,9 @@ it('does what the AI understood instead of reading it out', async () => {
 it('hands over when nobody has an answer', async () => {
   expect((await ask('Warum ist der Himmel blau?')).reply.front).toBe(true);
 });
+it('understands the short answer to his own question', async () => {
+  const talk = [{ role: 'user', content: 'Weck mich morgen' }, { role: 'assistant', content: 'Um wie viel Uhr? Sag zum Beispiel: Weck mich morgen um 7.' }];
+  expect((await ask('um 7', talk)).lines).toEqual(['OK alarm']);
+  expect((await ask('Erinner mich')).lines[0]).toMatch(/^Woran soll ich dich erinnern/);
+  expect((await ask('Navigier mich')).lines[0]).toMatch(/^Wohin\?/);
+});

@@ -1,0 +1,35 @@
+/** The short answer to a question Reaper asked back: "Weck mich morgen." "Um wie viel Uhr?" "Um 7." becomes the whole order. */
+import { calledName } from './names';
+import { SPAN } from './commandsDe';
+import { asked, big } from './instant/asked';
+
+type Line = { role: string; text: string };
+type Ask = { question: RegExp; answer: RegExp; whole: (prev: string, m: RegExpMatchArray) => string };
+
+const NUMBER = '\\d{1,3}|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|fünfzehn|zwanzig|dreißig|vierzig|fünfzig|sechzig';
+const CLOCK = `(?:(?:kurz |fünf |zehn |5 |10 |viertel )?(?:vor|nach) )?(?:halb |viertel |dreiviertel )?(?:${NUMBER}|eins)(?::\\d{2})?(?: uhr(?: (?:${NUMBER}))?)?`;
+const DAY = '(?:heute|morgen|übermorgen|(?:am )?\\p{L}+tag)(?: früh| morgen| abend| mittag| nachmittag)?';
+const ORDERS = /^(?:mach|stell|spiel|ruf|schreib|schick|öffne|zeig|sag|stopp?|vergiss|egal|nein|ne|nö|ja|okay|ok|danke|wie|was|wer|wo|wann|warum|kannst|erzähl|such|lies|abbrechen|nichts|lass|hör|halt)(?!\p{L}{3})/iu;
+const small = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
+
+const ASKED_BACK: Ask[] = [
+  { question: /^Um wie viel Uhr\?/, answer: new RegExp(`^(?:(${DAY}) )?(?:um |auf |gegen )?(${CLOCK})$`, 'iu'), whole: (prev, m) => `${prev}${m[1] ? ` ${small(m[1])}` : ''} um ${small(m[2])}` },
+  { question: /^Wie lange\?/, answer: new RegExp(`^(?:auf |für )?(?:${SPAN}|(${NUMBER}))$`, 'iu'), whole: (_, m) => `Timer ${m[2] ? `${m[2]} Minuten` : small(m[1])}` },
+  { question: /^Für welche Stadt\?|finde ich nicht\. Welche Stadt meinst du\?$/, answer: /^(?:in |für )?(\p{Lu}[\p{L}.-]+(?: (?:am |an der |im )?\p{Lu}[\p{L}.-]+){0,2})$/u, whole: (prev, m) => `${prev.replace(/ in \p{Lu}[\p{L} .-]+$/u, '')} in ${m[1]}` },
+  { question: /^Woran soll ich dich erinnern/, answer: /^(.{4,150})$/, whole: (_, m) => `Erinner mich ${/(?<!\p{L})(?:an|ans|dass|daran|zu)(?!\p{L})/iu.test(m[1]) ? small(m[1]) : `an ${m[1]}`}` },
+  { question: /^Wohin\?/, answer: /^(?:(nach|zu|zum|zur|in|ins) )?(.{2,80})$/i, whole: (_, m) => `Navigiere ${(m[1] ?? 'nach').toLowerCase()} ${m[2]}` },
+];
+
+/** The whole order, or what you said when it stands for itself. `log`: the talk so far, without this sentence. */
+export function completed(said: string, log: Line[]): string {
+  const [before, last] = log.slice(-2);
+  if (last?.role !== 'ultron' || before?.role !== 'user') return said;
+  const text = asked(said).replace(/,? bitte$/i, '').trim();
+  if (ORDERS.test(text)) return said;
+  const prev = big(asked(calledName(before.text)).replace(/,? bitte$/i, '').trim());
+  for (const { question, answer, whole } of ASKED_BACK) {
+    const m = question.test(last.text) ? text.match(answer) : null;
+    if (m) return whole(prev, m);
+  }
+  return said;
+}

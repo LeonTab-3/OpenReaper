@@ -56,6 +56,7 @@ import { nextClause } from '../lib/clauses';
 import { packed, unpacked } from '../asleep/kept';
 import { wantsEyes } from '../lib/everydaySaid';
 import { ownPage } from '../lib/ownPages';
+import { completed } from '../lib/completed';
 import { calledName, onlyName, toReaper } from '../lib/names';
 import { standard } from '../lib/slang';
 import { again } from '../lib/again';
@@ -166,6 +167,7 @@ const PATIENCE_MS = 3500;
 const LONGEST_LIST = 420; // tokens: six short points
 const RETRY_FACE_MS = [400, 1500, 4000, 10_000]; // the graphics are often back in a moment
 const FOLLOW_UP_MS = 30000; // wake word needed again after 30 s of quiet
+const ANSWER_MS = 90_000; // after the follow-up time: you may think about his question, or type
 // Saying just one of these while Reaper talks stops it, with no reply.
 const LEARN_VOICE = /\b(learn|train on|record|set up|remember) my voice\b/i;
 const THRESHOLDS = [0.035, 0.026, 0.018, 0.012, 0.008];
@@ -1033,7 +1035,8 @@ export function ReaperPage() {
         setAwakeUntil(awakeRef.current);
         resume();
       };
-      const text = onPhone() ? standard(calledName(said)) : said;
+      const isTalking = Date.now() < awakeRef.current + ANSWER_MS; // a question he asked long ago is forgotten
+      const text = onPhone() ? standard(calledName(isTalking ? completed(said, linesRef.current) : said)) : said;
       const runId = ++runIdRef.current;
       const abort = new AbortController();
       abortRef.current = abort;

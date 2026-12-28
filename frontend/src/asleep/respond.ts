@@ -1,6 +1,7 @@
 /** One answer without a page: the same steps as pages/ReaperPage.tsx, without windows, camera and settings pages. */
 import { answer, ownAnswer, ownAnswers, pcKeys, quickest, routes, type Msg } from '../lib/brain';
 import { again } from '../lib/again';
+import { completed } from '../lib/completed';
 import { chain, runAll } from '../lib/chain';
 import { nextClause } from '../lib/clauses';
 import { runCommand } from '../lib/commands';
@@ -37,6 +38,7 @@ export type Reply = { said: string; front?: boolean };
 /** A password is only shown, so what is heard may differ. */
 type Known = { said: string; aloud?: string };
 
+const spokenLines = (talk: Msg[]): { role: string; text: string }[] => talk.map((m) => ({ role: m.role === 'assistant' ? 'ultron' : 'user', text: m.content }));
 const MOST_LINES = 8;
 const LONGEST = { short: 220, detailed: 500 };
 const LONGEST_OWN = 160; // behind another app its own AI thinks slowly
@@ -78,7 +80,7 @@ async function known(text: string, mind: Mind, signal: AbortSignal): Promise<Kno
   const commands = reply ? [reply] : chain(text) ?? (guess && [guess]);
   const settled = german && !reply ? await bySelf(text, { boss: mind.settings.callMe || 'Boss', last, rate: mind.settings.rate, change: mind.change }) : null;
   if (settled) return { said: settled.text, aloud: settled.aloud };
-  const did = memoryCommand(text) ?? (commands && (await runAll(commands))) ?? again(text, mind.talk.map((m) => ({ role: m.role === 'assistant' ? 'ultron' : 'user', text: m.content }))) ?? quick(text, german);
+  const did = memoryCommand(text) ?? (commands && (await runAll(commands))) ?? again(text, spokenLines(mind.talk)) ?? quick(text, german);
   const told = did || (german && !commands ? (await live(text, signal))?.say : null);
   return told ? { said: told } : null;
 }
@@ -143,7 +145,7 @@ async function thought(text: string, mind: Mind, signal: AbortSignal): Promise<s
 }
 
 export async function respond(heard: string, mind: Mind, signal: AbortSignal): Promise<Reply> {
-  const text = standard(heard);
+  const text = standard(completed(heard, spokenLines(mind.talk)));
   const switched = await turned(text, mind);
   if (switched) mind.say(switched);
   if (switched) return { said: switched };

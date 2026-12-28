@@ -28,6 +28,9 @@ export const SAID: Rule[] = [
   // Only one app can be in front: the first one said.
   [`(?:öffne|starte?) (${APPS}|kamera|fotos|kalender|notizen|mail) und (?:dann )?(?:${APPS}|kamera|fotos|kalender|notizen|mail)`, (m) => ({ action: 'open', text: m[1] })],
   ['schreibe? (?:mir )?(?:mal )?in (?:die |meine )?notizen,? (.{2,200})', (m) => ({ action: 'todo', text: m[1] })],
+  ['erinner[en]?(?:e)? mich(?: (?:mal|an was|an etwas|an))?|(?:mache?|stelle?) (?:mir )?eine erinnerung', hint('Woran soll ich dich erinnern, und wann? Sag zum Beispiel: Morgen um 5 an den Müll.')],
+  ['navigier[en]?(?:e)?(?: mich)?|bringe? mich(?: hin)?|(?:starte? )?(?:die )?navigation(?: starten)?', hint('Wohin? Sag einfach den Ort.')],
+  ['spiele? (?:mal )?(?:was|irgendwas|etwas)(?: ab)?', () => ({ action: 'play' })],
   ['weck(?:e)? mich(?: bitte)?(?: morgen(?: früh)?| früh| heute)?|(?:stelle?|mache?) (?:mir )?(?:einen |meinen |den )?wecker(?: für morgen(?: früh)?)?', hint('Um wie viel Uhr? Sag zum Beispiel: Weck mich morgen um 7.')],
   [`(?:schreibe?|schicke?|sende?) ${NAME} (?:mal )?(?:meine|unsere) (?:adresse|anschrift)`, myAddress],
   [`(?:schreibe?|schicke?|sende?) ${NAME} (?:mal )?(?:das wetter|den wetterbericht)(?: (?:von|für) (?:heute|morgen))?`, (m) => ({ action: 'hint', text: `Das Wetter kann ich nicht selbst einsetzen. Frag mich danach und sag dann: Schreib ${m[1]}, und was drinstehen soll.` })],
