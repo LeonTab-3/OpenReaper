@@ -22,8 +22,21 @@ const RANGE = new RegExp(`(?<![\\p{L}])(?:(?:von|für|jeden|immer) )*${DAY} bis 
 const LISTED = new RegExp(`(?<![\\p{L}])(?:(?:für|jeden|immer) )*${DAY}(?:(?:, ?| und )${DAY})+(?![\\p{L}])`, 'iu');
 const OFTEN = new RegExp(`(?<![\\p{L}])(?:immer )?(${WEEK.join('|')})s(?![\\p{L}])`, 'iu');
 
+const ALL_WEEK = [1, 2, 3, 4, 5, 6, 7];
+const BUT = new RegExp(`,? (?:außer|bis auf|nur nicht)(?: am| an)? (wochenende|${DAY}(?:(?: und|,) ${DAY})*)`, 'iu');
+/** "jeden Tag außer sonntags" */
+function allBut(text: string): { days: number[]; part: string; rest: (between: string) => string } | null {
+  const but = text.match(BUT);
+  const each = but && text.match(EVERY);
+  if (!but || !each) return null;
+  const free = /wochenende/i.test(but[1]) ? [1, 7] : [...but[1].matchAll(new RegExp(DAY, 'giu'))].map((m) => WEEK.indexOf(m[1].toLowerCase()) + 1);
+  return { days: ALL_WEEK.filter((d) => !free.includes(d)), part: each[1]?.toLowerCase() ?? '', rest: (between) => text.replace(but[0], '').replace(each[0], between) };
+}
+
 /** "Montag bis Freitag", "jeden Montag und Mittwoch", "sonntags", "jeden Tag": the days, and what else was said. */
 function weekly(text: string): { days: number[]; part: string; rest: (between: string) => string } | null {
+  const but = allBut(text);
+  if (but) return but;
   const range = text.match(RANGE);
   const listed = range ? null : text.match(LISTED);
   const often = range || listed ? null : text.match(OFTEN);

@@ -37,9 +37,10 @@ const isMany = (subject: string, clause: string): boolean => /^sie$/i.test(subje
 
 /** "er soll mich abholen" → "Kannst du mich abholen?" */
 export function request(text: string): string | null {
+  const own = (words: string): string => words.replace(/\b(?:sein|ihr)(e[nmrs]?)?\b/g, (_, end?: string) => `dein${end ?? ''}`).replace(/\bsich\b/g, 'dich');
   const wish = text.match(/^(?:er|sie) soll(?:te)? (?:bitte )?(.+?)[.?!]?$/i)?.[1];
   const many = wish ? null : text.match(/^sie sollen (?:bitte )?(.+?)[.?!]?$/i)?.[1];
-  return wish ? `Kannst du ${wish}?` : many ? `Könnt ihr ${many}?` : null;
+  return wish ? `Kannst du ${own(wish)}?` : many ? `Könnt ihr ${many}?` : null;
 }
 
 /** "ob er heute Zeit hat" → "Hast du heute Zeit?", "wann er kommt" → "Wann kommst du?" */

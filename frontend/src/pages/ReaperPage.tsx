@@ -30,6 +30,7 @@ import { withoutAi } from '../lib/plain';
 import { windowsFrom } from '../lib/windows/fromNote';
 import { asList, windowsFromList } from '../lib/windows/listed';
 import { cleanName, nameTyped } from '../lib/callMe';
+import { moveFor, startMove, wantsFace } from '../lib/skullMoves';
 import { switchAi, switchOwn, wantsAi, wantsOwn } from '../lib/firstAi';
 import { closesWindows, makeShow, wantsShow, type Show } from '../lib/windows/show';
 import { windowsText, type Win } from '../lib/windows/window';
@@ -153,7 +154,7 @@ const MAX_UTTERANCE_MS = 20000;
 const IDLE_RECORDER_RESET_MS = 12000;
 const HISTORY_LIMIT = 12;
 const FRESH_KEY = 'ultron.freshFrom'; // history before this (unix s) isn't sent to the model
-const NEW_CHAT = /^\W*(reaper\W+)?(start (a )?)?(new|fresh) (conversation|chat)\W*$|^\W*(reaper\W+)?forget (this|our) (conversation|chat)\W*$|^\W*(reaper\W+)?(starte? |beginne? )?(ein(en)? )?neue[rsn]? (chat|gespräch|unterhaltung)\W*$|^\W*(reaper\W+)?(vergiss (das|unser) gespräch|fang(en wir)? (bitte )?(ganz )?neu an|von vorne)\W*$/i;
+const NEW_CHAT = /^\W*(reaper\W+)?(start (a )?)?(new|fresh) (conversation|chat)\W*$|^\W*(reaper\W+)?forget (this|our) (conversation|chat)\W*$|^\W*(reaper\W+)?(starte? |beginne? )?(ein(en)? )?neue[rsn]? (chat|gespräch|unterhaltung)\W*$|^\W*(reaper\W+)?(vergiss (das|unser) gespräch|vergiss,? was ich gesagt habe|(lösch|leer)e? (den|unseren|das|unser) (chat|chatverlauf|verlauf|gespräch)|fang(en wir)? (bitte )?(ganz )?neu an|von vorne)\W*$/i;
 const NO_WINDOWS: Win[] = [];
 const PATIENCE_MS = 3500;
 const LONGEST_LIST = 420; // tokens: six short points
@@ -1108,7 +1109,8 @@ export function ReaperPage() {
       const commands = meant ?? (guess && [guess]);
       const inGerman = settingsRef.current.lang === 'de-DE';
       const isFree = own && inGerman && !task && !newLook && !routine;
-      const settled = isFree && !reply && !visionRef.current
+      const faced = isFree && !visionRef.current ? wantsFace(text) : null;
+      const settled = isFree && !reply && !faced && !visionRef.current
         ? await bySelf(text, {
           boss: settingsRef.current.callMe || 'Boss',
           last: [...linesRef.current].reverse().find((l) => l.role === 'ultron' && l.text.trim())?.text ?? '',
@@ -1124,7 +1126,10 @@ export function ReaperPage() {
       if (runId !== runIdRef.current) return;
       if (switched?.link) savePhoneLinkRef.current(switched.link);
       if (switched?.link?.ownOff) void restOwn();
+      if (faced?.tint) update({ accent: faced.tint });
+      const isBlind = !!faced?.move && settingsRef.current.orb !== 'skull';
       const did =
+        (faced && (isBlind ? 'Dafür brauche ich mein Gesicht. Sag: Zeig den Totenkopf.' : faced.said)) ||
         switched?.said ||
         settled?.text ||
         (onPhone() && onlyName(text) && (settingsRef.current.lang === 'de-DE' ? `Ja, ${settingsRef.current.callMe || 'Boss'}?` : `Yes, ${settingsRef.current.callMe || 'sir'}?`)) ||
@@ -1148,6 +1153,8 @@ export function ReaperPage() {
         say({ role: 'ultron', text: done });
         // So "und morgen?" or "erzähl mehr" is understood. What only you should know stays out of it.
         if (current) historyRef.current.push({ role: 'user', content: text }, { role: 'assistant', content: done });
+        const move = faced?.move ?? moveFor(done);
+        if (move) startMove(move);
         go('speaking');
         await playBrowser(settled?.aloud ?? done, runId);
         if (runId !== runIdRef.current) return;

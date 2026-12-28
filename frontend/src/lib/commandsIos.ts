@@ -24,7 +24,7 @@ function dated(action: 'event' | 'remindon', text: string, now: Date): Command |
   if (repeats(text)) return null; // alarms.ts knows "every day"
   const when = findWhen(fromTo(text), now);
   const what = when && thing(when.rest).replace(action === 'event' ? /^bei(?:m| der| dem)? / : /^$/, '');
-  return when && what ? { action, date: stamp(when.at), text: what } : null;
+  return when && what ? { action, date: stamp(when.at), text: action === 'remindon' ? what.replace(/^ich (.+) (?:soll|muss|will|sollte|wollte)$/i, '$1') : what } : null;
 }
 
 const light = (percent: string): Command | null => (Number(percent) <= 100 ? { action: 'brightness', number: Number(percent) } : null);
@@ -69,6 +69,8 @@ export const ON_IOS_DE: Rule[] = [
   ['(?:lies|zeige?|was (?:ist|steht) in) (?:mir )?(?:die |der |meiner |meine )?zwischenablage(?: vor)?', () => ({ action: 'clipboard' })],
   ['(?:(?:trage?|mache?|erstelle?|setze?|lege?|plane?)(?: mir)? )?(?:einen |den |nen )?(?:neue[nr] )?(?:kalender)?(?:termin|kalendereintrag)[:,]? (.{4,160}?)(?: ein| an)?', (m, now) => dated('event', m[1], now)],
   ['trage? (.{4,160}?) (?:in (?:den|meinen) kalender )?ein', (m, now) => dated('event', m[1].replace(/ in (?:den|meinen) kalender$/i, ''), now)],
+  ['ich (?:muss|soll) ((?:heute|morgen|übermorgen|am \\p{L}+tag|um )(?=.*\\d).{0,30}(?:zu[mr]?|nach) \\p{Lu}.{2,40})', (m, now) => dated('remindon', m[1], now)],
+  ['((?:heute|morgen|übermorgen)(?: früh| abend| mittag| nachmittag)? um \\d{1,2}(?::\\d\\d)?(?: uhr)?(?: \\d\\d)? (?:\\p{Lu}\\p{L}+ )(?!komm|habe|bin|ist|geh|kann|muss|soll)\\p{Ll}+en)', (m, now) => dated('remindon', m[1], now)],
   ['(?:erinner[en]? mich|erinnerung|vergiss nicht)[:,]? (?!um \\d|in (?:\\S+ ){0,2}(?:sekunde|minute|(?:viertel)?stunde))(.{4,160})', (m, now) => dated('remindon', m[1], now)],
   ['(?:navigiere?(?: mich)?|route|weg|bring(?:e)? mich|fahre?(?: mich)?) (?:nach|zu[mr]?|in) (.{2,80})', (m) => ({ action: 'route', text: m[1].trim() })],
   ['wie komme? ich (?:am besten )?(?:nach|zu[mr]?) (?!mehr\\b|geld\\b|dir\\b|euch\\b)(.{2,80})', (m) => ({ action: 'route', text: m[1].trim() })],

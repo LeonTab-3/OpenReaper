@@ -4,6 +4,7 @@
  */
 import type { OrbFrame } from './neuralOrb';
 import { FIRST, sharper, type Sharpness } from './sharpness';
+import { moveNow } from './skullMoves';
 import { skullPose } from './skullPose';
 import { BLUR_FS, FINAL_FS, FULL_VS, SCENE_FS } from './skullShader';
 
@@ -121,8 +122,9 @@ export class SkullOrb {
     const n = parseInt(f.accent.slice(1), 16);
     const uAcc = [n >> 16, (n >> 8) & 255, n & 255].map((c) => (c / 255) ** 1.6);
     const pose = skullPose(f, this.still);
+    const move = moveNow();
     this.draw(this.scene, picture, [], {
-      uTime: this.still ? 0 : f.t, uAcc, uJaw: pose.jaw, uEyes: pose.eyes, uGlitch: pose.glitch, uFlash: pose.flash, uHead: [pose.yaw, pose.pitch],
+      uTime: this.still ? 0 : f.t, uAcc, uJaw: Math.min(1, Math.max(0, pose.jaw + move.jaw)), uEyes: Math.max(0, pose.eyes + move.eyes), uGlitch: pose.glitch, uFlash: pose.flash, uHead: [pose.yaw + move.yaw, pose.pitch + move.pitch],
     });
     this.draw(this.blur, a, [picture.tex], { uDir: [1.6 / a.size, 0], uCut: GLOW_FROM });
     this.draw(this.blur, b, [a.tex], { uDir: [0, 1.6 / a.size], uCut: 0 });
