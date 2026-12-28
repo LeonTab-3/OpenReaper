@@ -6,6 +6,7 @@ import { capitals } from './capitals';
 import { chat } from './chat';
 import { code } from './code';
 import { dates } from './dates';
+import { howTo } from './howTo';
 import { hangman } from './hangman';
 import { kitchen } from './kitchen';
 import { maths } from './maths';
@@ -30,7 +31,7 @@ export function instant(said: string, boss: string): Told | null {
   if (drawn) return drawn;
   const played = hangman(said) ?? vocabulary(said);
   if (played) return played;
-  const line = quiz(said) ?? riddle(said) ?? news(said) ?? parked(said) ?? aboutMe(said) ?? toldMe(said) ?? phrases(said) ?? translated(said) ?? bedtime(said) ?? dates(said) ?? moon(said) ?? solve(said) ?? maths(said) ?? capitals(said) ?? kitchen(said) ?? numbers(said) ?? stopwatch(said) ?? notes(said);
+  const line = quiz(said) ?? riddle(said) ?? news(said) ?? parked(said) ?? aboutMe(said) ?? toldMe(said) ?? howTo(said) ?? phrases(said) ?? translated(said) ?? bedtime(said) ?? dates(said) ?? moon(said) ?? solve(said) ?? maths(said) ?? capitals(said) ?? kitchen(said) ?? numbers(said) ?? stopwatch(said) ?? notes(said);
   if (line) return { text: line };
   const game = play(/\bzähle? /i.test(said) ? digits(said) : said);
   if (game) return game;

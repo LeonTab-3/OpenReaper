@@ -39,7 +39,7 @@ async function answer(said: string, now: Date, signal: AbortSignal): Promise<Liv
   if (money) return looked(async () => line(moneySaid(await lookup(money.kind, money.query), money) ?? UNREACHED));
   const sport = sportAsked(text, now);
   if (sport && 'team' in sport) talkedAbout({ kind: sport.kind }, now);
-  if (sport) return looked(async () => line('team' in sport ? matchSaid(await lookup('matches', sport.team), sport.kind, now) : tableSaid(await lookup('table', sport.query), sport.kind)));
+  if (sport) return looked(async () => line('team' in sport ? matchSaid(await lookup('matches', sport.team), sport.kind, now) : (tableSaid(await lookup('table', sport.query), sport.kind) ?? UNREACHED)));
   const want = wants(question);
   if (want?.kind === 'weather') {
     talkedAbout(weatherTopic(text, want.query), now);

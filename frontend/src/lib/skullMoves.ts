@@ -53,7 +53,7 @@ const TINTED = /^(?:mache?|färbe?|stelle?|ändere?) (?:deine |die |dich |deine 
 const ASKS: [RegExp, Move, string][] = [
   [/^(?:nicke?|nicke? mit dem kopf|kannst du nicken)$/i, 'nod', 'So?'],
   [/^(?:schüttel(?:e|n)?|schüttle) (?:mal )?(?:den|deinen) kopf$|^kannst du den kopf schütteln$/i, 'shake', 'Nein, nein, nein.'],
-  [/^(?:lach|lache|lach mich aus|kannst du lachen|lach böse)$/i, 'laugh', 'Ha, ha, ha, ha!'],
+  [/^(?:lach|lache|lach mich aus|kannst du lachen|lach böse|lach(?:e)? (?:mal )?wie ein (?:bösewicht|schurke|teufel))$/i, 'laugh', 'Ha, ha, ha, ha!'],
   [/^(?:tanze?|tanze? für mich|kannst du tanzen|beweg dich|zeig (?:mir )?deine moves)$/i, 'dance', 'Schau zu und lern.'],
   [/^(?:schaue?|gucke?|blicke?|dreh dich|dreh (?:den|deinen) kopf) (?:mal )?nach links$/i, 'left', 'Links. Da ist nichts, Boss.'],
   [/^(?:schaue?|gucke?|blicke?|dreh dich|dreh (?:den|deinen) kopf) (?:mal )?nach rechts$/i, 'right', 'Rechts. Alles ruhig.'],

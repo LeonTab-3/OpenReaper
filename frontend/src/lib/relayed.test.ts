@@ -37,7 +37,7 @@ describe('orders that were misunderstood', () => {
   it.each([
     ['Frag Max, ob er mitkommt', { action: 'message', who: 'Max', text: 'Kommst du mit?' }],
     ['Sag Mama Bescheid, dass ich später komme', { action: 'message', who: 'Mama', text: 'Ich komme später' }],
-    ['Sag Papa er soll mich abholen', { action: 'message', who: 'Papa', text: 'Kannst du mich abholen?' }], ['Sag Papa, dass er mich abholen soll', { text: 'Kannst du mich abholen?' }],
+    ['Sag Lisa sie soll leise sein', { who: 'Lisa', text: 'Kannst du leise sein?' }], ['Sag Max er soll seine Jacke holen', { text: 'Kannst du deine Jacke holen?' }], ['Sag Papa er soll mich abholen', { action: 'message', who: 'Papa', text: 'Kannst du mich abholen?' }], ['Sag Papa, dass er mich abholen soll', { text: 'Kannst du mich abholen?' }],
     ['Schreib Max: er soll kommen', { text: 'er soll kommen' }], ['Antworte Max ich komme', { action: 'message', who: 'Max', text: 'Ich komme' }],
     ['Ruf Mama zurück', { action: 'call', who: 'Mama' }], ['FaceTime Mama', { action: 'call', who: 'Mama', kind: 'facetime' }],
     ['Ruf die Nummer 0170 1234567 an', { action: 'call', text: '01701234567' }], ['Ruf Oma über Lautsprecher an', { action: 'call', who: 'Oma' }],
