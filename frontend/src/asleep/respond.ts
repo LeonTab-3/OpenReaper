@@ -25,6 +25,7 @@ import { bySelf } from '../lib/self';
 import { DO_NOTE, facts } from '../lib/skills';
 import { wantsFace } from '../lib/skullMoves';
 import { buildRequest, opensProjects } from '../lib/workshop/request';
+import { standard } from '../lib/slang';
 import type { Settings } from '../pages/ReaperPage';
 
 export type Patch = Omit<Manner, 'said'>;
@@ -104,7 +105,8 @@ async function thought(text: string, mind: Mind, signal: AbortSignal): Promise<s
   return plain;
 }
 
-export async function respond(text: string, mind: Mind, signal: AbortSignal): Promise<Reply> {
+export async function respond(heard: string, mind: Mind, signal: AbortSignal): Promise<Reply> {
+  const text = standard(heard);
   if (needsPage(text)) return { said: '', front: true };
   const done = await known(text, mind, signal);
   if (done) {

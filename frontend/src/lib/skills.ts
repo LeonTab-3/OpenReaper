@@ -50,7 +50,7 @@ function wantsGerman(text: string): Want | null {
   const about = text.match(/^was gibt(?:['’]?s| es) (?:heute |gerade )?neues (?:in|aus|von|über|zu|bei) (?!(?:(?:der|dem|den) )?(?:welt|nachrichten|news|stadt)$)(?:der |dem |den )?(.{2,60})$/i);
   if (about) return { kind: 'news', query: about[1] };
   if (/\b(?:nachrichten|schlagzeilen)\b/i.test(text)) return { kind: 'news', query: text.match(/\b(?:nachrichten|schlagzeilen) (?:über|zu|von|aus) (.{2,80})$/i)?.[1] ?? '' };
-  const search = text.match(/^(?:such(?:e)?(?: (?:(?:im|bei|auf|mit) (?:internet|netz|web|google)))?(?: nach)?|google) (.{2,150})$/i);
+  const search = text.match(/^(?:such(?:e)?(?: mal| bitte| mir)*(?: (?:(?:im|bei|auf|mit) (?:internet|netz|web|google)))?(?: nach)?|google) (.{2,150})$/i);
   if (search) return { kind: 'web', query: search[1] };
   return FRESH.some((shape) => shape.test(text)) && !/\b(?:ich|mir|mich|mein\w*|dein\w*|du|dir|dich)\b/i.test(text) ? { kind: 'web', query: text } : null;
 }

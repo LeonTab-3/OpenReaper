@@ -1,5 +1,6 @@
 /** Alarms, timers and reminders in all the ways people say them: at a time, every day, how long still, never mind. */
 import type { Command } from './commands';
+import { plainNote } from './instant/notes';
 import { seconds, SPAN } from './commandsDe';
 import { findWhen, type When } from './when';
 
@@ -78,11 +79,11 @@ function every(text: string, now: Date): Command | null {
   const plain = m.rest(' ').replace(/\s+/g, ' ').trim();
   if (!/\d|\b(?:um|uhr|halb|viertel|früh|mittags?|abends?|nachts?)\b/i.test(plain)) { // no time said: the morning, or the evening you named
     const thing = plain.replace(/^(?:daran,? )?(?:dass |ans? )/i, '').trim();
-    return thing ? { action: 'every', hour: PART_HOURS[m.part] ?? NO_TIME, minute: 0, days: m.days, text: thing } : null;
+    return thing ? { action: 'every', hour: PART_HOURS[m.part] ?? NO_TIME, minute: 0, days: m.days, text: plainNote(thing) } : null;
   }
   const when = exact(m.rest(m.part === 'morgen' ? ' früh ' : m.part === 'abend' ? ' abends ' : ' '), now);
   const what = when?.rest.replace(/^(?:daran,? )?(?:dass |an )/i, '').trim();
-  return when && what ? { action: 'every', hour: when.at.getHours(), minute: when.at.getMinutes(), days: m.days, text: what } : null;
+  return when && what ? { action: 'every', hour: when.at.getHours(), minute: when.at.getMinutes(), days: m.days, text: plainNote(what) } : null;
 }
 
 const KINDS: [RegExp, string][] = [[/wecker|alarm/i, 'alarm'], [/timer/i, 'timer'], [/erinnerung/i, 'reminder']];

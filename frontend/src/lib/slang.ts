@@ -1,0 +1,52 @@
+/** The same sentence the way it is written: "mach ma nen Timer auf 10 min" is "mach mal einen Timer auf 10 Minuten". */
+const CALLED = /^\W*(?:(?:hey|hi|ok|okay|ey|yo)[\s,]+)*(?:reaper)[\s,.!]+/i;
+/** What goes to somebody else keeps your words. */
+const FOR_OTHERS = /^(?:(?:kannst|könntest|würdest) du )?(?:bitte |mal )*(?:schreibe?|schicke?|sende?|sage?|antworte?|frage?|texte?|diktiere?|merke? dir|notiere?)\b(?! mir\b)/i;
+/** "dass ich später komm": people drop the e, and the turned-around sentence needs it. */
+const DROPPED = /(\bdass ich .{0,120}?)(komm|hab|geh|brauch|mach|fahr|wart|bleib|ess|schlaf|denk|glaub|bring|hol|kauf|ruf)(?=[.!?]*$)/i;
+const PALS = '(?:digga|diggah|digger|brudi|bro|alda|diggi)';
+/** Also ordinary words ("Wer ist der Mann"), so only after a comma, at the start or in small talk. */
+const MAYBE_PALS = '(?:bruder|alter|mann|junge|kollege|dicker)';
+const ANY_PAL = `(?:${PALS}|${MAYBE_PALS})`;
+
+const WORDS: [RegExp, string][] = [
+  [/(?<![\p{L}\d])'?nen(?!\p{L})/giu, 'einen'],
+  [/(?<![\p{L}\d])'?ner(?!\p{L})/giu, 'einer'],
+  [/(?<![\p{L}\d])'?nem(?!\p{L})/giu, 'einem'],
+  [/(?<=\p{L} )'?ne(?= \p{L})/giu, 'eine'],
+  [/(?<!\p{L})ma(?= \p{L})/giu, 'mal'],
+  [/(?<!\p{L})(?:dran|drann?) (?=dass|an )/giu, 'daran '],
+  [/(\d) ?min(?:s|\.)?(?!\p{L})/giu, '$1 Minuten'],
+  [/(\d) ?(?:sek|sec)(?:\.)?(?!\p{L})/giu, '$1 Sekunden'],
+  [/(\d) ?(?:std|h)(?:\.)?(?![\p{L}/])/giu, '$1 Stunden'],
+  [/(?<!\p{L})(?:is|iss)(?= )/giu, 'ist'],
+  [/(?<!\p{L})(?:nich|net|ned)(?!\p{L})/giu, 'nicht'],
+];
+const SHAPES: [RegExp, string][] = [
+  [new RegExp(`^(ey|na|moin|hi|hey|yo|hallo|danke|was geht|alles klar|okay|ok|ja|nein|ne|gut|stark|krass|geil|nice),? ${ANY_PAL}([.!?]*)$`, 'i'), '$1$2'],
+  [new RegExp(`\\s*,\\s*${MAYBE_PALS}([.!?]*)$`, 'iu'), '$1'],
+  [new RegExp(`[\\s,]+${PALS}([.!?]*)$`, 'iu'), '$1'],
+  [new RegExp(`^(?:${PALS},?|${MAYBE_PALS},) (?=\\p{L}+ )`, 'iu'), ''],
+  [/^(ruf\p{L}*|spiel\p{L}*|mach\p{L}*|stell\p{L}*|such\p{L}*|zeig\p{L}*|öffne|starte?|erinner\p{L}*) (?:(?:mal|kurz|schnell|eben|jetzt|doch|bitte|gleich) )+(?!wieder)/iu, '$1 '],
+  [/^(ruf\p{L}* .{2,40}?) (?:(?:mal|kurz|schnell|eben|jetzt|doch|bitte) )+(an)([.!?]*)$/iu, '$1 $2$3'],
+  [/^timer (\d{1,3})([.!?]*)$/i, 'timer auf $1 Minuten$2'],
+  [/^(?:mach )?(?:ein |n )?(?:bisschen|bissl|bisl|etwas) (lauter|leiser|heller|dunkler)([.!?]*)$/i, 'mach $1$2'],
+  [/^mach auf (\d{1,3}) ?(?:%|prozent)([.!?]*)$/i, 'lautstärke auf $1$2'],
+  [/^(?:skip|nächste[rs]?(?: (?:song|lied|track|titel))?)([.!?]*)$/i, 'nächstes lied$1'],
+  [/^(?:spiele? weiter|weiter (?:abspielen|spielen))([.!?]*)$/i, 'weiterspielen$1'],
+  [/^spiele? (?:mir |uns )+(?!was\b|etwas\b|ein)/i, 'spiel '],
+  [/^wie ?viel uhr([.!?]*)$/i, 'wie viel uhr ist es$1'],
+  [/^wie spät([.!?]*)$/i, 'wie spät ist es$1'],
+  [/^welche kalenderwoche([.!?]*)$/i, 'kalenderwoche$1'],
+  [/^schreib mir ein(?: neues)? passwort/i, 'mach mir ein passwort'],
+];
+
+const tidied = (text: string, rules: [RegExp, string][]): string => rules.reduce((now, [shape, plain]) => now.replace(shape, plain), text);
+
+export function standard(said: string): string {
+  const name = said.match(CALLED)?.[0] ?? '';
+  const text = said.slice(name.length).trim();
+  if (!text) return said;
+  if (FOR_OTHERS.test(text)) return name + text.replace(DROPPED, '$1$2e');
+  return name + tidied(tidied(text, WORDS), SHAPES);
+}

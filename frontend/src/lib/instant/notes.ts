@@ -25,7 +25,7 @@ const save = (all: string[]): void => localStorage.setItem(KEY, JSON.stringify(a
 const holds = (note: string, word: string): boolean => note.toLowerCase().includes(word.toLowerCase());
 
 /** "dass ich Öl kaufen muss" is kept as "Öl kaufen". */
-const plainNote = (text: string): string => text.match(/^(?:dass )?ich (.{2,}) (?:muss|soll|sollte|will|möchte)$/i)?.[1] ?? text;
+export const plainNote = (text: string): string => text.match(/^(?:dass )?ich (.{2,}) (?:muss|soll|sollte|will|möchte)$/i)?.[1] ?? text;
 
 export function keepNote(text: string): string {
   save([...load(), text.trim()]);

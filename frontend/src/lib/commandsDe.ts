@@ -2,24 +2,13 @@
  * The instant commands in German (commands.ts has the English ones). Each pattern covers the whole
  * sentence; anything else goes to the AI. `lang: 'de'` makes the phone answer in German.
  */
+import { NUMBER_WORDS, NUMBERS } from './numberWords';
 import { searched } from './searched';
 import type { Command } from './commands';
 
 type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
 
-const UNDER_20 = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn'];
-const TENS = ['zwanzig', 'dreißig', 'vierzig', 'fünfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig'];
-/** Every number up to 99 the way Germans say it: "fünfundvierzig". */
-export const NUMBERS: Record<string, number> = Object.fromEntries([
-  ...UNDER_20.map((word, n) => [word, n]),
-  ...TENS.flatMap((ten, t) => UNDER_20.slice(0, 10).map((word, n) => [n ? `${word}und${ten}` : ten, (t + 2) * 10 + n])),
-  ...['eine', 'einen', 'einer'].map((word) => [word, 1]),
-  ['anderthalb', 1.5],
-  ...UNDER_20.slice(1, 10).map((word, n) => [`${word}einhalb`, n + 1.5]),
-]);
-/** The same words for a pattern. Listed one by one they made every timer rule thousands of letters long, and the first answer late. */
-const DIGITS = UNDER_20.slice(1, 10).join('|');
-const NUMBER_WORDS = `null|${UNDER_20.slice(10).join('|')}|anderthalb|eine[nr]?|(?:(?:${DIGITS})und)?(?:${TENS.join('|')})|(?:${DIGITS})(?:einhalb)?`;
+export { NUMBERS };
 const UNITS: Record<string, number> = { s: 1, m: 60, h: 3600 };
 const DAY_SECONDS = 24 * 3600;
 const ONE_SPAN = String.raw`(?:(?:(?:eine |einer )?(?:halbe[nr]? |viertel ?|dreiviertel ?)stunde)|(?:\d{1,4}(?:,\d)?|${NUMBER_WORDS})\s*-?\s*(?:sekunden?|minuten?|stunden?))`;

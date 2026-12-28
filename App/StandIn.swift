@@ -6,6 +6,8 @@ import UIKit
 @MainActor
 final class StandIn {
     private static let patience: Duration = .milliseconds(3500)
+    /// The whole mind says its own word after 3.5 seconds when an AI is slow. This one is for all else.
+    private static let wholePatience: Duration = .seconds(6)
     private static let longest = 160 // tokens: behind another app it thinks slowly
     private static let mostTurns = 4
     private static let keeps: TimeInterval = 600 // a question nobody tapped is forgotten after that
@@ -41,7 +43,7 @@ final class StandIn {
     private func askWhole(_ heard: String, _ p: Phrases) async -> String? {
         let (lines, out) = AsyncStream.makeStream(of: String.self)
         let speaker = Task { [say] in for await line in lines { await say(line) } }
-        let hurry = bridgeSilence(out, p)
+        let hurry = bridgeSilence(out, p, after: Self.wholePatience)
         var spoken: [String] = []
         let reply = await whole.hear(heard) { line in
             hurry.cancel()
@@ -58,9 +60,9 @@ final class StandIn {
     }
 
     /// A word when the answer takes long, so nobody waits in silence.
-    private func bridgeSilence(_ out: AsyncStream<String>.Continuation, _ p: Phrases) -> Task<Void, any Error> {
+    private func bridgeSilence(_ out: AsyncStream<String>.Continuation, _ p: Phrases, after patience: Duration) -> Task<Void, any Error> {
         Task {
-            try await Task.sleep(for: Self.patience)
+            try await Task.sleep(for: patience)
             out.yield(p.say("One moment, Boss.", "Moment, Boss."))
         }
     }
@@ -88,7 +90,7 @@ final class StandIn {
         guard mind.canAnswerAlone else { return await handOver(heard, p) }
         let (lines, out) = AsyncStream.makeStream(of: String.self)
         let speaker = Task { [say] in for await line in lines { await say(line) } }
-        let hurry = bridgeSilence(out, p)
+        let hurry = bridgeSilence(out, p, after: Self.patience)
         var feed = SentenceFeed()
         try? await mind.answerAlone(heard, talk: talk, longest: Self.longest) { text in
             for sentence in feed.add(text) {

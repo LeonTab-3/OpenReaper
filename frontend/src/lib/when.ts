@@ -1,4 +1,6 @@
 /** Finds a day and a time in a German (or simple English) sentence: "am Freitag um 15 Uhr Zahnarzt". */
+import { NUMBERS } from './numberWords';
+
 export type When = { at: Date; rest: string; timed: boolean };
 
 const HOURS: Record<string, number> = { eins: 1, ein: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12 };
@@ -84,7 +86,15 @@ function day(text: string, now: Date): Found<Date> {
 
 const DAY_MS = 24 * 3600_000;
 
-export function findWhen(text: string, now = new Date()): When | null {
+/** "sechs uhr dreißig", "zwanzig uhr": hours and minutes in words become numbers. Small minutes stay words: "um 8 uhr zwei Tabletten". */
+const TWO_DIGITS = Object.entries(NUMBERS).filter(([, n]) => Number.isInteger(n) && n >= 10 && n < 60).map(([word]) => word).join('|');
+const LATE_HOURS = Object.entries(NUMBERS).filter(([, n]) => n > 12 && n < 24).map(([word]) => word).join('|');
+const HOUR_WORD = new RegExp(`(?<!\\p{L})(${LATE_HOURS})(?= uhr(?!\\p{L}))`, 'giu');
+const MINUTE_WORD = new RegExp(`(?<= uhr )(${TWO_DIGITS})(?!\\p{L})`, 'giu');
+const digits = (text: string): string => text.replace(HOUR_WORD, (word) => String(NUMBERS[word.toLowerCase()])).replace(MINUTE_WORD, (word) => String(NUMBERS[word.toLowerCase()]));
+
+export function findWhen(spoken: string, now = new Date()): When | null {
+  const text = digits(spoken);
   const on = day(text, now);
   if (!on && /\b\d{1,2}\. ?\d{1,2}\./.test(text)) return null; // a day that doesn't exist
   const part = (on?.rest ?? text).match(PART)?.[1] ?? '';

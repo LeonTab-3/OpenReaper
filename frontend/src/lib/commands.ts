@@ -3,6 +3,7 @@
  * Each pattern must cover the whole sentence; anything longer goes to the AI or to Pilot.
  * Adapted from Vikas Kashyap's Ultron phone app (mobile/src/phone/commands.ts). CommandPlugin.kt does them.
  */
+import { plainNote } from './instant/notes';
 import { invoke } from '@tauri-apps/api/core';
 import { remember } from './lately';
 import { imperative, tidy } from './wording';
@@ -110,20 +111,33 @@ const FILLER = /^[^\p{L}\p{M}\p{N}+]*((hey|ok|okay)\s+)?(reaper[\s,.!]+)?((pleas
 const ON_PHONE = /\s+(on|in) (my |the |this )?(phone|iphone|mobile)$/i;
 
 /** The command *said* is, or null when it is for the AI. *linked*: the PC does these, unless you say "on my phone". */
+const shapes = new Map<string, RegExp>();
+/** Each rule is loaded once, not again for every sentence. */
+function whole(pattern: string): RegExp {
+  const known = shapes.get(pattern);
+  if (known) return known;
+  const shape = new RegExp(`^(?:${pattern})$`, 'iu');
+  shapes.set(pattern, shape);
+  return shape;
+}
+const REMINDS = /^(?:remind(?:on|at|in)|every)$/;
+/** "ich die Wäsche aufhängen muss" is read out as "die Wäsche aufhängen". */
+const reminded = (c: Command): Command => (REMINDS.test(c.action) && c.text ? { ...c, text: plainNote(c.text) } : c);
+
 export function parseCommand(said: string, linked = false, now = new Date()): Command | null {
   const words = tidy(said.trim().replace(FILLER, ''));
   if (linked && !ON_PHONE.test(words) && !ON_IPHONE_DE.test(words)) return null;
   const text = words.replace(ON_PHONE, '').trim();
   for (const [pattern, act] of onIos() ? [...SWITCHES, ...ON_IOS, ...RULES] : onAndroid() ? [...ON_IOS, ...RULES] : RULES) {
-    const m = text.match(new RegExp(`^(?:${pattern})$`, 'iu'));
+    const m = text.match(whole(pattern));
     const command = m && act(m, now);
     if (command) return command;
   }
   const german = plainGerman(words.replace(ON_IPHONE_DE, ''));
   for (const [pattern, act] of onIos() ? [...SWITCHES_DE, ...ON_IOS_DE, ...GERMAN] : onAndroid() ? [...ON_IOS_DE, ...GERMAN] : GERMAN) {
-    const m = german.match(new RegExp(`^(?:${pattern})$`, 'iu'));
+    const m = german.match(whole(pattern));
     const command = m && act(m, now);
-    if (command) return { ...command, lang: 'de' };
+    if (command) return { ...reminded(command), lang: 'de' };
   }
   const other = onIos() || onAndroid() ? imperative(words) : null;
   return other ? parseCommand(other, false, now) : null;

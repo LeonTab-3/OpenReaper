@@ -20,6 +20,7 @@ it.each([
   ['Mach morgen keinen Wecker', { action: 'cancel', kind: 'alarm' }],
   ['Mach den Wecker morgen aus', { action: 'cancel', kind: 'alarm' }],
   ['Ich brauche morgen keinen Wecker', { action: 'cancel', kind: 'alarm' }],
+  ['Erinner mich jeden Montag dass ich zum Training muss', { action: 'every', text: 'zum Training' }],
   ['Hast du einen Wecker gestellt', { action: 'pending', kind: 'alarm' }],
   ['Lies mir die letzte Nachricht vor', { action: 'hint' }],
 ])('%s', (said, want) => expect(all(said)[0]).toMatchObject(want));

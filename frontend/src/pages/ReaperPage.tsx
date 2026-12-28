@@ -57,6 +57,7 @@ import { packed, unpacked } from '../asleep/kept';
 import { wantsEyes } from '../lib/everydaySaid';
 import { ownPage } from '../lib/ownPages';
 import { calledName, onlyName, toReaper } from '../lib/names';
+import { standard } from '../lib/slang';
 import { again } from '../lib/again';
 import { bySelf } from '../lib/self';
 import { live, type Live } from '../lib/live';
@@ -1029,7 +1030,7 @@ export function ReaperPage() {
         setAwakeUntil(awakeRef.current);
         resume();
       };
-      const text = onPhone() ? calledName(said) : said;
+      const text = onPhone() ? standard(calledName(said)) : said;
       const runId = ++runIdRef.current;
       const abort = new AbortController();
       abortRef.current = abort;
