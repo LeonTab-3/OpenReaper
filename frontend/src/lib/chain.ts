@@ -1,4 +1,5 @@
 /** "Mach die Taschenlampe an und stell einen Timer auf 5 Minuten": several instant commands in one sentence. */
+import { notDoing } from './instant/notDoing';
 import { alsoTo, wrote } from './alsoTo';
 import { emergency } from './instant/emergency';
 import { parked } from './instant/parked';
@@ -62,6 +63,7 @@ function twoPeople(said: string, now: Date): Command[] | null {
 
 /** The commands in the sentence, in the order they are done. Null when it is for the AI. */
 export function chain(said: string, now = new Date(), linked = false): Command[] | null {
+  if (notDoing(said) || /^spiel(?:e)? dich /i.test(said)) return null;
   if (emergency(said)) return null; // he answers that himself, at once
   const then = !linked && onIos() ? later(said, now) : null;
   if (then) return [then];

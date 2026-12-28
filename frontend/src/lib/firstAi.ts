@@ -41,7 +41,7 @@ export function wantsOwn(said: string): boolean | null {
   return m ? !/^(?:aus|ab|off)/i.test(m[1] ?? m[2] ?? m[3]) : null;
 }
 
-const WHICH = /^(?:(?:mit )?welche[rn]? (?:ki|ai)(?: modell)? (?:benutzt|nutzt|verwendest|hast|antwortest|bist|läuft|ist)(?: du| an)?(?: gerade| jetzt)?(?: an)?|(?:wer|was) antwortet (?:mir )?(?:gerade|jetzt|da)?|(?:bist|läufst) du (?:gerade |jetzt )?(?:offline|online|lokal)|(?:benutzt|nutzt) du (?:gerade |jetzt )?(?:groq|deine eigene (?:ki|ai)))$/i;
+const WHICH = /^(?:welche (?:ki|ai) antwortet(?: mir)?(?: gerade| jetzt)?|welches (?:ki[- ]?)?modell (?:benutzt|nutzt|verwendest|hast|bist|läuft)(?: du)?(?: gerade| jetzt)?|(?:mit )?welche[rn]? (?:ki|ai)(?: modell)? (?:benutzt|nutzt|verwendest|hast|antwortest|bist|läuft|ist)(?: du| an)?(?: gerade| jetzt)?(?: an)?|(?:wer|was) antwortet (?:mir )?(?:gerade|jetzt|da)?|(?:bist|läufst) du (?:gerade |jetzt )?(?:offline|online|lokal)|(?:benutzt|nutzt) du (?:gerade |jetzt )?(?:groq|deine eigene (?:ki|ai)))$/i;
 export const asksAi = (said: string): boolean => WHICH.test(asked(said));
 
 /** Which AI gets the next question. */

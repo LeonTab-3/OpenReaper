@@ -3,6 +3,7 @@
  * and the same every time. What isn't listed goes to the AI, which can write commands too (ownAi.ts).
  */
 import type { Command } from './commands';
+import { notDoing } from './instant/notDoing';
 import { seconds, SPAN } from './commandsDe';
 import { ALARMS, wake } from './alarms';
 import { person } from './people';
@@ -50,6 +51,7 @@ const QUESTION = /^(?:was|wer|wie|warum|wieso|weshalb|wann|welche[rsn]?|ist|sind
 const CALLED = /^(?:(?:hey|ok|okay)\s+)?(?:(?:reaper|jarvis|boss)[\s,.!]+)?/i;
 
 export function intent(said: string, now = new Date()): Command | null {
+  if (notDoing(said)) return null;
   const text = tidy(said.trim().replace(CALLED, '')).replace(CALLED, '').replace(/[\s.!?]+$/, '');
   if (text.length > 160) return withPerson(text, now);
   const plain = text.replace(/\s*\b(?:bitte|mal)\b/gi, '').trim();

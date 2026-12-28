@@ -22,6 +22,7 @@ import { phrases } from './phrases';
 import { play } from './play';
 import { quiz } from './quiz';
 import { riddle } from './riddle';
+import { notDoing } from './notDoing';
 import { countries } from './countries';
 import { school } from './school';
 import { solve } from './solve';
@@ -35,6 +36,8 @@ export type { Told } from './asked';
 export function instant(said: string, boss: string): Told | null {
   const serious = emergency(said);
   if (serious) return { text: serious };
+  const left = notDoing(said);
+  if (left) return { text: left };
   const drawn = code(said);
   if (drawn) return drawn;
   const played = ticTacToe(said) ?? hangman(said) ?? lesson(said);

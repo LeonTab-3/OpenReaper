@@ -19,8 +19,8 @@ export function manner(said: string, rate: number): Manner | null {
   if (name) return { callMe: big(cleanName(name, 'Boss')), said: `Okay, ${big(cleanName(name, 'Boss'))}.` };
   if (/^(?:vergiss (?:meinen|den) namen|nenn(?:e)? mich nicht (?:mehr )?(?:so|\p{L}+))$/iu.test(text)) return { callMe: 'Boss', said: 'Okay, dann bleibst du für mich Boss.' };
   if (DEAF.test(text)) return { autoListen: false, said: 'Okay, ich höre nicht mehr zu. Tipp mich an, wenn du mich brauchst.' };
-  if (/^(?:hör(?:e)? (?:mir )?(?:immer|dauerhaft|ab jetzt) zu|immer zuhören)$/i.test(text)) return { autoListen: true, said: 'Ab jetzt höre ich immer zu. Sag einfach Reaper.' };
-  if (/^(?:rede?|laber|quatsch|sprich) nicht so viel$/i.test(text)) return { replyStyle: 'short', said: 'Okay, ab jetzt kurz.' };
+  if (/^(?:hör(?:e)? (?:mir )?(?:immer|dauerhaft|ab jetzt) zu|immer zuhören|hör(?:e)? (?:mir )?wieder zu|wach (?:wieder )?auf|mikro(?:fon)? an)$/i.test(text)) return { autoListen: true, said: 'Ab jetzt höre ich immer zu. Sag einfach Reaper.' };
+  if (/^(?:rede?|laber|quatsch|sprich) (?:nicht so viel|weniger|kürzer)$/i.test(text)) return { replyStyle: 'short', said: 'Okay, ab jetzt kurz.' };
   const length = text.match(/^(?:antworte|antwort|fass dich|erklär(?:e)?)(?: mir)?(?: (?:etwas|ab jetzt|immer|bitte|alles))* (kürzer|kurz|ausführlicher|ausführlich|länger|genauer)$/i)?.[1];
   if (!length) return null;
   return /^kurz|^kürz/i.test(length) ? { replyStyle: 'short', said: 'Okay, ab jetzt kurz.' } : { replyStyle: 'detailed', said: 'Okay, ab jetzt ausführlicher.' };

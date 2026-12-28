@@ -78,6 +78,7 @@ const SHAPES: [RegExp, string][] = [
   [/^diktiere? (?:mir )?eine notiz([.!?]*)$/i, 'neue notiz$1'],
   [/^habe? (?=(?:die |das |den )?\p{L}+ (?:schon )?(?:gekauft|eingekauft|besorgt)[.!?]*$)/iu, 'ich habe '],
   [/^(?:wo (?:ist|sind|liegt)|finde?|suche?) meine? (?:handy|iphone|ipad|airpods|apple watch|airtag|kopfhörer|uhr|schlüssel mit airtag)([.!?]*)$/i, 'öffne Wo ist$1'],
+  [/^hast du (?:den |die |einen |mir (?:den |einen )?)?(wecker|timer|erinnerung)(?: schon)? (?:gestellt|gemacht|eingestellt)([.!?]*)$/i, 'habe ich einen $1 gestellt$2'],
   [/^in wie ?vielen tagen (?:ist|haben wir) /i, 'wie viele tage sind es noch bis '],
   [/^(rufe? .{2,40}?) an und (?:dann |danach )*(?:(?:die|den|meinen?|meine) )?(\p{L}+)(?: an)?([.!?]*)$/iu, '$1 und $2 an$3'],
   [/^(erinner\p{L}* .{2,}?) ans (?=\p{L})/iu, '$1 an '],
