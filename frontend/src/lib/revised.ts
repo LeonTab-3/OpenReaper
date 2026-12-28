@@ -23,7 +23,7 @@ function undone(old: Command | null): string | null {
 /** Another time for a reminder, an appointment or a message that still waits for your yes. */
 function changed(said: string, old: Command | null, wish: string, reply: string): string | null {
   if (!old || !AT_TIME.test(wish)) return null;
-  if (old.action === 'event' && old.text) return `Verschieb den Termin ${old.text} auf ${wish.replace(/(?: uhr)?$/i, ' Uhr')}`;
+  if (old.action === 'event' && old.text) return `Verschieb den Termin ${old.text} auf ${wish}`;
   if (said.match(TIME)?.length !== 1) return null;
   const again = said.replace(TIME, `um ${wish}`);
   if (REMINDS.test(old.action)) return `${undone(old)} und ${again.charAt(0).toLowerCase()}${again.slice(1)}`;

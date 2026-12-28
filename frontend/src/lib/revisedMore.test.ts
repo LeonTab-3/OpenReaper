@@ -18,6 +18,7 @@ const does = (said: string, prev: string, reply = 'Okay.') => {
 };
 
 it('moves the appointment', () => expect(does('Doch um 11', 'Termin morgen um 10 Zahnarzt')).toMatchObject([{ action: 'eventmove', text: 'Zahnarzt', kind: 'time' }]));
+it('"um 5" is the afternoon', () => expect(does('Doch um 5', 'Termin morgen um 10 Zahnarzt')).toMatchObject([{ action: 'eventmove', date: expect.stringContaining('T17:00') }]));
 it('takes the appointment back', () => expect(does('Rückgängig', 'Termin morgen um 10 Zahnarzt')).toMatchObject([{ action: 'eventdrop', text: 'Zahnarzt' }]));
 it('changes the reminder', () => expect(does('Doch lieber um 6', 'Erinner mich um 5 an den Müll')).toMatchObject([{ action: 'cancel', kind: 'reminder', text: 'Müll' }, { action: 'remindat', hour: 18, text: 'den Müll' }]));
 it('changes tomorrow’s reminder', () => expect(does('Nein um 9', 'Erinner mich morgen um 8 Uhr an die Miete')).toMatchObject([{ action: 'cancel', text: 'Miete' }, { action: 'remindon', date: '2026-12-29T09:00' }]));

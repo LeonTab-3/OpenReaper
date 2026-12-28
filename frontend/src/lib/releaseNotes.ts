@@ -12,6 +12,7 @@ const IPHONE_NOTES: Notes[] = [
     items: [
       ['Doch lieber anders', '„Doch um 11“, „mach 6 draus“ und „rückgängig“ gehen jetzt auch bei Terminen, Erinnerungen und Nachrichten, die noch nicht weg sind.'],
       ['Erinnerungen am Nachmittag', '„Erinner mich um 5 an den Müll“ heißt jetzt 17 Uhr. Für früh am Morgen sag „um 5 Uhr“.'],
+      ['Ich denke mit', '„Die Milch ist leer“ oder „Ich hab am Dienstag um 4 Training“: Ich frage, ob ich es aufschreiben soll. Sag einfach ja.'],
       ['Ich merke mir Namen', '„Lisa ist meine Schwester“, danach „Wie heißt meine Schwester?“'],
     ],
   },

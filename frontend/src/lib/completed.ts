@@ -2,6 +2,7 @@
 import { calledName } from './names';
 import { SPAN } from './commandsDe';
 import { asked, big } from './instant/asked';
+import { DONT_FORGET, offer, WHEN_REMIND } from './instant/offers';
 import { goesOn } from './goesOn';
 import { revised } from './revised';
 
@@ -13,6 +14,19 @@ const CLOCK = `(?:(?:kurz |fünf |zehn |5 |10 |viertel )?(?:vor|nach) )?(?:halb 
 const DAY = '(?:heute|morgen|übermorgen|(?:am )?\\p{L}+tag)(?: früh| morgen| abend| mittag| nachmittag)?';
 const ORDERS = /^(?:mach|stell|spiel|ruf|schreib|schick|öffne|zeig|sag|stopp?|vergiss|egal|nein|ne|nö|ja|okay|ok|danke|wie|was|wer|wo|wann|warum|kannst|erzähl|such|lies|abbrechen|nichts|lass|hör|halt)(?!\p{L}{3})/iu;
 const small = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
+
+const YES = /^(?:ja|jo|jap|jep|klar|gerne?|okay|ok|mach(?: das)?|bitte|unbedingt|na klar|auf jeden fall)(?:[ ,]+(?:bitte|mach(?: das)?|gerne?|klar))*$/i;
+const NO = /^(?:nein|ne|nee|nö|lass(?: mal)?|egal|passt schon)(?:[ ,]+(?:danke|lass(?: mal)?))?$/i;
+const WHEN = new RegExp(`^(?:(${DAY}) ?)?(?:um (${CLOCK}))?$`, 'iu');
+
+/** "Ja" to what he offered (instant/offers.ts), or the time he asked for. */
+function accepted(text: string, prev: string, reply: string): string | null {
+  const plan = offer(prev);
+  if (plan && reply === plan.ask) return YES.test(text) ? plan.order : NO.test(text) ? 'Vergiss es' : null;
+  const what = reply === WHEN_REMIND ? prev.match(DONT_FORGET)?.[1] : undefined;
+  const when = what && text ? text.match(WHEN) : null;
+  return when ? `Erinner mich ${small(text)} daran, ${what}` : null;
+}
 
 const MOST_STEPS = 4;
 const ASKED_BACK: Ask[] = [
@@ -31,7 +45,7 @@ export function completed(said: string, log: Line[], steps = MOST_STEPS): string
   const text = asked(said).replace(/,? bitte$/i, '').trim();
   const meant = steps ? completed(calledName(before.text), log.slice(0, -2), steps - 1) : before.text; // "Um 7" was a whole order too
   const prev = big(asked(calledName(meant)).replace(/,? bitte$/i, '').trim());
-  const other = revised(text, prev, last.text, said) ?? goesOn(said.trim().replace(/[.!?\s]+$/, ''), prev);
+  const other = accepted(text, prev, last.text) ?? revised(text, prev, last.text, said) ?? goesOn(said.trim().replace(/[.!?\s]+$/, ''), prev);
   if (other) return other;
   if (ORDERS.test(text)) return said;
   for (const { question, answer, whole } of ASKED_BACK) {

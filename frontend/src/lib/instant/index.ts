@@ -17,6 +17,7 @@ import { moon } from './moon';
 import { news } from './news';
 import { notes } from './notes';
 import { digits, numbers } from './numbers';
+import { offered } from './offers';
 import { parked } from './parked';
 import { phrases } from './phrases';
 import { play } from './play';
@@ -46,6 +47,6 @@ export function instant(said: string, boss: string): Told | null {
   if (line) return { text: line };
   const game = play(/\bzähle? /i.test(said) ? digits(said) : said);
   if (game) return game;
-  const small = chat(said, boss) ?? talk(said, boss);
+  const small = chat(said, boss) ?? talk(said, boss) ?? offered(said);
   return small ? { text: small } : wrongAnswer(said);
 }
