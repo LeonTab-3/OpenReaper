@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { instant } from '.';
-import { translated, vocabulary } from './vocabulary';
+import { endsLesson, translated, vocabulary } from './vocabulary';
 
 const first = () => 0;
 beforeEach(() => {
@@ -34,4 +34,12 @@ it('translates the words it knows both ways', () => {
   expect(translated('Was heißt Hund auf Englisch')).toBe('Hund heißt auf Englisch: dog.');
   expect(translated('Was heißt water auf Deutsch')).toBe('„Water“ heißt Wasser.');
   expect(translated('Was heißt Kugelschreiber auf Englisch')).toBeNull();
+});
+it('a stop word belongs to the lesson only while it runs', () => {
+  expect(endsLesson('Stopp')).toBe(false);
+  vocabulary('Vokabeln', first);
+  expect(endsLesson('Stopp!')).toBe(true);
+  expect(endsLesson('Warte')).toBe(false);
+  say('Stopp');
+  expect(endsLesson('Stopp')).toBe(false);
 });

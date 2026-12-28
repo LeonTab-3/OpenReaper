@@ -59,6 +59,7 @@ import { ownPage } from '../lib/ownPages';
 import { calledName, onlyName, toReaper } from '../lib/names';
 import { standard } from '../lib/slang';
 import { again } from '../lib/again';
+import { endsLesson } from '../lib/instant/vocabulary';
 import { bySelf } from '../lib/self';
 import { live, type Live } from '../lib/live';
 import { tip } from '../lib/tips';
@@ -1581,7 +1582,7 @@ export function ReaperPage() {
         interrupt();
       }
       // "stop" / "wait" just silences Reaper (already done above); no reply.
-      if (STOP_WORDS.test(said)) return resume();
+      if (STOP_WORDS.test(said) && !endsLesson(said)) return resume();
       const ignore = (why: string) => {
         if (said) setLog((l) => [...l, { role: 'system', text: t('Ignored “{}” ({}).', said, t(why)) }]);
         resume();

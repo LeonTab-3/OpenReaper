@@ -124,6 +124,9 @@ export function vocabulary(said: string, random = Math.random): Told | null {
   return row?.[0].toLowerCase().split('/').includes(answer) ? judged(state, true, random) : null;
 }
 
+/** "Stopp" ends the lesson here. Everywhere else it only makes him quiet. */
+export const endsLesson = (said: string): boolean => STOP.test(asked(said)) && read() !== null;
+
 /** One or two words nobody else understood, while a question is open: a wrong answer. */
 export function wrongWord(said: string, random = Math.random): Told | null {
   const text = asked(said);
