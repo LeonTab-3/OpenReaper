@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { talk } from './instant/talk';
 import { closesWindows } from './windows/show';
 import { ownPage } from './ownPages';
 import { quick } from './quick';
@@ -177,3 +178,10 @@ it.each([
   ['Schreib in die Notizen Milch kaufen', { action: 'todo', text: 'Milch kaufen' }], ['Öffne Instagram und TikTok', { action: 'open', text: 'Instagram' }], ['Zeig mir TikTok', { action: 'open', text: 'TikTok' }],
   ['Weck mich morgen früh', { action: 'hint' }], ['Weck mich jeden Werktag um 6', { action: 'alarm', hour: 6, days: [2, 3, 4, 5, 6] }], ['Weck mich immer um 6', { action: 'alarm', days: [1, 2, 3, 4, 5, 6, 7] }], ['Stell mir einen Wecker', { action: 'hint' }],
 ])('daily orders: "%s"', (said, order) => expect(all(said)).toMatchObject([order]));
+it('answers small talk that went to the AI', () => {
+  expect(talk('Bist du besser als Siri', 'Boss')).toMatch(/Siri/);
+  expect(talk('Bist du besser als Siri', 'Boss')).not.toMatch(/Aktionstaste/);
+  for (const said of ['Bist du Jarvis', 'Gibt es Aliens']) expect(talk(said, 'Boss'), said).toBeTruthy();
+  expect(all('Lauter bitte ich hör dich nicht')).toMatchObject([{ action: 'louder' }]);
+  expect(all('Ich versteh dich nicht mach lauter')).toMatchObject([{ action: 'louder' }]);
+});

@@ -18,6 +18,10 @@ const IPHONE_NOTES: Notes[] = [
       ['Pollen und Luft', '„Wie ist der Pollenflug in Köln?“ und „Wie ist die Luftqualität?“'],
       ['Nachschauen statt raten', 'Aktien, Goldpreis, Lottozahlen und Unwetterwarnungen suche ich im Internet, statt mich zu erinnern.'],
       ['Termine finden', '„Wann habe ich Zahnarzt?“ sucht in deinem Kalender.'],
+      ['Meine eigene KI', 'Sie antwortet in längeren Gesprächen schneller, und wenn du jemanden nennst, kann sie ihn anrufen oder ihm schreiben. Auch hinter anderen Apps sagt sie immer etwas.'],
+      ['Redet wie du', '„Gute Nacht, weck mich um 7“ in einem Atemzug, „Rufst du bitte Mama an“, „Weck mich jeden Werktag um 6“. Und „Ruf nicht an“ heißt nicht anrufen.'],
+      ['Suchen in Apps', '„Such Schuhe auf Amazon“, genauso bei TikTok, Netflix, eBay und Chefkoch.'],
+      ['Länder und Kalorien', 'Einwohner, Flaggen und Kalorien weiß ich ohne Internet.'],
     ],
   },
   {
