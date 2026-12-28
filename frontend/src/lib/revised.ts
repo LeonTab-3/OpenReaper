@@ -17,7 +17,7 @@ export function revised(text: string, prev: string, reply: string, raw = text): 
   if (result) return `Was ist ${result} ${sum[1]} ${sum[2]}`;
   const change = text.match(CHANGE);
   if (!change && !UNDO.test(text)) return null;
-  const said = standard(prev);
+  const said = standard(prev).replace(/^Lösch den (?:Timer|Wecker um [\d:]+) und (?=timer |weck )/i, ''); // changed once already
   const old = parseCommand(said) ?? intent(said);
   if (old?.action !== 'timer' && old?.action !== 'alarm') return null;
   const drop = old.action === 'timer' ? 'Lösch den Timer' : `Lösch den Wecker um ${clock(old)}`;

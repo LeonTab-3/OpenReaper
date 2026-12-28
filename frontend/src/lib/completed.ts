@@ -2,6 +2,7 @@
 import { calledName } from './names';
 import { SPAN } from './commandsDe';
 import { asked, big } from './instant/asked';
+import { goesOn } from './goesOn';
 import { revised } from './revised';
 
 type Line = { role: string; text: string };
@@ -13,6 +14,7 @@ const DAY = '(?:heute|morgen|übermorgen|(?:am )?\\p{L}+tag)(?: früh| morgen| a
 const ORDERS = /^(?:mach|stell|spiel|ruf|schreib|schick|öffne|zeig|sag|stopp?|vergiss|egal|nein|ne|nö|ja|okay|ok|danke|wie|was|wer|wo|wann|warum|kannst|erzähl|such|lies|abbrechen|nichts|lass|hör|halt)(?!\p{L}{3})/iu;
 const small = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
+const MOST_STEPS = 4;
 const ASKED_BACK: Ask[] = [
   { question: /^Um wie viel Uhr\?/, answer: new RegExp(`^(?:(${DAY}) )?(?:um |auf |gegen )?(${CLOCK})$`, 'iu'), whole: (prev, m) => `${prev}${m[1] ? ` ${small(m[1])}` : ''} um ${small(m[2])}` },
   { question: /^Wie lange\?/, answer: new RegExp(`^(?:auf |für )?(?:${SPAN}|(${NUMBER}))$`, 'iu'), whole: (_, m) => `Timer ${m[2] ? `${m[2]} Minuten` : small(m[1])}` },
@@ -22,12 +24,13 @@ const ASKED_BACK: Ask[] = [
 ];
 
 /** The whole order, or what you said when it stands for itself. `log`: the talk so far, without this sentence. */
-export function completed(said: string, log: Line[]): string {
+export function completed(said: string, log: Line[], steps = MOST_STEPS): string {
   const [before, last] = log.slice(-2);
   if (last?.role !== 'ultron' || before?.role !== 'user') return said;
   const text = asked(said).replace(/,? bitte$/i, '').trim();
-  const prev = big(asked(calledName(before.text)).replace(/,? bitte$/i, '').trim());
-  const other = revised(text, prev, last.text, said);
+  const meant = steps ? completed(calledName(before.text), log.slice(0, -2), steps - 1) : before.text; // "Um 7" was a whole order too
+  const prev = big(asked(calledName(meant)).replace(/,? bitte$/i, '').trim());
+  const other = revised(text, prev, last.text, said) ?? goesOn(said.trim().replace(/[.!?\s]+$/, ''), prev);
   if (other) return other;
   if (ORDERS.test(text)) return said;
   for (const { question, answer, whole } of ASKED_BACK) {

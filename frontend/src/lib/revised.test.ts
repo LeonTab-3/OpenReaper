@@ -29,3 +29,10 @@ it('deletes first, then sets the new one', () => {
   expect(orders('Lösch den Timer und stell einen Timer auf 5 Minuten')).toMatchObject([{ action: 'cancel' }, { action: 'timer', number: 300 }]);
   expect(orders('Lösch den Wecker um 7 und weck mich um 8')).toMatchObject([{ action: 'cancel', hour: 7 }, { action: 'alarm', hour: 8 }]);
 });
+it('remembers the order through several short answers', () => {
+  const log = [...after('Weck mich morgen', 'Um wie viel Uhr? Sag zum Beispiel: Weck mich morgen um 7.'), ...after('um halb 7')];
+  expect(orders(standard(completed('Doch lieber um 8', log)))).toMatchObject([{ action: 'cancel', hour: 6, minute: 30 }, { action: 'alarm', hour: 8 }]);
+  expect(orders(standard(completed('Rückgängig', [...log, ...after('Doch lieber um 8')])))).toMatchObject([{ action: 'cancel', kind: 'alarm', hour: 8 }]);
+});
+it.each([['Lösch den Timer und stell einen neuen auf 5 Minuten', { action: 'timer', number: 300 }], ['Mach den Wecker aus und stell einen neuen auf 8', { action: 'alarm', hour: 8 }]])('"%s"', (said, order) =>
+  expect(orders(standard(said))).toMatchObject([{ action: 'cancel' }, order]));
