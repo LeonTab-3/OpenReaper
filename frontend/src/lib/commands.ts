@@ -6,6 +6,7 @@
 import { plainNote } from './instant/notes';
 import { invoke } from '@tauri-apps/api/core';
 import { remember } from './lately';
+import { keepKin } from './memory';
 import { imperative, tidy } from './wording';
 import { awaitAnswer, awaitChoice, awaitWho, awaitWords, sendsNow, setSendsNow } from './confirm';
 import { GERMAN, ON_IPHONE_DE, plainGerman } from './commandsDe';
@@ -186,6 +187,7 @@ export async function runCommand(asked: Command, isYours = false): Promise<strin
   if (done.choices?.length) awaitChoice(c, done.choices);
   if (done.asks && done.sure && yours && sendsNow()) return runCommand({ action: 'confirm', number: 1, ...(c.lang ? { lang: c.lang } : {}) });
   if (done.asks) awaitAnswer();
+  if (yours && done.said && c.action === 'nickname' && c.who && c.text) keepKin(c.who, c.text);
   if (yours && done.said && c.who && WITH_SOMEONE.test(c.action)) remember(c.who);
   return done.said || null;
 }

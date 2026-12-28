@@ -61,6 +61,9 @@ function twoPeople(said: string, now: Date): Command[] | null {
   return both && letter?.action === 'message' ? [hint(`Erst die Nachricht. Danach sag: Ruf ${both[3] ?? letter.who ?? 'an'} an.`), letter] : null;
 }
 
+/** The words after it belong to it, but not "und erinner mich …" after something to delete. */
+const takesAll = (c: Command | null): boolean => !!c && OWN_WORDS.has(c.action) && !(c.action === 'cancel' && /\bund (?:dann )?(?:stell|weck|erinner|mach|setz)/i.test(c.text ?? ''));
+
 /** The commands in the sentence, in the order they are done. Null when it is for the AI. */
 export function chain(said: string, now = new Date(), linked = false): Command[] | null {
   if (notDoing(said) || /^spiel(?:e)? dich /i.test(said)) return null;
@@ -75,8 +78,8 @@ export function chain(said: string, now = new Date(), linked = false): Command[]
   if (many) return many;
   const whole = parseCommand(said, linked, now);
   if (whole?.action === 'findcar' && parked(said)) return null; // he was told the place in words
-  if (linked || !(onIos() || onAndroid()) || (whole && OWN_WORDS.has(whole.action))) return whole && [whole];
-  if (!whole && OWN_WORDS.has(intent(said, now)?.action ?? '')) return null; // the whole sentence is one message
+  if (linked || !(onIos() || onAndroid()) || takesAll(whole)) return whole && [whole];
+  if (!whole && takesAll(intent(said, now))) return null; // the whole sentence is one message
   const parts = apart(said);
   const each = parts.length > 1 && parts.length <= MOST ? parts.map((part) => parseCommand(part, false, now) ?? intent(part, now) ?? (SHARES_VERB.test(parts[0]) && !ORDERS.test(part) ? parseCommand(`mach ${part}`, false, now) : null)) : [];
   const lost = each.length ? parts.find((part, i) => !each[i] && ORDERS.test(part)) : undefined;

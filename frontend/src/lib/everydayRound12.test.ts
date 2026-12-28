@@ -60,8 +60,8 @@ it.each(['Erinner mich morgen um 8 an die Schule', 'Erinner mich in 10 Minuten a
 it.each([
   ['Mach das Licht an und die Musik lauter', [{ action: 'torch', number: 1 }, { action: 'louder' }]],
   ['Schreib Mama dass ich später komme und stell einen Timer auf 20 Minuten', [{ action: 'timer', number: 1200 }, { action: 'message', who: 'Mama', text: 'Ich komme später' }]],
-  ['Schreib Max ich komme um 5 und erinner mich um 4 an die Tasche', [{ action: 'remindat', hour: 4, text: 'die Tasche' }, { action: 'message', who: 'Max', text: 'Ich komme um 5' }]],
-  ['Erinner mich um 5 ans Einkaufen', [{ action: 'remindat', text: 'Einkaufen' }]],
+  ['Schreib Max ich komme um 5 und erinner mich um 4 an die Tasche', [{ action: 'remindat', hour: 16, text: 'die Tasche' }, { action: 'message', who: 'Max', text: 'Ich komme um 5' }]],
+  ['Erinner mich um 5 ans Einkaufen', [{ action: 'remindat', hour: 17, text: 'Einkaufen' }]],
   ['Erinner mich Montag und Mittwoch um 17 Uhr ans Training', [{ date: '2027-01-04T17:00', text: 'Training' }, { date: '2026-12-30T17:00', text: 'Training' }]],
   ['Ruf Mama an und danach Papa', [{ action: 'call', who: 'Mama und Papa' }]],
   ['Ey digga mach ma Musik an alter', [{ action: 'play' }]],

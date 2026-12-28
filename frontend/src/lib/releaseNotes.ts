@@ -8,6 +8,14 @@ export type Notes = { version: string; items: [title: string, text: string][] };
 
 const IPHONE_NOTES: Notes[] = [
   {
+    version: '2.12.0',
+    items: [
+      ['Doch lieber anders', '„Doch um 11“, „mach 6 draus“ und „rückgängig“ gehen jetzt auch bei Terminen, Erinnerungen und Nachrichten, die noch nicht weg sind.'],
+      ['Erinnerungen am Nachmittag', '„Erinner mich um 5 an den Müll“ heißt jetzt 17 Uhr. Für früh am Morgen sag „um 5 Uhr“.'],
+      ['Ich merke mir Namen', '„Lisa ist meine Schwester“, danach „Wie heißt meine Schwester?“'],
+    ],
+  },
+  {
     version: '2.11.0',
     items: [
       ['Mehrere Aufträge in einem Satz', '„Schreib Mama, dass ich später komme, und stell einen Timer auf 20 Minuten“ macht jetzt beides. Ein „ähm“ oder „warte, nein“ stört mich nicht mehr.'],

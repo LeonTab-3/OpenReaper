@@ -5,6 +5,7 @@
 import { NUMBER_WORDS, NUMBERS } from './numberWords';
 import { searched } from './searched';
 import type { Command } from './commands';
+import { DAWN_ENDS } from './when';
 
 type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
 
@@ -38,6 +39,10 @@ function clock(h: string, colon?: string, after?: string): Clock | null {
 
 const alarm = (at: Clock | null): Command | null => at && { action: 'alarm', ...at, text: '' };
 
+/** "Um 5" is the afternoon, "um 5 Uhr" and "um 5:00" are said exactly. The same as in when.ts. */
+const afternoon = (at: Clock | null, said: string): Clock | null =>
+  at && at.hour > 0 && at.hour < DAWN_ENDS && !/um \d{1,2}(?:[:.]\d| uhr)/i.test(said) ? { ...at, hour: at.hour + 12 } : at;
+
 function remindAt(at: Clock | null, tomorrow: boolean, what: string, now: Date): Command | null {
   if (!at) return null;
   const due = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (tomorrow ? 1 : 0), at.hour, at.minute);
@@ -67,7 +72,7 @@ export const GERMAN: Rule[] = [
     const s = seconds(m[1]);
     return s >= 1 && s <= DAY_SECONDS ? { action: 'remindin', number: s, text: m[2].trim() } : { action: 'toofar' };
   }],
-  [`erinner[en]? mich (morgen )?um ${CLOCK} ${THAT}(.{2,100})`, (m, now) => remindAt(clock(m[2], m[3], m[4]), !!m[1], m[5], now)],
+  [`erinner[en]? mich (morgen )?um ${CLOCK} ${THAT}(.{2,100})`, (m, now) => remindAt(afternoon(clock(m[2], m[3], m[4]), m[0]), !!m[1], m[5], now)],
   ['wie voll ist (?:der|mein) akku|(?:mein )?(?:akku|batterie)(?:stand)?|wie ist (?:der|mein) akkustand|wie ?viel (?:akku|prozent(?: akku)?|batterie) (?:habe?|hat) (?:ich|das handy|mein handy)(?: noch)?', () => ({ action: 'battery' })],
   ['(?:rufe?|wähle?) (?:die )?(\\+?[\\d ()-]{3,20}?)(?: an)?', (m) => ({ action: 'call', text: m[1].replace(/[^\d+]/g, '') })],
   ['(?:öffne|zeige?)(?: mir)? (?:die )?einstellungen', () => ({ action: 'settings', text: 'main' })],

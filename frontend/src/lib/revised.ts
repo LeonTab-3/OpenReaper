@@ -10,6 +10,26 @@ const SUM = /^(?:und |dann |das )?(plus|minus|mal|geteilt durch|durch|hoch) (\d[
 
 const clock = (c: Command): string => `${c.hour}:${String(c.minute ?? 0).padStart(2, '0')}`;
 
+const TIME = /(?<!\p{L})um \d{1,2}(?:[:.]\d{2})?(?: uhr(?: \d{1,2})?)?(?!\p{L}|\d)/giu;
+const REMINDS = /^remind(?:at|on)$/;
+const AT_TIME = /^\d{1,2}(?:[:.]\d{2})?(?: uhr)?$/i;
+const bare = (what = ''): string => what.replace(/^(?:der|die|das|den|dem) /i, '');
+
+function undone(old: Command | null): string | null {
+  if (old && REMINDS.test(old.action) && old.text) return `Lösch die Erinnerung an ${bare(old.text)}`;
+  return old?.action === 'event' && old.text ? `Lösch den Termin ${old.text}` : null;
+}
+
+/** Another time for a reminder, an appointment or a message that still waits for your yes. */
+function changed(said: string, old: Command | null, wish: string, reply: string): string | null {
+  if (!old || !AT_TIME.test(wish)) return null;
+  if (old.action === 'event' && old.text) return `Verschieb den Termin ${old.text} auf ${wish.replace(/(?: uhr)?$/i, ' Uhr')}`;
+  if (said.match(TIME)?.length !== 1) return null;
+  const again = said.replace(TIME, `um ${wish}`);
+  if (REMINDS.test(old.action)) return `${undone(old)} und ${again.charAt(0).toLowerCase()}${again.slice(1)}`;
+  return old.action === 'message' && /Abschicken\?$/.test(reply) ? again : null;
+}
+
 /** The order that does it, or null. `prev`: what you said before, `reply`: what Reaper answered, `raw`: with its "mal", which is no filler in a sum. */
 export function revised(text: string, prev: string, reply: string, raw = text): string | null {
   const sum = raw.replace(/[.!?\s]+$/, '').match(SUM);
@@ -19,7 +39,7 @@ export function revised(text: string, prev: string, reply: string, raw = text): 
   if (!change && !UNDO.test(text)) return null;
   const said = standard(prev).replace(/^Lösch den (?:Timer|Wecker um [\d:]+) und (?=timer |weck )/i, ''); // changed once already
   const old = parseCommand(said) ?? intent(said);
-  if (old?.action !== 'timer' && old?.action !== 'alarm') return null;
+  if (old?.action !== 'timer' && old?.action !== 'alarm') return change && !UNDO.test(text) ? changed(said, old, change[1].trim(), reply) : undone(old);
   const drop = old.action === 'timer' ? 'Lösch den Timer' : `Lösch den Wecker um ${clock(old)}`;
   if (!change || UNDO.test(text)) return drop;
   const wish = change[1].trim();

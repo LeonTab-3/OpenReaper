@@ -15,6 +15,10 @@ const save = (items: string[]) => localStorage.setItem(MEMORY, JSON.stringify(it
 export const memories = (): string[] => [...new Set(load())].reverse();
 /** Keeps one line, in the place of what `instead` finds: you live in one city. */
 export const keepMemory = (line: string, instead: RegExp): void => save([...load().filter((x) => !instead.test(x) && x !== line), line]);
+const HERS = /(?:in|mutter|mama|schwester|oma|tante|cousine|tochter|frau)$/i;
+const KIN = /^(?:beste[rn]? )?(?:freund|kumpel|mutter|mama|vater|papa|bruder|schwester|oma|opa|onkel|tante|cousine?|chef|lehrer|trainer|nachbar|mann|frau|sohn|tochter|arzt|zahnarzt)(?:in)?$/i;
+/** "Lisa ist meine Schwester": so he also knows her name when you ask. */
+export const keepKin = (who: string, name: string): void => KIN.test(who) ? keepMemory(`${HERS.test(who) ? 'Meine' : 'Mein'} ${who} heißt ${name}`, new RegExp(`^Meine? ${who} heißt `, 'i')) : undefined;
 export const forgetMemory = (what: string): void => save(load().filter((x) => x !== what));
 export const wordsOf = (s: string): string[] => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 // What Reaper remembers goes to your AI with each question, so these never get in.

@@ -10,6 +10,7 @@ const ASKS: [RegExp, RegExp][] = [
   [new RegExp(`^wann (?:ist|sind|hat|haben|habe ich|kommt|beginnt|fängt|geht) ${THING}(?: an| los)?$`, 'iu'), /\d|\b(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|morgens|abends|früh|mittag)/i],
   [new RegExp(`^was (?:mag|isst|trinkt|will|möchte|hasst|braucht) ${THING}(?: (?:nicht|gern|gerne|am liebsten))*$`, 'iu'), /mag|isst|trinkt|will|möchte|hasst|liebt|braucht|wünscht|allergisch/i],
   [new RegExp(`^(?:was|weißt du etwas|weißt du was) (?:weißt du |hast du dir )?(?:über|von|zu) ${THING}(?: gemerkt)?$`, 'iu'), /./],
+  [new RegExp(`^(?:wie heißt|wer ist) (?=mein)${THING}$`, 'iu'), /\bheißt\b/i],
   [new RegExp(`^wer (?:hat|ist|kommt) ${THING}$`, 'iu'), /\b(?:hat|ist|kommt)\b/i],
 ];
 const NOT_A_THING = /^(?:mich|mir|dir|dich|uns|euch|es|das|ihn|sie|ich|du|du gerade|wetter)$/i;
