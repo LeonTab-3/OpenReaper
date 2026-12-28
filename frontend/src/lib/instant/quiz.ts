@@ -1,5 +1,5 @@
 /** A quiz with three answers to pick from. Only A, B, C or an answer itself counts, so nothing else you say gets lost in it. */
-import { asked, pick } from './asked';
+import { asked, isFresh, pick } from './asked';
 
 const KEY = 'reaper.quiz';
 /** The right answer comes first. */
@@ -30,7 +30,7 @@ const ASKED: [question: string, right: string, wrong: string, wrong2: string][] 
   ['Was ist die Hauptstadt der Türkei', 'Ankara', 'Istanbul', 'Izmir'],
 ];
 const LETTERS = ['A', 'B', 'C'];
-type State = { right: string; options: string[]; hits: number; all: number; open: boolean };
+type State = { right: string; options: string[]; hits: number; all: number; open: boolean; at?: number };
 
 const read = (): State | null => {
   try {
@@ -54,7 +54,7 @@ export function quiz(said: string, random = Math.random): string | null {
   if (/^(?:(?:ein |starte? (?:ein |das )?|spiel(?:e)?(?: mit mir)? (?:ein )?|mach(?:e)? (?:ein |mal ein )?|lass uns (?:ein )?)?quiz(?: spielen| machen| starten)?|(?:stell mir )?(?:eine )?quizfrage)$/i.test(text)) return next(0, 0, random);
   const now = read();
   if (!now) return null;
-  if (!now.open) return /^(?:noch eine(?: frage)?|nächste(?: frage)?|weiter|ja)$/i.test(text) ? next(now.hits, now.all, random, now.right) : null;
+  if (!now.open) return /^(?:noch eine(?: frage)?|nächste(?: frage)?|weiter|ja)$/i.test(text) && isFresh(now.at) ? next(now.hits, now.all, random, now.right) : null;
   const answer = text.replace(/^(?:antwort |ich (?:sage|nehme) |es ist |das ist )/i, '').toLowerCase();
   const at = LETTERS.findIndex((l) => l.toLowerCase() === answer);
   const chosen = at >= 0 ? now.options[at] : now.options.find((o) => o.toLowerCase() === answer);
@@ -62,6 +62,6 @@ export function quiz(said: string, random = Math.random): string | null {
   if (!chosen && !gaveUp) return null;
   const isRight = chosen === now.right;
   const [hits, all] = [now.hits + (isRight ? 1 : 0), now.all + 1];
-  keep({ ...now, hits, all, open: false });
+  keep({ ...now, hits, all, open: false, at: Date.now() });
   return `${isRight ? 'Richtig!' : `Nein, es ist ${now.right}.`} ${hits} von ${all}. Noch eine?`;
 }

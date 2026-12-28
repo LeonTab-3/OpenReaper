@@ -12,5 +12,8 @@ export const asked = (said: string): string =>
 
 /** What is said, and what is only shown: a password is nothing to read out. */
 export type Told = { text: string; aloud?: string; windows?: Win[] };
+const GAME_OVER_MS = 2 * 60_000;
+/** "Noch eine?" is only asked for a moment: a later yes means something else. */
+export const isFresh = (at: number | undefined): boolean => at !== undefined && Date.now() - at < GAME_OVER_MS;
 export const pick = <T>(from: readonly T[], random = Math.random): T => from[Math.floor(random() * from.length)];
 export const big = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

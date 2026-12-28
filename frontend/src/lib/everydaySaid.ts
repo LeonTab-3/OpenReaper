@@ -10,6 +10,9 @@ const NAME = "(\\p{Lu}[\\p{L}'’.-]*(?: (?!(?:ein|eine|einen|viele|ganz|mal)\\b
 const FINGER = 'Tippen und wischen darf auf dem iPhone nur dein Finger. Sag mir lieber, was du haben willst, dann öffne ich es.';
 
 export const SAID: Rule[] = [
+  ['(?:mache?|stelle?|ich (?:brauche|will|möchte)|ich habe) (?:mir )?(?:für )?(?:morgen|heute)(?: früh)? keinen wecker|(?:mache?|schalte?|stelle?) (?:den |meinen )wecker (?:für |von )?(?:morgen|heute)(?: früh)? (?:aus|ab)', () => ({ action: 'cancel', kind: 'alarm' })],
+  ['(?:hast du|habe ich|ist) (?:mir |schon |noch )*(?:einen|ein|der|mein) wecker (?:gestellt|an|aktiv|gesetzt)', () => ({ action: 'pending', kind: 'alarm' })],
+  ['(?:lies|lese?)(?: mir)? (?:meine |die )?letzten? nachricht(?:en)? vor', hint('Fremde Nachrichten zeigt Apple keiner App. Siri liest sie dir aber vor: Hey Siri, lies meine Nachrichten vor.')],
   ['wenn ich (zu ?hause bin|(?:nach|zu) ?hause komme|daheim bin|das haus verlasse|losgehe|losfahre|rausgehe),? erinner[en]? mich (?:daran,? )?(?:an |dass ich )?(?:die |das |den )?(.{2,120}?)(?: muss)?', (m) => ({ action: 'remindplace', text: m[2], kind: /verlasse|los|raus/i.test(m[1]) ? 'leave' : 'arrive' })],
   [`countdown (?:von |auf |für |über )?${SPAN}`, (m) => ({ action: 'timer', number: seconds(m[1]), text: '' })],
   [`(?:schicke?|sende?|schreibe?) ${NAME} (?:mal )?(?:ein |viele |ganz viele )?(herz|herzchen|herzen|kuss|küsse|kuss-?smiley|daumen(?: hoch)?|smiley)`, (m) => ({ action: 'message', kind: 'whatsapp', who: m[1], text: /herz/i.test(m[2]) ? '❤️' : /k[uü]ss/i.test(m[2]) ? '😘' : /daumen/i.test(m[2]) ? '👍' : '😊' })],

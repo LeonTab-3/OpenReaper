@@ -1,5 +1,6 @@
 /** "Mach die Taschenlampe an und stell einen Timer auf 5 Minuten": several instant commands in one sentence. */
 import { alsoTo, wrote } from './alsoTo';
+import { parked } from './instant/parked';
 import { parseCommand, runCommand, type Command } from './commands';
 import { intent } from './intent';
 import { later } from './later';
@@ -57,6 +58,7 @@ export function chain(said: string, now = new Date(), linked = false): Command[]
   const many = !linked && onIos() ? several(said, now) : null;
   if (many) return many;
   const whole = parseCommand(said, linked, now);
+  if (whole?.action === 'findcar' && parked(said)) return null; // he was told the place in words
   if (linked || !(onIos() || onAndroid()) || (whole && OWN_WORDS.has(whole.action))) return whole && [whole];
   if (!whole && OWN_WORDS.has(intent(said, now)?.action ?? '')) return null; // the whole sentence is one message
   const parts = apart(said);
