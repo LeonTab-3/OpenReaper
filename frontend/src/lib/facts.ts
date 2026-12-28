@@ -50,14 +50,18 @@ function between(a: number, b: number): string {
   return `${low + Math.floor(Math.random() * (high - low + 1))}.`;
 }
 
-const ZONES: Record<string, string> = {
-  'new york': 'America/New_York', miami: 'America/New_York', chicago: 'America/Chicago', 'los angeles': 'America/Los_Angeles', kalifornien: 'America/Los_Angeles', florida: 'America/New_York', texas: 'America/Chicago', 'las vegas': 'America/Los_Angeles', london: 'Europe/London', paris: 'Europe/Paris',
-  istanbul: 'Europe/Istanbul', 'der türkei': 'Europe/Istanbul', moskau: 'Europe/Moscow', dubai: 'Asia/Dubai', 'thailand': 'Asia/Bangkok', bangkok: 'Asia/Bangkok', tokio: 'Asia/Tokyo', japan: 'Asia/Tokyo',
-  peking: 'Asia/Shanghai', china: 'Asia/Shanghai', indien: 'Asia/Kolkata', sydney: 'Australia/Sydney', australien: 'Australia/Sydney', hawaii: 'Pacific/Honolulu', england: 'Europe/London', griechenland: 'Europe/Athens',
-};
+/** Time zone, and what people call the places in it. */
+const CLOCKS: [zone: string, places: string][] = [
+  ['Europe/Berlin', 'berlin|deutschland|hamburg|münchen|köln|frankfurt|rom|italien|mailand|paris|frankreich|madrid|spanien|barcelona|mallorca|wien|österreich|zürich|der schweiz|amsterdam|den niederlanden|holland|brüssel|belgien|prag|warschau|polen|budapest|ungarn|kopenhagen|dänemark|stockholm|schweden|oslo|norwegen|kroatien|zagreb|serbien|belgrad|albanien|dem kosovo|bosnien'],
+  ['Europe/London', 'london|england|großbritannien|irland|dublin|schottland|portugal|lissabon'], ['Atlantic/Canary', 'teneriffa|gran canaria|den kanaren|fuerteventura'], ['Atlantic/Reykjavik', 'island|reykjavik'],
+  ['Europe/Athens', 'athen|griechenland|kreta|finnland|helsinki|rumänien|bulgarien'], ['Europe/Kyiv', 'kiew|der ukraine'], ['Europe/Istanbul', 'istanbul|der türkei|ankara|antalya'], ['Europe/Moscow', 'moskau|russland'], ['Africa/Cairo', 'kairo|ägypten'], ['Africa/Casablanca', 'marokko|marrakesch'], ['Africa/Johannesburg', 'südafrika|kapstadt'], ['Africa/Lagos', 'nigeria'],
+  ['Asia/Dubai', 'dubai|abu dhabi|den emiraten'], ['Asia/Riyadh', 'saudi-arabien|saudi arabien|katar|dem irak'], ['Asia/Tehran', 'dem iran|teheran'], ['Asia/Kabul', 'afghanistan|kabul'], ['Asia/Karachi', 'pakistan'], ['Asia/Kolkata', 'indien|delhi|mumbai'], ['Asia/Bangkok', 'thailand|bangkok|phuket|vietnam'], ['Asia/Singapore', 'singapur|bali|malaysia'], ['Asia/Manila', 'den philippinen|manila'], ['Asia/Shanghai', 'china|peking|shanghai|hongkong'], ['Asia/Seoul', 'südkorea|korea|seoul'], ['Asia/Tokyo', 'japan|tokio'],
+  ['Australia/Sydney', 'australien|sydney|melbourne'], ['Pacific/Auckland', 'neuseeland'], ['Pacific/Honolulu', 'hawaii'], ['America/New_York', 'new york|miami|florida|washington|boston|toronto|atlanta'], ['America/Chicago', 'chicago|texas|houston|dallas'], ['America/Denver', 'denver'], ['America/Los_Angeles', 'los angeles|la|las vegas|san francisco|kalifornien|seattle|vancouver'], ['America/Mexico_City', 'mexiko'], ['America/Sao_Paulo', 'brasilien|rio|rio de janeiro|são paulo'], ['America/Argentina/Buenos_Aires', 'argentinien|buenos aires'], ['America/Bogota', 'kolumbien'],
+];
+const zoneOf = (place: string): string | undefined => CLOCKS.find(([, places]) => places.split('|').includes(place))?.[0];
 function clockIn(place: string, now: Date): string | null {
-  const zone = ZONES[place.toLowerCase()];
-  const name = place.replace(/(?<![\p{L}])\p{L}/gu, (c) => c.toUpperCase()).replace(/^Der /, 'der ');
+  const zone = zoneOf(place.toLowerCase());
+  const name = place.replace(/(?<![\p{L}])\p{L}/gu, (c) => c.toUpperCase()).replace(/^De([rmn]) /, 'de$1 ');
   return zone ? `In ${name} ist es ${now.toLocaleTimeString('de-DE', { hour: 'numeric', minute: '2-digit', timeZone: zone })} Uhr.` : null;
 }
 

@@ -42,14 +42,16 @@ export type Want = { kind: 'weather' | 'news' | 'web' | 'briefing' | 'agenda' | 
 const DAY_WORDS = /(?<!\p{L})(?:heute|morgen|übermorgen|jetzt|gerade|bitte|früh|mittag|nachmittag|abend|nacht|vormittag|(?:diese|nächste) woche|am|(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch|wochenende|bericht|app|vorhersage|hier|draußen|aktuell)(?!\p{L})/giu;
 /** "Wetter Köln morgen": the word beside it is the town. */
 function named(text: string): string {
-  const beside = text.match(/^(?:das )?wetter ([\p{L} .'-]{2,60})$/iu)?.[1].replace(DAY_WORDS, ' ').replace(/\s+/g, ' ').trim() ?? '';
+  const beside = text.match(/^wetter (?!ist|war|wird|nervt|macht|spielt|soll|bleibt|sieht)([\p{L} .'-]{2,60})$/iu)?.[1].replace(DAY_WORDS, ' ').replace(/\s+/g, ' ').trim() ?? '';
   return /^\p{L}{3,}(?:[ -]\p{L}{3,}){0,2}$/u.test(beside) ? beside : '';
 }
 
 /** The same in German: "Wie wird das Wetter in Berlin?", "Nachrichten über Tesla", "Such nach …". */
 function wantsGerman(text: string): Want | null {
+  const isWhy = /^(?:warum|wieso|weshalb|wie (?:entsteht|entstehen|funktioniert)|was ist (?:der unterschied|ein|eine)|erklär)(?!\p{L}.*nachrichten)/iu.test(text); // how the world works is for the AI
   if (/^wie wird es (?:heute|morgen|übermorgen|am wochenende)$/i.test(text)) return { kind: 'weather', query: '' };
-  if (/\b(?:wetter|gewitter|wie (?:stark|windig) (?:ist|weht) (?:es|der wind)|ist es .{0,12}windig|wird es .{0,12}dunkel|(?:kann|können) (?:ich|wir) .{0,20}grillen|unwetter|wettervorhersage|regnet es|wird es regnen|schneit es|(?:regen|brauche ich .{0,30})schirm|regenjacke|brauche ich .{0,20}(?:jacke|mütze)|was soll ich .{0,20}anziehen|sonnen(?:auf|unter)gang|geht .{0,8}die sonne (?:auf|unter)|(?:wird|soll) es .{0,30}(?:regnen|schneien|gewittern)|scheint .{0,12}die sonne|wie (?:warm|kalt|heiß) (?:ist|wird) es|(?:wird|bleibt) es .{0,40}(?:schön|sonnig|warm|kalt|heiß|windig|trocken|nass))\b/i.test(text)) {
+  const isMood = /^(?:das |so ein |dieses )wetter (?:ist|war|nervt|macht|spielt)(?!\p{L})/iu.test(text);
+  if (!isWhy && !isMood && /\b(?:wetter|gewitter|wie (?:stark|windig) (?:ist|weht) (?:es|der wind)|ist es .{0,12}windig|wird es .{0,12}dunkel|(?:kann|können) (?:ich|wir) .{0,20}grillen|unwetter|wettervorhersage|regnet es|wird es regnen|schneit es|(?:regen|brauche ich .{0,30})schirm|regenjacke|brauche ich .{0,20}(?:jacke|mütze)|was soll ich .{0,20}anziehen|sonnen(?:auf|unter)gang|geht .{0,8}die sonne (?:auf|unter)|(?:wird|soll) es .{0,30}(?:regnen|schneien|gewittern)|scheint .{0,12}die sonne|wie (?:warm|kalt|heiß) (?:ist|wird) es|(?:wird|bleibt) es .{0,40}(?:schön|sonnig|warm|kalt|heiß|windig|trocken|nass))\b/i.test(text)) {
     const place = text.match(/\b(?:in|für) (?!(?:der|den|dem|die|heute|morgen)\b)([\p{L}\p{M} .'-]{2,50}?)(?= (?:heute|morgen|übermorgen|jetzt|gerade|diese|nächste|an|am (?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|wochenende))\b|$)/iu);
     return { kind: 'weather', query: place ? place[1].trim() : named(text) };
   }
@@ -58,7 +60,7 @@ function wantsGerman(text: string): Want | null {
   if (about) return { kind: 'news', query: about[1] };
   if (/\b(?:nachrichten|schlagzeilen)\b/i.test(text)) return { kind: 'news', query: text.match(/\b(?:nachrichten|schlagzeilen) (?:über|zu|von|aus) (.{2,80})$/i)?.[1] ?? '' };
   const search = text.match(/^(?:such(?:e)?(?: mal| bitte| mir)*(?: (?:(?:im|bei|auf|mit) (?:internet|netz|web|google)))?(?: nach)?|google) (.{2,150})$/i);
-  if (search) return { kind: 'web', query: search[1] };
+  if (search && !/^(?:dir|mir|uns|dich)\b/i.test(search[1])) return { kind: 'web', query: search[1] };
   return FRESH.some((shape) => shape.test(text)) && !/\b(?:ich|mir|mich|mein\w*|dein\w*|du|dir|dich)\b/i.test(text) ? { kind: 'web', query: text } : null;
 }
 /** Sports, prices, who is in office: what an AI learned long ago would be wrong. */

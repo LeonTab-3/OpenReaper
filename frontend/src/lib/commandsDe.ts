@@ -76,7 +76,7 @@ export const GERMAN: Rule[] = [
   ['(?:volle|maximale|(halbe)) lautstärke|lautstärke (?:auf )?(?:voll|maximum|(halb))', (m) => ({ action: 'volume', number: m[1] || m[2] ? 50 : 100 })],
   ['weiter(?:spielen|machen)?', () => ({ action: 'play' })],
   ['spiele? (?!.*\\b(?:spiel|quiz|schach|runde|mit mir)\\b)(.{2,80}?)(?: ab)?', (m) => (m[1].split(/\s+/).length > 10 ? null : { action: 'playthis', text: searched(m[1]) })],
-  ["(?:öffne|starte) (?:mir )?(?:die |das |den )?([\\p{L}\\p{M}\\p{N} .'&+-]{1,40}?)(?: app|-app)?", (m) => ({ action: 'open', text: m[1].trim() })],
+  ["(?:öffne|starte) (?:mir )?(?:die |das |den )?(?!deine?\\b)([\\p{L}\\p{M}\\p{N} .'&+-]{1,40}?)(?: app|-app)?", (m) => ({ action: 'open', text: m[1].trim() })],
 ];
 
 const POLITE = /\s*\b(?:bitte|mal)\b,?/giu;

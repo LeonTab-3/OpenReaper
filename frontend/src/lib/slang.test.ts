@@ -45,6 +45,12 @@ describe('the way people talk', () => {
     expect(first('ich hör dich nicht')).toMatchObject({ action: 'louder' });
     expect([quick('genug', true), quick('das reicht', true)]).toEqual(['Okay.', 'Okay.']);
   });
+  it('turns a side clause into the question', () => {
+    expect(quick(standard('Sag mir wie spät es in Rom ist'), true)).toMatch(/^In Rom ist es/);
+    expect(first('Sag mir Bescheid wenn es 8 ist')).toMatchObject({ action: 'remindat', hour: 8 });
+    expect(first('Ich hab Bock auf Musik')).toMatchObject({ action: 'play' });
+    expect(wants('Das Wetter nervt')).toBeNull();
+  });
   it('keeps a no and ordinary words', () => {
     for (const said of ['Ne', 'ne danke', 'Wer ist der Mann', 'Wie geht es meinem Bruder', 'Wie hoch ist das Alter', 'Hallo Max', 'Wie schnell sind 100 km/h']) expect(standard(said)).toBe(said);
     expect(standard('Reaper, mach mal ne Pause, bruder')).toBe('Reaper, mach eine Pause');

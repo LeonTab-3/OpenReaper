@@ -20,7 +20,7 @@ const CLOSE = new RegExp(`^\\W*(?:${WHO})?(?:bitte )?(?:(?:schließe?|close) (?:
 
 // Your own things and the phone's: without looking, an AI could only make them up.
 const YOURS = /^(?:alle )?(?:(?:meine?[nmrs]?|my) |(?:(?:die|den|das|der|the) )?(?:termine?|kalender|erinnerung(?:en)?|akku(?:stand)?|uhrzeit|uhr|zeit|datum|timer|wecker|lautstärke|kontakte|calendar|battery|time|date)(?:$|\s))/i;
-const AGAIN = /^(?:(?:das|es|dies|ihn|sie|mir|mal|her|noch|nochmal|bitte|that|it|this|again)(?:$|\s+))+$/i;
+const AGAIN = /^(?:(?:wie (?:das|es)|was du|was ich|dass|ob|wer|wo) .*|(?:(?:das|es|dies|ihn|sie|mir|mal|her|noch|nochmal|bitte|that|it|this|again)(?:$|\s+))+)$/i;
 
 export const closesWindows = (said: string): boolean => CLOSE.test(said);
 

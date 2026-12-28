@@ -33,3 +33,7 @@ describe('answers that need no AI', () => {
     expect(quick('Würfel mal', true)).toMatch(/^Eine [1-6]\.$/);
   });
 });
+
+it('knows a clock for every place it lists', () => {
+  for (const place of ['Rom', 'der Schweiz', 'den Philippinen', 'Rio de Janeiro', 'Kiew', 'Teneriffa', 'Hawaii', 'Marokko']) expect(quick(`Wie spät ist es in ${place}`, true)).toMatch(new RegExp(`^In ${place.replace(' de ', ' De ')} ist es \\d{1,2}:\\d\\d Uhr`));
+});
