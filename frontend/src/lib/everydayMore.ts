@@ -27,17 +27,36 @@ const shift = (kind: 'timer' | 'alarm', span: string, isLess = false): Command |
   return s >= 1 && s <= DAY_SECONDS ? { action: 'shift', kind, number: isLess ? -s : s } : null;
 };
 
+/** To another time instead of by some minutes. */
+const moved = (m: RegExpMatchArray): Command | null => {
+  const [hour, minute] = [Number(m[1]), Number(m[2] ?? m[3] ?? 0)];
+  return hour < 24 && minute < 60 ? { action: 'shift', kind: 'alarm', hour, minute } : null;
+};
+const LONGEST_LIGHT = 600;
+/** The flashlight goes out by itself: App/InstantCommands.swift reads the seconds from the text. */
+const lit = (span: string): Command | null => {
+  const s = seconds(span);
+  return s >= 1 && s <= LONGEST_LIGHT ? { action: 'torch', number: 1, text: String(s) } : null;
+};
+const MOODS: [RegExp, string][] = [[/lern|arbeit|konz/i, 'lofi'], [/sport|train|gym|jogg/i, 'workout'], [/entsp|chill/i, 'chillout'], [/./, 'party']];
+
 export const MORE: Rule[] = [
   ...MORE_PLACES,
   ...MORE_HOME,
   [`(?:verlänger[en]?|stelle?|mache?) (?:den |meinen )?timer (?:um |noch )?${SPAN} (?:länger|mehr)|(?:verlängere?|verlänger) (?:den |meinen )?timer um ${SPAN}|(?:gib|mach) (?:mir )?(?:beim timer )?noch ${SPAN} (?:mehr|drauf|dazu)`, (m) => shift('timer', m[1] ?? m[2] ?? m[3])],
   [`(?:verkürzer?e?|verkürz) (?:den |meinen )?timer um ${SPAN}`, (m) => shift('timer', m[1], true)],
   [`(?:stelle?|mache?|verschiebe?) (?:den |meinen )?wecker (?:um )?${SPAN} (später|früher|nach hinten|nach vorne)`, (m) => shift('alarm', m[1], /früh|vorne/i.test(m[2]))],
+  ['(?:verschiebe?|verlege?|ändere?|leg) (?:den |meinen )?wecker (?:von .{1,12} )?(?:auf|zu) (?:um )?(\\d{1,2})(?:[:.](\\d{2})| uhr(?: (\\d{1,2}))?)?(?: uhr)?', (m) => moved(m)],
+  [`(?:mache? |schalte? )?(?:die |das )?(?:taschenlampe|licht) (?:an |ein )?(?:für |nur )*${SPAN}(?: lang)?(?: an| ein)?`, (m) => lit(m[1])],
+  ['(?:mache?|spiele?|starte?)(?: mir)? (?:etwas |ein bisschen )?musik (?:zum|zur|beim|für|für die|für den|für das) (lernen|arbeiten?|konzentrieren|sport|training|gym|trainieren|joggen|entspannen|entspannung|chillen|party|feiern|kochen|tanzen)(?: an)?', (m) => radio(MOODS.find(([shape]) => shape.test(m[1]))?.[1])],
+  ['(?:schreibe?|schicke?|sage?|sende?) (?:allen|jedem|alle) .{2,200}', hint('Allen auf einmal schreiben lässt Apple nicht zu. Sag mir einen Namen, dann schreibe ich, und danach sag: Und Papa auch.')],
+  ['(?:lösche?|entferne?) (?:den |die |das )?(?:kontakt|nummer|telefonnummer)(?: von)? .{2,40}', hint('Kontakte lösche ich nicht, das ist mir zu gefährlich. In der App Kontakte: Name, Bearbeiten, ganz unten Löschen.')],
   ['snooze|schlummern?|noch (?:fünf|5) minuten(?: schlafen)?', () => ({ action: 'timer', number: 300 })],
   [`(?:noch ?mal|nochmal|weitere) ${SPAN}`, (m) => timer(m[1], '')],
   ['wie lange (?:dauert es |ist es )?noch|wie viel zeit (?:ist |habe ich )?noch(?: übrig)?', () => ({ action: 'pending', kind: 'timer' })],
   ['pausiere? (?:den |meinen )?timer|timer pausieren', hint('Pausieren kann ein Timer auf dem iPhone nicht. Sag „Lösch den Timer“, oder „Verlänger den Timer um 5 Minuten“.')],
-  ['(?:(?:setze?|pack|schreibe?|tu) )?(?!was\\b|wie\\b)(.{2,60}) auf die (?:einkaufs)?liste', (m) => ({ action: 'todo', text: m[1].trim(), kind: 'shopping' })],
+  ['(?:füge?|ergänze?|pack|tu) (.{2,60}?) (?:zu[rm]?|auf|in)(?: (?:meine[rn]?|unsere[rn]?|die|der))? (?:einkaufsliste|liste)(?: hinzu| dazu| ein)?', (m) => ({ action: 'todo', text: m[1].trim(), kind: 'shopping' })],
+  ['(?:(?:setze?|pack|schreibe?|tu) )?(?!was\\b|wie\\b)(.{2,60}) auf (?:die|meine|unsere) (?:einkaufs)?liste', (m) => ({ action: 'todo', text: m[1].trim(), kind: 'shopping' })],
   ['wir (?:brauchen|haben (?:kein|keine|keinen)) (?:noch |wieder |neue[ns]? )*(?!(?:eine?n?|noch|wieder|neue[ns]?|zeit|hilfe|geld|urlaub|plan|ruhe|pause|mehr|dich|uns|euch|nicht|nur|lust|platz|glück|strom|internet|licht|idee\\p{L}*|ahnung|kinder|angst|bock|wahl)(?!\\p{L}))(\\p{L}[\\p{L} -]{1,30}?)(?: mehr)?', (m) => ({ action: 'todo', text: m[1].trim(), kind: 'shopping' })],
   ['(?:neue aufgabe|aufgabe|neues to-?do)[:,]? (.{2,160})', (m) => ({ action: 'todo', text: m[1].trim() })],
   ['schreibe? (?:mir )?auf,? dass (?:ich|wir) (?:noch )?(.{2,80}) (?:brauchen?|kaufen müssen|kaufen muss)', (m) => ({ action: 'todo', text: m[1].trim(), kind: 'shopping' })],

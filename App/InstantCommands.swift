@@ -69,6 +69,7 @@ final class InstantCommands {
     }
 
     let phone = PhoneActions()
+    private var lightOut: Task<Void, Never>?
     /// iOS lets Reaper open another app only while Reaper itself is in front.
     private static let needsFront: Set<String> = ["open", "call", "playthis", "settings", "route", "web", "message", "shortcut", "lock", "sendplace", "findcar", "store"]
 
@@ -106,7 +107,7 @@ final class InstantCommands {
         case "later": return await later(r, text, p)
         case "pause", "play", "next", "previous", "restart": return await music(r.action, p)
         case "louder", "quieter", "volume": return await volume(r, p)
-        case "torch": return torch(on: r.number == 1, p)
+        case "torch": return torch(on: r.number == 1, for: Int(text), p)
         case "battery": return battery(p)
         case "todo": return await lists.add(text, shopping: r.kind == "shopping", p)
         case "todoclear": return await lists.clear(p)
@@ -201,11 +202,15 @@ final class InstantCommands {
 
     /// "Five minutes more", "the alarm an hour later". Only when there is no doubt which one.
     private func shift(_ r: Request, _ p: Phrases) async -> String? {
-        guard let kind = Pending.Kind(rawValue: r.kind ?? ""), let by = r.number, by != 0, abs(by) <= Self.day else { return nil }
+        guard let kind = Pending.Kind(rawValue: r.kind ?? "") else { return nil }
+        let clock = r.hour.map { DateComponents(hour: $0, minute: r.minute ?? 0) }
+        if let clock { guard (0...23).contains(clock.hour ?? -1), (0...59).contains(clock.minute ?? -1) else { return nil } }
+        guard clock != nil || r.number.map({ $0 != 0 && abs($0) <= Self.day }) == true else { return nil }
         let due = PendingRules.due(await reminders.pending(), kind)
         guard let one = due.first else { return Self.nothing(kind, p) }
         guard due.count == 1, one.days.isEmpty else { return p.say("There are several: \(Self.list(due, p)). Delete the one and set it anew.", "Da bin ich nicht sicher: \(Self.list(due, p)). Lösch den einen und stell ihn neu.") }
-        let at = one.at.addingTimeInterval(TimeInterval(by))
+        // "Verschieb den Wecker auf 7": the next time the clock shows that.
+        guard let at = clock.map({ Calendar.current.nextDate(after: Date(), matching: $0, matchingPolicy: .nextTime) }) ?? one.at.addingTimeInterval(TimeInterval(r.number ?? 0)) else { return nil }
         guard at.timeIntervalSinceNow >= 1 else { return p.say("That would be over already.", "Dann wäre er schon vorbei.") }
         reminders.cancel([one])
         let title = kind == .timer ? p.say("Time's up", "Zeit ist um") : p.say("Alarm", "Wecker")
@@ -214,8 +219,8 @@ final class InstantCommands {
             let left = p.span(max(1, Int(at.timeIntervalSinceNow.rounded())))
             return p.say("Timer: \(left) left.", "Timer läuft noch \(left).")
         }
-        let clock = Calendar.current.dateComponents([.hour, .minute], from: at)
-        let time = p.clock(clock.hour ?? 0, clock.minute ?? 0)
+        let shown = Calendar.current.dateComponents([.hour, .minute], from: at)
+        let time = p.clock(shown.hour ?? 0, shown.minute ?? 0)
         return p.say("Alarm set for \(time).", "Wecker auf \(time) gestellt.")
     }
 
@@ -323,6 +328,20 @@ final class InstantCommands {
     }
 
     // MARK: The phone itself
+    private static let longestLight = 600
+
+    /// `seconds`: after that it goes out by itself.
+    private func torch(on: Bool, for seconds: Int?, _ p: Phrases) -> String {
+        lightOut?.cancel()
+        let said = torch(on: on, p)
+        guard on, let seconds, (1...Self.longestLight).contains(seconds) else { return said }
+        lightOut = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            if !Task.isCancelled { _ = self?.torch(on: false, p) }
+        }
+        return said
+    }
+
     private func torch(on: Bool, _ p: Phrases) -> String {
         guard let camera = AVCaptureDevice.default(for: .video), camera.hasTorch else { return p.say("This phone has no flashlight.", "Dieses Gerät hat keine Taschenlampe.") }
         do {
