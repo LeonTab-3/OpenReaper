@@ -10,6 +10,10 @@ const NAME = "(\\p{Lu}[\\p{L}'’.-]*(?: (?!(?:ein|eine|einen|viele|ganz|mal)\\b
 const FINGER = 'Tippen und wischen darf auf dem iPhone nur dein Finger. Sag mir lieber, was du haben willst, dann öffne ich es.';
 
 export const SAID: Rule[] = [
+  ['(?:wann (?:geht|fährt|kommt) (?:der|die|ein|mein) (?:nächste[rn]? )?)?(?:nächste[rn]? )?(?:zug|bahn|ice|bus) nach (\\p{L}[\\p{L} .-]{2,40})', (m) => ({ action: 'route', kind: 'transit', text: m[1] })],
+  ['(?:such(?:e)? |zeig(?:e)? )?(?:mir )?(?:einen |günstige |billige |einen günstigen )?(fl(?:ug|üge)) nach (\\p{L}[\\p{L} .-]{2,40})', (m) => ({ action: 'web', text: `${m[1].charAt(0).toUpperCase()}${m[1].slice(1)} nach ${m[2]}` })],
+  ['(?:was|welche sachen) (?:muss|soll|wollte) ich (?:noch |heute )*(?:einkaufen|kaufen)', () => ({ action: 'todos', kind: 'shopping' })],
+  ['(?:mache? (?:mir )?|erstell(?:e)? (?:mir )?|starte? )?(?:eine )?neue einkaufsliste', () => ({ action: 'todoclear', kind: 'shopping' })],
   ['(?:mache?|stelle?|ich (?:brauche|will|möchte)|ich habe) (?:mir )?(?:für )?(?:morgen|heute)(?: früh)? keinen wecker|(?:mache?|schalte?|stelle?) (?:den |meinen )wecker (?:für |von )?(?:morgen|heute)(?: früh)? (?:aus|ab)', () => ({ action: 'cancel', kind: 'alarm' })],
   ['(?:hast du|habe ich|ist) (?:mir |schon |noch )*(?:einen|ein|der|mein) wecker (?:gestellt|an|aktiv|gesetzt)', () => ({ action: 'pending', kind: 'alarm' })],
   ['(?:lies|lese?)(?: mir)? (?:meine |die )?letzten? nachricht(?:en)? vor', hint('Fremde Nachrichten zeigt Apple keiner App. Siri liest sie dir aber vor: Hey Siri, lies meine Nachrichten vor.')],

@@ -1,10 +1,10 @@
 /** What the skull does when you ask: "Nick mal", "Lach mal", "Tanz", and a nod or a shake of the head to his own yes and no. */
 import type { SkullPose } from './skullPose';
 
-export type Move = 'nod' | 'shake' | 'laugh' | 'dance' | 'lookaway' | 'growl';
+export type Move = 'nod' | 'shake' | 'laugh' | 'dance' | 'lookaway' | 'growl' | 'left' | 'right' | 'up' | 'down';
 type Offsets = Pick<SkullPose, 'yaw' | 'pitch' | 'jaw' | 'eyes'>;
 
-const LASTS: Record<Move, number> = { nod: 1.5, shake: 1.6, laugh: 2.6, dance: 6, lookaway: 3, growl: 2.2 };
+const LASTS: Record<Move, number> = { nod: 1.5, shake: 1.6, laugh: 2.6, dance: 6, lookaway: 3, growl: 2.2, left: 2.6, right: 2.6, up: 2.6, down: 2.6 };
 const NONE: Offsets = { yaw: 0, pitch: 0, jaw: 0, eyes: 0 };
 const TURN = Math.PI * 2;
 const wave = (age: number, perSecond: number): number => Math.sin(age * TURN * perSecond);
@@ -16,6 +16,10 @@ const SHAPES: Record<Move, (age: number) => Offsets> = {
   dance: (a) => ({ yaw: 0.36 * wave(a, 1), pitch: 0.13 * wave(a, 2), jaw: 0.25 * Math.max(0, wave(a, 2)), eyes: 0.3 * wave(a, 2) }),
   lookaway: () => ({ ...NONE, yaw: 0.75, pitch: 0.06, eyes: -0.2 }),
   growl: (a) => ({ ...NONE, pitch: 0.12, jaw: 0.6 + 0.06 * wave(a, 11), eyes: 0.6 }),
+  left: () => ({ ...NONE, yaw: 0.55 }), // your left
+  right: () => ({ ...NONE, yaw: -0.55 }),
+  up: () => ({ ...NONE, pitch: -0.32 }),
+  down: () => ({ ...NONE, pitch: 0.32 }),
 };
 
 /** Comes and goes softly, so the head never jumps. */
@@ -51,6 +55,10 @@ const ASKS: [RegExp, Move, string][] = [
   [/^(?:schüttel(?:e|n)?|schüttle) (?:mal )?(?:den|deinen) kopf$|^kannst du den kopf schütteln$/i, 'shake', 'Nein, nein, nein.'],
   [/^(?:lach|lache|lach mich aus|kannst du lachen|lach böse)$/i, 'laugh', 'Ha, ha, ha, ha!'],
   [/^(?:tanze?|tanze? für mich|kannst du tanzen|beweg dich|zeig (?:mir )?deine moves)$/i, 'dance', 'Schau zu und lern.'],
+  [/^(?:schaue?|gucke?|blicke?|dreh dich|dreh (?:den|deinen) kopf) (?:mal )?nach links$/i, 'left', 'Links. Da ist nichts, Boss.'],
+  [/^(?:schaue?|gucke?|blicke?|dreh dich|dreh (?:den|deinen) kopf) (?:mal )?nach rechts$/i, 'right', 'Rechts. Alles ruhig.'],
+  [/^(?:schaue?|gucke?|blicke?) (?:mal )?(?:nach oben|hoch)$/i, 'up', 'Oben ist nur die Kapuze.'],
+  [/^(?:schaue?|gucke?|blicke?) (?:mal )?(?:nach unten|runter)$/i, 'down', 'Meine Schuhe sehe ich von hier nicht.'],
   [/^(?:dreh dich(?: um)?|schau weg|guck weg)$/i, 'lookaway', 'Ich habe nichts gesehen.'],
   [/^(?:knurre?|brüll(?:e)?|erschreck mich|mach (?:mir )?angst|sei gruselig|schrei(?:e)?|zeig (?:mir )?(?:mal )?(?:deine )?zähne)$/i, 'growl', 'Ich bin schon hinter dir.'],
 ];

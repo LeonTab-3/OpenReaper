@@ -51,7 +51,7 @@ function between(a: number, b: number): string {
 }
 
 const ZONES: Record<string, string> = {
-  'new york': 'America/New_York', miami: 'America/New_York', chicago: 'America/Chicago', 'los angeles': 'America/Los_Angeles', 'las vegas': 'America/Los_Angeles', london: 'Europe/London', paris: 'Europe/Paris',
+  'new york': 'America/New_York', miami: 'America/New_York', chicago: 'America/Chicago', 'los angeles': 'America/Los_Angeles', kalifornien: 'America/Los_Angeles', florida: 'America/New_York', texas: 'America/Chicago', 'las vegas': 'America/Los_Angeles', london: 'Europe/London', paris: 'Europe/Paris',
   istanbul: 'Europe/Istanbul', 'der türkei': 'Europe/Istanbul', moskau: 'Europe/Moscow', dubai: 'Asia/Dubai', 'thailand': 'Asia/Bangkok', bangkok: 'Asia/Bangkok', tokio: 'Asia/Tokyo', japan: 'Asia/Tokyo',
   peking: 'Asia/Shanghai', china: 'Asia/Shanghai', indien: 'Asia/Kolkata', sydney: 'Australia/Sydney', australien: 'Australia/Sydney', hawaii: 'Pacific/Honolulu', england: 'Europe/London', griechenland: 'Europe/Athens',
 };

@@ -22,6 +22,7 @@ const LINES: [RegExp, string[]][] = [
   [/^(?:funktionierst|gehst|läufst) du (?:auch )?ohne (?:internet|netz|wlan)$/i, ['Ja, {boss}. Wecker, Timer, Rechnen, Notizen, Musik und mein eigenes Gehirn brauchen kein Netz. Wetter und Nachrichten schon.']],
   [/^(?:beleidige?|diss|roaste?) mich(?: mal)?$/i, ['Dein Bildschirm ist sauberer als deine Ausreden, {boss}.', 'Du drückst auf Schlummern, als wäre es ein Hobby.', 'Ich habe kein Gehirn aus Fleisch, und trotzdem merke ich mir mehr als du.', 'Ich würde dich ja fertigmachen, {boss}, aber das schaffst du vor dem ersten Kaffee allein.']],
   [/^(?:sag|kannst du) (?:mir )?das (?:abc|alphabet)$/i, ['A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z. Und dann noch Ä, Ö, Ü und ß.']],
+  [/^(?:setz|nimm|zieh|mach) (?:mal )?(?:die |deine |deinen )?(?:kapuze|hoodie) (?:ab|aus|runter|weg)$/i, ['Die Kapuze bleibt auf, {boss}. Darunter ist es kalt und ziemlich leer.']],
   [/^(?:frohe|fröhliche|schöne) weihnachten(?: dir)?$/i, ['Frohe Weihnachten, {boss}. Ich trage sogar eine Mütze. Eine Kapuze.']],
   [/^(?:(?:ein )?(?:frohes|gutes|gesundes) neues(?: jahr)?|(?:einen )?guten rutsch|prosit neujahr)(?: dir)?$/i, ['Dir auch, {boss}. Auf ein starkes Jahr.', 'Guten Rutsch, {boss}. Ich rutsche mit.']],
   [/^(?:frohe|schöne) ostern$/i, ['Frohe Ostern, {boss}. Die Eier suchst aber du.']],

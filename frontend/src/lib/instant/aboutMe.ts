@@ -85,6 +85,13 @@ const ASKS: [RegExp, (m: RegExpMatchArray, now: Date) => string | null][] = [
 /** The city you live in, for the weather. */
 export const ownCity = (): string => find(/^Ich wohne in (.+)$/)?.[1] ?? '';
 
+/** "Was ist meine Schuhgröße?" after "Merk dir, meine Schuhgröße ist 43". */
+function recalled(text: string): string | null {
+  const m = text.match(/^(?:was|wie|wo|wer) (ist|heißt|lautet|liegt|steht|sind) mein(e?) ([\p{L} -]{2,40})$/iu);
+  const known = m && find(new RegExp(`^(?:dass )?mein(?:e)? ${escaped(m[3])} (ist|sind|heißt|lautet|liegt|steht) (.+)$`, 'i'));
+  return m && known ? `Dein${m[2]} ${m[3]} ${known[1]} ${known[2]}.` : null;
+}
+
 export function aboutMe(said: string, now = new Date()): string | null {
   const text = asked(said);
   for (const [shape, answer] of ASKS) {
@@ -100,5 +107,5 @@ export function aboutMe(said: string, now = new Date()): string | null {
       return fact.said;
     }
   }
-  return null;
+  return recalled(text);
 }

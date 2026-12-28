@@ -56,11 +56,17 @@ function vatOn(rate: number, net: number): string {
   return `${money(tax)} Mehrwertsteuer, zusammen ${money(net + tax)}.`;
 }
 
+const HOURS_A_MONTH = (40 * 52) / 12;
+const [CM_A_FOOT, CM_AN_INCH] = [30.48, 2.54];
 const RULES: [RegExp, (m: RegExpMatchArray, now: Date) => string | null][] = [
+  [new RegExp(`^(?:wie ?viel (?:sind|ist|verdiene ich bei) |was sind )?${EURO} (?:die|pro|in der) stunde (?:im|pro) monat$`, 'i'), (m) => `Bei 40 Stunden in der Woche rund ${Math.round(value(m[1]) * HOURS_A_MONTH).toLocaleString('de-DE')} Euro im Monat, vor Steuern.`],
+  [/^wie ?viele? (?:mb|megabyte) (?:hat|sind|ist) (?:ein|1) (?:gb|gigabyte)$/i, () => '1.000 Megabyte. Computer rechnen oft mit 1.024.'],
+  [/^wie ?viele? (?:gb|gigabyte) (?:hat|sind|ist) (?:ein|1) (?:tb|terabyte)$/i, () => '1.000 Gigabyte. Computer rechnen oft mit 1.024.'],
+  [/^(?:wie (?:viel|groß) (?:ist|sind) |was sind )?(\d) ?(?:fuß|ft|feet) ?(\d{1,2})(?: zoll)? in (?:zentimetern?|cm|metern?)$/i, (m) => `Das sind ${Math.round(Number(m[1]) * CM_A_FOOT + Number(m[2]) * CM_AN_INCH)} Zentimeter.`],
   [new RegExp(`^(?:wie ?viel )?trinkgeld (?:gebe ich |gibt man )?(?:bei|für|auf|von) ${EURO}$`, 'i'), (m) => tip(value(m[1]))],
   [new RegExp(`^(?:(?:rechne?|was sind|wie ?viel (?:sind|ist)) )?(\\d{1,2}) ?(?:prozent|%) (?:rabatt|nachlass|reduziert) (?:auf|von|bei) ${EURO}$`, 'i'), (m) => cheaper(value(m[2]), Number(m[1]))],
   [new RegExp(`^(?:(?:rechne?|was sind|wie ?viel (?:sind|ist)) )?${EURO} (?:minus|abzüglich|mit) (\\d{1,2}) ?(?:prozent|%)(?: rabatt)?$`, 'i'), (m) => cheaper(value(m[1]), Number(m[2]))],
-  [new RegExp(`^(?:(?:rechne?|was sind|wie ?viel sind) )?(\\d{1,2}) ?(?:prozent|%) (?:mehrwertsteuer|mwst|umsatzsteuer) (?:auf|von|bei) ${EURO}(?: drauf)?$`, 'i'), (m) => vatOn(Number(m[1]), value(m[2]))],
+  [new RegExp(`^(?:(?:rechne?|was sind|wie ?viel sind) )?(\\d{1,2}) ?(?:prozent|%) (?:mehrwertsteuer|mwst|umsatzsteuer) (?:auf|von|bei) ${EURO}?(?: drauf)?$`, 'i'), (m) => vatOn(Number(m[1]), value(m[2]))],
   [new RegExp(`^wie ?viel (?:mehrwertsteuer|mwst|umsatzsteuer) (?:ist|sind|steckt|stecken) in ${EURO}$`, 'i'), (m) => vatIn(value(m[1]))],
   [new RegExp(`^(?:teile?|rechne?) ${EURO} (?:durch|auf|für|unter) (\\d{1,3})(?: (?:leute|personen|freunde|mann))?(?: auf)?$`, 'i'), (m) => shared(value(m[1]), Number(m[2]))],
   [/^teile? durch (\d+(?:,\d+)?) die (\d+(?:,\d+)?)$/i, (m) => (value(m[1]) ? `${(value(m[2]) / value(m[1])).toLocaleString('de-DE', { maximumFractionDigits: 2 })}.` : null)],

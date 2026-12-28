@@ -15,11 +15,12 @@ const degrees = (n: number): string => `${Math.round(n)} Grad`;
 export type Asked = { place: string; day: Date; part: number | null; about: 'rain' | 'clothes' | 'sunrise' | 'sunset' | 'wind' | 'grill' | 'all' };
 
 /** What of the weather a sentence asks for. */
+const HOLIDAYS: [RegExp, string][] = [[/\ban silvester\b/i, 'am 31.12.'], [/\ban neujahr\b/i, 'am 1.1.'], [/\b(?:an|am) (?:heiligabend|weihnachten|heiligen abend)\b/i, 'am 24.12.']];
 export function skyAsked(said: string, place: string, now: Date): Asked {
   const about = /sonnenaufgang|geht (?:heute |morgen )?die sonne auf/i.test(said) ? 'sunrise' : /sonnenuntergang|geht (?:heute |morgen )?die sonne unter|wird es .{0,12}dunkel/i.test(said) ? 'sunset' : /wind/i.test(said) ? 'wind' : /grillen/i.test(said) ? 'grill'
     : /schirm/i.test(said) || /regne(?:t|n)/i.test(said) ? 'rain' : /jacke|anziehen|mütze/i.test(said) ? 'clothes' : 'all';
   const part = PARTS.find(([shape]) => shape.test(said))?.[1] ?? null;
-  const when = findWhen(`${said.replace(/\bwochenende\b/i, 'Samstag')} um 23:59`, now)?.at ?? now;
+  const when = findWhen(`${HOLIDAYS.reduce((text, [shape, day]) => text.replace(shape, day), said).replace(/\bwochenende\b/i, 'Samstag')} um 23:59`, now)?.at ?? now;
   return { place, day: when, part, about };
 }
 

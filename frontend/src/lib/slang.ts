@@ -20,6 +20,7 @@ const WORDS: [RegExp, string][] = [
   [/(\d) ?(?:sek|sec)(?:\.)?(?!\p{L})/giu, '$1 Sekunden'],
   [/(\d) ?(?:std|h)(?:\.)?(?![\p{L}/])/giu, '$1 Stunden'],
   [/(?<!\p{L})(?:is|iss)(?= )/giu, 'ist'],
+  [/(?<!\p{L})hab(?= ich(?!\p{L}))/giu, 'habe'],
   [/(?<!\p{L})(?:nich|net|ned)(?!\p{L})/giu, 'nicht'],
 ];
 const SHAPES: [RegExp, string][] = [
@@ -34,6 +35,11 @@ const SHAPES: [RegExp, string][] = [
   [/^(youtube|whatsapp|insta|instagram|tiktok|spotify|snapchat|snap|maps|netflix|telegram|discord|safari) (?:auf|öffnen|aufmachen|starten)([.!?]*)$/i, 'öffne $1$2'],
   [/^(?:geh(?:e)?|gehen) (?:mal )?in die (?:iphone-?)?einstellungen([.!?]*)$/i, 'öffne einstellungen$1'],
   [/^(?:handy|iphone) (lauter|leiser)([.!?]*)$/i, 'mach $1$2'],
+  [/^(.{3,40}?) (?:auf)?wecken( bitte)?([.!?]*)$/i, 'weck mich $1$3'],
+  [/^ich (?:will|möchte|muss) (.{3,40}?) geweckt werden([.!?]*)$/i, 'weck mich $1$2'],
+  [/^lass mich bis (.{1,30}?) (?:pennen|schlafen)([.!?]*)$/i, 'weck mich um $1$2'],
+  [/^ich (?:mach|mache|leg|lege|will|nehme) (?:mich |jetzt |mal |kurz )*(?:ein(?:en)? )?(?:nickerchen|powernap|mittagsschlaf|schläfchen),? (?:für |von )?(.{4,30}?)([.!?]*)$/i, 'weck mich in $1$2'],
+  [/^(?:setze?|mache?|starte?|stelle?) (?:mir )?(?:einen )?countdown (?:auf|von|für|mit) /i, 'timer auf '],
   [/^was geht (?:ab )?in der welt/i, 'was gibt es neues'],
   [/^in ((?:\d+|\p{L}+) (?:sekunden?|minuten?|stunden?)) (?:an )?(?!ist\b|bin\b|sind\b|wird\b|kommt?\b|hab|geh|muss|soll|will|kann)(\S.{2,80} \p{L}+en|\p{L}{3,30})([.!?]*)$/iu, 'erinnere mich in $1 an $2$3'],
   [/^(?:was|hä)([.!?]*)$/i, 'wie bitte$1'],

@@ -13,9 +13,11 @@ const ON = [
 const NEXT = /^(?:(?:wann|was) ist mein(?:en)? nächster termin|mein nächster termin|nächster termin|was steht als nächstes an)$/i;
 const LOCKED = 'Deinen Kalender darf ich noch nicht lesen. Erlaube es in den Einstellungen unter Reaper.';
 
-export type DayAsked = 'next' | Date;
+const WEEK = /^(?:(?:zeige?|sage?|lies)(?: mir)? )?(?:alle )?(?:meine )?termine (?:für |in )?(?:diese|dieser|der|die nächste|nächste)(?:r|n)? (?:woche|sieben tage)$|^(?:was (?:steht|habe ich|ist)|welche termine habe ich) (?:diese|in dieser|die) woche(?: (?:an|vor|los|so))*$/i;
+export type DayAsked = 'next' | 'week' | Date;
 export function dayAsked(text: string, now: Date): DayAsked | null {
   if (NEXT.test(text)) return 'next';
+  if (WEEK.test(text)) return 'week';
   const word = ON.map((shape) => text.match(shape)?.[1]).find(Boolean);
   return word ? findWhen(`${word} um 23:59`, now)?.at ?? null : null;
 }
@@ -29,10 +31,11 @@ const entry = (line: string): string => {
 };
 
 export async function daySaid(asked: DayAsked): Promise<string> {
-  const day = asked === 'next' ? 'week' : `${asked.getFullYear()}-${two(asked.getMonth() + 1)}-${two(asked.getDate())}`;
+  const day = asked === 'next' || asked === 'week' ? 'week' : `${asked.getFullYear()}-${two(asked.getMonth() + 1)}-${two(asked.getDate())}`;
   try {
     const { items } = await invoke<{ items: string[] }>('plugin:reapercommand|agenda', { day });
     if (asked === 'next') return items.length ? `Als Nächstes ${entry(items[0])}.` : 'In den nächsten sieben Tagen steht nichts an.';
+    if (asked === 'week') return items.length ? `In den nächsten sieben Tagen: ${items.map(entry).join(', ')}.` : 'In den nächsten sieben Tagen steht nichts an.';
     const when = onDay(asked).replace(/ \d{4}$/, '').replace(/^a/, 'A');
     return items.length ? `${when}: ${items.map(entry).join(', ')}.` : `${when} hast du nichts vor.`;
   } catch (e) {
