@@ -12,11 +12,11 @@ const sky = (code: number): string => SKY[code] ?? 'gemischt';
 const clock = (iso: string | undefined): string => iso?.match(/T0?(\d+:\d\d)/)?.[1] ?? '';
 const degrees = (n: number): string => `${Math.round(n)} Grad`;
 
-export type Asked = { place: string; day: Date; part: number | null; about: 'rain' | 'clothes' | 'sunrise' | 'sunset' | 'all' };
+export type Asked = { place: string; day: Date; part: number | null; about: 'rain' | 'clothes' | 'sunrise' | 'sunset' | 'wind' | 'grill' | 'all' };
 
 /** What of the weather a sentence asks for. */
 export function skyAsked(said: string, place: string, now: Date): Asked {
-  const about = /sonnenaufgang|geht (?:heute |morgen )?die sonne auf/i.test(said) ? 'sunrise' : /sonnenuntergang|geht (?:heute |morgen )?die sonne unter/i.test(said) ? 'sunset'
+  const about = /sonnenaufgang|geht (?:heute |morgen )?die sonne auf/i.test(said) ? 'sunrise' : /sonnenuntergang|geht (?:heute |morgen )?die sonne unter|wird es .{0,12}dunkel/i.test(said) ? 'sunset' : /wind/i.test(said) ? 'wind' : /grillen/i.test(said) ? 'grill'
     : /schirm/i.test(said) || /regne(?:t|n)/i.test(said) ? 'rain' : /jacke|anziehen|mütze/i.test(said) ? 'clothes' : 'all';
   const part = PARTS.find(([shape]) => shape.test(said))?.[1] ?? null;
   const when = findWhen(`${said.replace(/\bwochenende\b/i, 'Samstag')} um 23:59`, now)?.at ?? now;
@@ -29,6 +29,9 @@ function clothes(low: number, rain: number): string {
 }
 
 const rainSaid = (risk: number, name: string): string => (risk >= LIKELY ? `Ja, nimm einen Schirm mit. ${name} ${risk} Prozent Regenrisiko.` : risk >= POSSIBLE ? `Vielleicht. ${name} ${risk} Prozent Regenrisiko.` : `Nein, sieht trocken aus. ${name} nur ${risk} Prozent Regenrisiko.`);
+
+const COOL = 12;
+const windy = (speed: number): string => (speed < 12 ? 'Kaum zu spüren.' : speed < 30 ? 'Ein normales Lüftchen.' : speed < 50 ? 'Ganz schön frisch.' : 'Das ist stürmisch, pass auf dich auf.');
 
 /** One part of the day, from the hours. */
 function atHour(w: Forecast, i: number, hour: number, name: string): string | null {
@@ -47,6 +50,8 @@ export function skySaid(w: Forecast, a: Asked, now: Date): string | null {
     const time = clock((a.about === 'sunrise' ? d.sunrise : d.sunset)?.[i]);
     return time ? `Die Sonne geht ${name} in ${w.name} um ${time} Uhr ${a.about === 'sunrise' ? 'auf' : 'unter'}.` : null;
   }
+  if (a.about === 'wind') return `In ${w.name} weht der Wind gerade mit ${Math.round(w.current.wind_speed_10m)} Kilometern pro Stunde. ${windy(w.current.wind_speed_10m)}`;
+  if (a.about === 'grill') return `${risk >= LIKELY ? 'Lieber nicht, es wird wohl nass.' : 'Trocken bleibt es wohl.'} ${name.charAt(0).toUpperCase()}${name.slice(1)} bis ${degrees(d.temperature_2m_max[i])}, ${risk} Prozent Regenrisiko.${d.temperature_2m_max[i] < COOL ? ' Aber zieh dich warm an.' : ''}`;
   if (a.about === 'rain') return rainSaid(risk, `In ${w.name} ${name}`);
   if (a.about === 'clothes') return clothes(d.temperature_2m_min[i], risk);
   const hour = a.part === null ? null : atHour(w, i, a.part, name);

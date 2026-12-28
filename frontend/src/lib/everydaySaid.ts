@@ -1,14 +1,30 @@
 /** What people say when they don't know the right words. Used by everydayMore.ts, before the wider rules. */
 import { wake } from './alarms';
 import type { Command } from './commands';
+import { seconds, SPAN } from './commandsDe';
 
 type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
 const hint = (text: string): (() => Command) => () => ({ action: 'hint', text });
 const [LOUDEST, QUIET] = [100, 10];
-const NAME = "(\\p{Lu}[\\p{L}'’.-]*(?: \\p{Lu}[\\p{L}'’.-]*)?)";
+const NAME = "(\\p{Lu}[\\p{L}'’.-]*(?: (?!(?:ein|eine|einen|viele|ganz|mal)\\b)\\p{Lu}[\\p{L}'’.-]*)?)";
 const FINGER = 'Tippen und wischen darf auf dem iPhone nur dein Finger. Sag mir lieber, was du haben willst, dann öffne ich es.';
 
 export const SAID: Rule[] = [
+  ['wenn ich (zu ?hause bin|(?:nach|zu) ?hause komme|daheim bin|das haus verlasse|losgehe|losfahre|rausgehe),? erinner[en]? mich (?:daran,? )?(?:an |dass ich )?(?:die |das |den )?(.{2,120}?)(?: muss)?', (m) => ({ action: 'remindplace', text: m[2], kind: /verlasse|los|raus/i.test(m[1]) ? 'leave' : 'arrive' })],
+  [`countdown (?:von |auf |für |über )?${SPAN}`, (m) => ({ action: 'timer', number: seconds(m[1]), text: '' })],
+  [`(?:schicke?|sende?|schreibe?) ${NAME} (?:mal )?(?:ein |viele |ganz viele )?(herz|herzchen|herzen|kuss|küsse|kuss-?smiley|daumen(?: hoch)?|smiley)`, (m) => ({ action: 'message', kind: 'whatsapp', who: m[1], text: /herz/i.test(m[2]) ? '❤️' : /k[uü]ss/i.test(m[2]) ? '😘' : /daumen/i.test(m[2]) ? '👍' : '😊' })],
+  [`sage? (hallo|tschüss|danke|gute nacht|guten morgen) (?:zu|an) ${NAME}`, (m) => ({ action: 'message', kind: 'whatsapp', who: m[2], text: m[1].charAt(0).toUpperCase() + m[1].slice(1) })],
+  ['(?:schreibe?|schicke?|sende?) (?:eine nachricht )?an alle(?: meine (?:kontakte|freunde))? .{2,200}', hint('Allen auf einmal schreiben lässt Apple nicht zu. Sag mir einen Namen, dann schreibe ich, und danach sag: Und Papa auch.')],
+  ['(?:wie|was ist der) (?:komme?|kürzeste|schnellste) (?:ich|weg) (?:(?:am )?(?:schnellsten|besten|einfachsten|günstigsten) )?(?:nach|zu[mr]?) (.{2,60})', (m) => ({ action: 'route', text: m[1] })],
+  ['wo kann (?:ich|man|wir) (?:hier )?(?:gut |günstig |in der nähe )*(?:eine? |einen )?(.{2,30}?) (?:essen|trinken|kaufen|bekommen|tanken)(?: gehen)?', (m) => ({ action: 'route', text: m[1] })],
+  ['gibt(?:s| es) hier (?:in der nähe |irgendwo )?(?:ein |eine |einen )(\\p{Lu}[\\p{L} -]{2,30})', (m) => ({ action: 'route', text: m[1] })],
+  ['(?:zeige?|such|suche)(?: mir)?(?: mal)? (?:ein )?(?:bild|bilder|foto|fotos) (?:von|vom) (?:(?:ein|eine|einem|einer|dem|der) )?(?!mir|uns|gestern|heute|dir)(.{2,50})', (m) => ({ action: 'web', text: `${m[1]} Bilder` })],
+  ['(?:mache?|spiele?)(?: mir)? (?:was|etwas|musik zum) (?:ruhiges|entspanntes|runterkommen)(?: an)?', () => ({ action: 'radio', text: 'chillout' })],
+  ['mache? (lauter|leiser)(?: die musik| den ton)?', (m) => ({ action: /lauter/i.test(m[1]) ? 'louder' : 'quieter' })],
+  ['(?:erkenne?|finde? (?:mal )?heraus,? (?:was|welches)|shazam)(?: das| dieses)? ?(?:lied|song|läuft|musik)?(?: da| hier)?', hint('Fremde Musik im Raum erkennt Apples Musikerkennung: Kontrollzentrum auf, dann das Shazam-Zeichen. Was auf dem Handy läuft, sage ich dir.')],
+  ['(?:mache? )?(?:shuffle|zufallswiedergabe|zufall)(?: an| ein| aus)?', hint('Zufall schaltest du in der Musik-App selbst um, da darf ich nicht dran. „Nächstes Lied“ geht.')],
+  ['wie ?viel prozent (?:akku|batterie)?(?: habe?| hat)?(?: ich| mein handy| der akku)?(?: noch)?', () => ({ action: 'battery' })],
+  ['(?:mache?|drehe?|nimm) (?:mal )?(?:ein |einen )?(tiktok|insta story|instagram story|reel|snap)(?: auf)?', (m) => ({ action: 'open', text: /tiktok/i.test(m[1]) ? 'TikTok' : /snap/i.test(m[1]) ? 'Snapchat' : 'Instagram' })],
   ['ich (?:brauche?|will|möchte|hätte gerne?) (?:einen |nen |mal )*wecker (?:für|auf|um) (.{1,60})', (m, now) => wake(m[1], now)],
   [`(?:ich (?:will|möchte|muss|würde gerne?) )(?:mal |kurz )*mit ${NAME} (?:telefonieren|sprechen|reden)`, (m) => ({ action: 'call', who: m[1], text: m[1] })],
   [`(?:schicke?|sende?|mache?) (?:mal )?(?:eine |ne )?(?:sprachnachricht|sprachmemo|voice) (?:an|für) ${NAME}`, (m) => ({ action: 'call', kind: 'chat', who: m[1], text: m[1] })],

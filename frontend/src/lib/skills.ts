@@ -42,12 +42,12 @@ export type Want = { kind: 'weather' | 'news' | 'web' | 'briefing' | 'agenda' | 
 /** The same in German: "Wie wird das Wetter in Berlin?", "Nachrichten über Tesla", "Such nach …". */
 function wantsGerman(text: string): Want | null {
   if (/^wie wird es (?:heute|morgen|übermorgen|am wochenende)$/i.test(text)) return { kind: 'weather', query: '' };
-  if (/\b(?:wetter|gewitter|unwetter|wettervorhersage|regnet es|wird es regnen|schneit es|(?:regen|brauche ich .{0,30})schirm|regenjacke|brauche ich .{0,20}(?:jacke|mütze)|was soll ich .{0,20}anziehen|sonnen(?:auf|unter)gang|geht .{0,8}die sonne (?:auf|unter)|(?:wird|soll) es .{0,30}(?:regnen|schneien|gewittern)|scheint .{0,12}die sonne|wie (?:warm|kalt|heiß) (?:ist|wird) es|(?:wird|bleibt) es .{0,40}(?:schön|sonnig|warm|kalt|heiß|windig|trocken|nass))\b/i.test(text)) {
+  if (/\b(?:wetter|gewitter|wie (?:stark|windig) (?:ist|weht) (?:es|der wind)|ist es .{0,12}windig|wird es .{0,12}dunkel|(?:kann|können) (?:ich|wir) .{0,20}grillen|unwetter|wettervorhersage|regnet es|wird es regnen|schneit es|(?:regen|brauche ich .{0,30})schirm|regenjacke|brauche ich .{0,20}(?:jacke|mütze)|was soll ich .{0,20}anziehen|sonnen(?:auf|unter)gang|geht .{0,8}die sonne (?:auf|unter)|(?:wird|soll) es .{0,30}(?:regnen|schneien|gewittern)|scheint .{0,12}die sonne|wie (?:warm|kalt|heiß) (?:ist|wird) es|(?:wird|bleibt) es .{0,40}(?:schön|sonnig|warm|kalt|heiß|windig|trocken|nass))\b/i.test(text)) {
     const place = text.match(/\b(?:in|für) (?!(?:der|den|dem|die|heute|morgen)\b)([\p{L}\p{M} .'-]{2,50}?)(?= (?:heute|morgen|übermorgen|jetzt|gerade|am (?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|wochenende))\b|$)/iu);
     return { kind: 'weather', query: place ? place[1].trim() : '' };
   }
   if (/^was (?:gibt(?:['’]?s| es) (?:heute )?neues|ist (?:(?:heute |gerade )?(?:in der welt |in deutschland )(?:los|passiert)|heute (?:los|passiert)))(?: in der welt| heute)*$/i.test(text)) return { kind: 'news', query: '' };
-  const about = text.match(/^was gibt(?:['’]?s| es) (?:heute |gerade )?neues (?:in|aus|von|über|zu|bei) (?:der |dem |den )?(?!(?:welt|nachrichten|news|stadt)$)(.{2,60})$/i);
+  const about = text.match(/^was gibt(?:['’]?s| es) (?:heute |gerade )?neues (?:in|aus|von|über|zu|bei) (?!(?:(?:der|dem|den) )?(?:welt|nachrichten|news|stadt)$)(?:der |dem |den )?(.{2,60})$/i);
   if (about) return { kind: 'news', query: about[1] };
   if (/\b(?:nachrichten|schlagzeilen)\b/i.test(text)) return { kind: 'news', query: text.match(/\b(?:nachrichten|schlagzeilen) (?:über|zu|von|aus) (.{2,80})$/i)?.[1] ?? '' };
   const search = text.match(/^(?:such(?:e)?(?: (?:(?:im|bei|auf|mit) (?:internet|netz|web|google)))?(?: nach)?|google) (.{2,150})$/i);

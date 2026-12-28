@@ -18,7 +18,8 @@ const german = (n: number): string => n.toLocaleString('de-DE', { maximumFractio
 export type Money = { kind: 'rate'; query: string; amount: number; from: Named; to: Named } | { kind: 'coin'; query: string; amount: number; coin: Named };
 
 export function moneyAsked(text: string): Money | null {
-  const m = text.replace(/^wie ?viele? (\p{L}+) sind (\d[\d.,]*|ein(?:en)?) (\p{L}+)$/iu, '$2 $3 in $1').match(CHANGE);
+  const pair = text.match(/^(?:wie (?:ist|steht|hoch ist) )?(?:der |gerade )*(\p{L}+)[ /-]+(?:zu[mr]? )?(\p{L}+)[- ]?(?:wechsel)?kurs(?: gerade| heute| aktuell)*$/iu);
+  const m = (pair ? `1 ${pair[1]} in ${pair[2]}` : text).replace(/^wie ?viele? (\p{L}+) sind (\d[\d.,]*|ein(?:en)?) (\p{L}+)$/iu, '$2 $3 in $1').match(CHANGE);
   if (m) {
     const amount = amountOf(m[1]);
     const [from, to, coin] = [find(CODES, m[2]), find(CODES, m[3]), find(COINS, m[2])];

@@ -52,7 +52,7 @@ const ASKS: [RegExp, Move, string][] = [
   [/^(?:lach|lache|lach mich aus|kannst du lachen|lach böse)$/i, 'laugh', 'Ha, ha, ha, ha!'],
   [/^(?:tanze?|tanze? für mich|kannst du tanzen|beweg dich|zeig (?:mir )?deine moves)$/i, 'dance', 'Schau zu und lern.'],
   [/^(?:dreh dich(?: um)?|schau weg|guck weg)$/i, 'lookaway', 'Ich habe nichts gesehen.'],
-  [/^(?:knurre?|brüll(?:e)?|erschreck mich|mach (?:mir )?angst|sei gruselig|schrei(?:e)?)$/i, 'growl', 'Ich bin schon hinter dir.'],
+  [/^(?:knurre?|brüll(?:e)?|erschreck mich|mach (?:mir )?angst|sei gruselig|schrei(?:e)?|zeig (?:mir )?(?:mal )?(?:deine )?zähne)$/i, 'growl', 'Ich bin schon hinter dir.'],
 ];
 
 export type Face = { said: string; move?: Move; tint?: Tint };

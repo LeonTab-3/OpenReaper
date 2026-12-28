@@ -10,6 +10,7 @@ const BETWEEN = /\s*,\s*(?:und\s+)?|\s+und\s+/i;
 const HOW_MANY = '(?:zwei|drei|vier|fünf|sechs|mehrere|[2-6]) ';
 const ALARMS = new RegExp(`^(?:(?:(?:stell|mach|setz)e? )?(?:mir )?(?:bitte )?(?:einen |den |${HOW_MANY})?wecker|weck(?:e)? mich)(?: bitte)? (.+)$`, 'i');
 const TIMERS = new RegExp(`^(?:(?:stell|mach|starte?|setz)e? )?(?:mir )?(?:einen |${HOW_MANY})?timer (?:auf |für |von )?${SPAN}((?:(?:,| und)(?: noch)?(?: einen| den)?(?: zweiten| weiteren| anderen| dritten)?(?: timer)? (?:auf|für|von) ${SPAN})+)$`, 'iu');
+const EACH = new RegExp(`^(?:(?:stell|mach|starte?|setz)e? )?(?:mir )?(?:zwei|drei|2|3) timer,? ((?:(?:, |,? und )?(?:den |der )?(?:einen|einer|ersten?|zweiten?|dritten?|anderen?) (?:auf|für|von) ${SPAN})+)$`, 'iu');
 const TWICE = /^erinner(?:e)? mich (.{3,30}?) und (.{3,30}?) ((?:an|ans|daran) .{2,200})$/i;
 const ALL_OFF = /^(?:mach|schalt(?:e)?) (?:bitte )?alles (?:aus|ab)$/i;
 const HOURLY = /^erinner(?:e)? mich (?:jede stunde|stündlich|alle (\d|\p{L}+) stunden)(?: von (\d{1,2})(?: uhr)? bis (\d{1,2})(?: uhr)?)? (?:daran,? )?(?:an|ans|dass|zu|zum) (.{2,200}?)(?: von (\d{1,2})(?: uhr)? bis (\d{1,2})(?: uhr)?)?$/iu;
@@ -27,8 +28,14 @@ function alarms(times: string, now: Date): Command[] | null {
   return all([wake(first.replace(/^(?:auf|für) /i, 'um '), now) ?? wake(time(first), now), ...more.map((part) => (/^(?:um |auf |für )?(?:\d|halb|viertel|\p{L}+$|\p{L}+ uhr)/iu.test(part) ? wake(time(part), now) : null))]);
 }
 
+const SPANS = new RegExp(`(?:auf|für|von) ${SPAN}`, 'giu');
+/** "einen auf 5 und einen auf 10 Minuten": the unit at the end counts for both. */
+const sameUnit = (text: string): string => {
+  const unit = text.match(/(sekunden?|minuten?|stunden?)$/i)?.[1];
+  return unit ? text.replace(/((?:auf|für|von) (?:\d+|\p{L}+))(?=,? und |, )/giu, `$1 ${unit}`) : text;
+};
 function timers(m: RegExpMatchArray): Command[] | null {
-  const spans = [m[1], ...[...m[2].matchAll(new RegExp(`(?:auf|für|von) ${SPAN}`, 'giu'))].map((x) => x[1])];
+  const spans = [m[1], ...[...m[2].matchAll(SPANS)].map((x) => x[1])];
   return all(spans.map((span) => ({ action: 'timer', number: seconds(span), text: '' })));
 }
 
@@ -51,9 +58,10 @@ export function several(said: string, now = new Date()): Command[] | null {
   if (ALL_OFF.test(text)) return [{ action: 'pause' }, { action: 'torch', number: 0 }].map(german);
   const alarm = text.match(ALARMS);
   const timer = text.match(TIMERS);
+  const each = sameUnit(text).match(EACH);
   const two = text.match(TWICE);
   const often = text.match(HOURLY);
-  const found = (alarm && alarms(alarm[1], now)) || (timer && timers(timer)) || (two && twice(two, now)) || (often && hourly(often));
+  const found = (alarm && alarms(alarm[1], now)) || (timer && timers(timer)) || (each && all([...each[1].matchAll(SPANS)].map((x) => ({ action: 'timer', number: seconds(x[1]), text: '' })))) || (two && twice(two, now)) || (often && hourly(often));
   return found ? found.map(german) : null;
 }
 
