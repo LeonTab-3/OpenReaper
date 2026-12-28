@@ -20,6 +20,7 @@ const ASKED_BACK: Ask[] = [
   { question: /^Wie lange\?/, answer: new RegExp(`^(?:auf |für )?(?:${SPAN}|(${NUMBER}))$`, 'iu'), whole: (_, m) => `Timer ${m[2] ? `${m[2]} Minuten` : small(m[1])}` },
   { question: /^Für welche Stadt\?|finde ich nicht\. Welche Stadt meinst du\?$/, answer: /^(?:in |für )?(\p{Lu}[\p{L}.-]+(?: (?:am |an der |im )?\p{Lu}[\p{L}.-]+){0,2})$/u, whole: (prev, m) => `${prev.replace(/ in \p{Lu}[\p{L} .-]+$/u, '')} in ${m[1]}` },
   { question: /^Woran soll ich dich erinnern/, answer: /^(.{4,150})$/, whole: (_, m) => `Erinner mich ${/(?<!\p{L})(?:an|ans|dass|daran|zu)(?!\p{L})/iu.test(m[1]) ? small(m[1]) : `an ${m[1]}`}` },
+  { question: /^Wohin willst du\?/, answer: /^(?:nach |zum |zur )?(\p{Lu}[\p{L} .-]{1,50})$/u, whole: (_, m) => `Mit der Bahn nach ${m[1]}` },
   { question: /^Wohin\?/, answer: /^(?:(nach|zu|zum|zur|in|ins) )?(.{2,80})$/i, whole: (_, m) => `Navigiere ${(m[1] ?? 'nach').toLowerCase()} ${m[2]}` },
 ];
 

@@ -3,6 +3,7 @@ import { chain } from './chain';
 import { intent } from './intent';
 import { quick } from './quick';
 import { standard } from './slang';
+import { tip } from './tips';
 
 beforeEach(() => {
   vi.stubGlobal('navigator', { userAgent: 'ReaperIOS/2.11.0', language: 'de-DE' });
@@ -21,3 +22,7 @@ it.each([
 ])('"%s"', (said, order) => expect(does(said)).toMatchObject([order]));
 it.each([['Was ist 10% von 250€', '25'], ['Wie viel ist 20% von 50 €', '10'], ['Was sind 10 Prozent von 250 Euro', '25']])('"%s"', (said, result) => expect(quick(standard(said), true)).toContain(result));
 it('keeps signs in messages', () => expect(does('Schreib Max du kriegst 10€ und 5% Rabatt')).toMatchObject([{ text: 'Du kriegst 10€ und 5% Rabatt' }]));
+it.each([
+  ['Mach ganz leise', { action: 'volume', number: 10 }], ['Ton wieder an', { action: 'volume', number: 50 }], ['Fokus an', { action: 'shortcut', text: 'Nicht stören an' }], ['Mach meine Lieblingsmusik an', { action: 'play' }],
+])('"%s"', (said, order) => expect(does(said)).toMatchObject([order]));
+it('writes a list for a dish with the AI', () => expect(tip('Schreib mir eine Einkaufsliste für Lasagne')).toBeNull());

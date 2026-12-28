@@ -27,6 +27,11 @@ const WORDS: [RegExp, string][] = [
 /** What one buys: "Ich brauche noch Milch" is for the list, "Ich brauche noch Hilfe" is not. */
 const GOODS = '(?:milch|brot|eier|butter|käse|wasser|klopapier|toilettenpapier|nudeln|reis|mehl|zucker|kaffee|obst|äpfel|bananen|tomaten|kartoffeln|zahnpasta|shampoo|duschgel|waschmittel|spülmittel|cola|bier|chips|fleisch|hähnchen|joghurt|sahne|öl|salz|windeln|batterien)';
 const SHAPES: [RegExp, string][] = [
+  [/^(?:mach )?(?:es |das |den ton )?(?:ganz|sehr|richtig) leise([.!?]*)$/i, 'Lautstärke auf 10 Prozent$1'],
+  [/^(?:mach |schalt )?(?:den )?ton wieder an([.!?]*)$/i, 'Lautstärke auf 50 Prozent$1'],
+  [/^(?:mach |schalt )?(?:den )?fokus(?:modus)? (an|aus)([.!?]*)$/i, 'Mach nicht stören $1$2'],
+  [/^(?:mach|spiel) (?:mir )?meine (?:lieblings|eigene )(?:musik|songs?|lieder)(?: an| ab)?([.!?]*)$/i, 'Spiel Musik$1'],
+  [/^wie (?:wird|läuft|geht es) (?:der )?(bitcoin|ethereum)([.!?]*)$/i, 'Wie steht der $1$2'],
   // Numbers as the speech recognition writes them.
   [/^((?:weck|stell|mach)\p{L}* .*?|wecker )(um |auf )(?:1\/2|½) (\d{1,2})(?!\d)/iu, '$1$2halb $3'],
   [/^((?:weck\p{L}*|stell|mach|wecker)(?: (?:mich|mir|den|einen|wecker|morgen|früh))* (?:um|auf)) ([01]?\d|2[0-3])([0-5]\d)(?: uhr)?([.!?]*)$/iu, '$1 $2:$3$4'],

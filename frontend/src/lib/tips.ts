@@ -3,7 +3,7 @@
 const NOT = /\b(?:nicht|nie|niemals|kein\w*)\b/i;
 const ORDER = /^(?:bitte |mal )*(?:kannst|könntest|würdest) du\b|^(?:bitte )?(?:schicke?|sende?|schreibe?|teile?|rufe?|stelle?|mache?|setze?|erinnere?|erinner|weck|wecke|trage?|lege?|spiele?|öffne|navigiere?|bringe?|zeige?|baue?|ändere?)\b/i;
 /** Questions about these things are for the AI. */
-const ASKS = /\b(?:warum|wieso|erkläre?n?|bedeutet|geschichte|witz|gedicht|tipps?|unterschied|erzähl\w*|über|lustige\w*|nette\w*|schöne\w*)\b/i;
+const ASKS = /\beinkaufsliste für\b|\b(?:warum|wieso|erkläre?n?|bedeutet|geschichte|witz|gedicht|tipps?|unterschied|erzähl\w*|über|lustige\w*|nette\w*|schöne\w*)\b/i;
 const TIPS: [RegExp, string][] = [
   [/\b(?:stand ?ort|position)\b/i, 'Schick Max meinen Standort'],
   [/\b(?:anrufen|telefonieren|anruf|rufe?)\b/i, 'Ruf Max an'],

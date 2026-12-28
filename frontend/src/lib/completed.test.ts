@@ -15,6 +15,8 @@ it.each([
   ['Erinner mich', WHAT, 'Morgen um 5 an den Müll', 'Erinner mich morgen um 5 an den Müll'], ['Navigier mich', WHERE, 'nach Berlin', 'Navigiere nach Berlin'], ['Navigier mich', WHERE, 'Zum Bahnhof', 'Navigiere zum Bahnhof'], ['Bring mich', WHERE, 'Hamburg', 'Navigiere nach Hamburg'],
 ])('"%s", asked back, "%s" → "%s" means "%s"', (prev, reply, said, whole) => expect(completed(said, after(prev, reply))).toBe(whole));
 
+it('takes the train', () => expect(completed('nach Köln', after('Wann kommt der nächste Bus', 'Wohin willst du? Sag zum Beispiel: Mit der Bahn nach Köln.'))).toBe('Mit der Bahn nach Köln'));
+
 it('leaves every new sentence alone', () => {
   for (const said of ['Mach das Licht an', 'Egal', 'Nein', 'Wie spät ist es?', 'Spiel Musik', 'Vergiss es', 'Danke', 'Stopp']) for (const reply of [WHEN, LONG, TOWN, WHAT, WHERE]) expect(completed(said, after('Weck mich morgen', reply)), `${reply} ${said}`).toBe(said);
 });
