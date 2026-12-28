@@ -7,14 +7,14 @@ import { findWhen, type When } from './when';
 type Rule = [RegExp, (m: RegExpMatchArray, now: Date) => Command | null];
 
 const WEEK = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
-const EVERY = new RegExp(`(?<![\\p{L}])(?:jeden (tag|morgen|abend|${WEEK.join('|')})|(täglich|werktags|(?:unter|in) der woche|am wochenende|jedes wochenende))(?![\\p{L}])`, 'iu');
+const EVERY = new RegExp(`(?<![\\p{L}])(?:jeden (tag|morgen|abend|${WEEK.join('|')})|(täglich|immer(?= um \\d)|werktags|(?:jeden|jedem|an jedem) (?:werktag|wochentag|schultag|arbeitstag)|(?:unter|in) der woche|am wochenende|jedes wochenende))(?![\\p{L}])`, 'iu');
 const SECONDS_A_DAY = 86_400;
 
 /** The days as iOS counts them: 1 is Sunday. */
 function daysOf(word: string): number[] {
   const day = WEEK.indexOf(word.toLowerCase());
   if (day >= 0) return [day + 1];
-  if (/werktags|woche$/i.test(word)) return [2, 3, 4, 5, 6];
+  if (/werktag|wochentag|schultag|arbeitstag|woche$/i.test(word)) return [2, 3, 4, 5, 6];
   return /wochenende/i.test(word) ? [1, 7] : [1, 2, 3, 4, 5, 6, 7];
 }
 

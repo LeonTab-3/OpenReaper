@@ -171,3 +171,9 @@ it.each([
   expect(all(plain).length).toBeGreaterThan(0);
   expect(all(said)).toEqual(all(plain));
 });
+it.each([
+  ['Mach mal nen Timer für ne Viertelstunde', { action: 'timer', number: 900 }], ['Timer für eine halbe Stunde', { action: 'timer', number: 1800 }],
+  ['Rufst du bitte Mama an', { action: 'call', who: 'Mama' }], ['Rufst du mal Max auf WhatsApp an', { action: 'call', who: 'Max', kind: 'whatsapp' }], ['Schreibst du Max dass ich komme', { action: 'message', who: 'Max' }],
+  ['Schreib in die Notizen Milch kaufen', { action: 'todo', text: 'Milch kaufen' }], ['Öffne Instagram und TikTok', { action: 'open', text: 'Instagram' }], ['Zeig mir TikTok', { action: 'open', text: 'TikTok' }],
+  ['Weck mich morgen früh', { action: 'hint' }], ['Weck mich jeden Werktag um 6', { action: 'alarm', hour: 6, days: [2, 3, 4, 5, 6] }], ['Weck mich immer um 6', { action: 'alarm', days: [1, 2, 3, 4, 5, 6, 7] }], ['Stell mir einen Wecker', { action: 'hint' }],
+])('daily orders: "%s"', (said, order) => expect(all(said)).toMatchObject([order]));

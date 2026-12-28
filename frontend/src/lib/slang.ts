@@ -27,6 +27,9 @@ const WORDS: [RegExp, string][] = [
 /** What one buys: "Ich brauche noch Milch" is for the list, "Ich brauche noch Hilfe" is not. */
 const GOODS = '(?:milch|brot|eier|butter|käse|wasser|klopapier|toilettenpapier|nudeln|reis|mehl|zucker|kaffee|obst|äpfel|bananen|tomaten|kartoffeln|zahnpasta|shampoo|duschgel|waschmittel|spülmittel|cola|bier|chips|fleisch|hähnchen|joghurt|sahne|öl|salz|windeln|batterien)';
 const SHAPES: [RegExp, string][] = [
+  [/^(ruf|weck)st du (?:mir |bitte |mal |kurz )*(.{2,60} (?:an|um .{1,20}))\?*$/i, '$1 $2'],
+  [/^(stell|schreib|schick|öffne|erinner|navigier)e?st du (?:bitte |mal |kurz )*(?!gern|oft|auch|gerade|viel|schon|immer)(.{4,200}?)\?*$/i, '$1 $2'],
+  [/^(mach|schalte?)st du (?:bitte |mal |kurz )*(.{3,50} (?:an|aus|auf|lauter|leiser|heller|dunkler)|lauter|leiser)\?*$/i, '$1 $2'],
   // Nobody makes a pause between the greeting and the order.
   [/^(?:gute nacht|guten morgen|guten abend|moin|(?:ich )?(?:bin|gehe?) (?:jetzt |dann |mal |wieder )*(?:schlafen|pennen|ins bett|da|zurück|müde|zu ?hause|wach)),? (?:und )?(?=(?:weck|stell|mach|spiel|erinner|ruf|schreib|schalte?|öffne)\p{L}* \p{L})/iu, ''],
   [/^ruf(e?) mich (.{4,30}) zurück([.!?]*)$/i, 'Ruf$1 mich $2 an$3'],

@@ -22,7 +22,10 @@ describe('alarms and timers', () => {
     ['Erinnere mich heute Abend an den Müll', { action: 'remindon', date: '2026-12-27T19:00', text: 'Müll' }],
   ])('%s', (text, want) => expect(said(text)).toEqual({ ...want, lang: 'de' }));
 
-  it.each(['Weck mich morgen', 'Weck mich um 7 vor der Schule 3'])('does not guess a time for "%s"', (text) => expect(said(text)).toBeNull());
+  it('does not guess a time', () => {
+    expect(said('Weck mich um 7 vor der Schule 3')).toBeNull();
+    expect(said('Weck mich morgen')).toMatchObject({ action: 'hint' }); // it asks
+  });
 
   it.each([
     ['Lösch den Timer', { action: 'cancel', kind: 'timer' }], ['Mach den Wecker aus', { action: 'cancel', kind: 'alarm' }], ['Stopp den Timer', { action: 'cancel', kind: 'timer' }],

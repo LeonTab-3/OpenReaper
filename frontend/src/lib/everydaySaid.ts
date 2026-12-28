@@ -16,7 +16,14 @@ function myAddress(m: RegExpMatchArray): Command {
   return { action: 'message', kind: 'whatsapp', who: m[1], text: `Meine Adresse: ${address}` };
 }
 
+const APPS = 'instagram|insta|tiktok|whatsapp|youtube|netflix|spotify|snapchat|facebook|twitter|telegram|discord|twitch|pinterest|reddit|google maps|amazon|ebay|paypal|disney ?plus|safari|threads';
+
 export const SAID: Rule[] = [
+  [`zeige? (?:mir )?(?:mal )?(${APPS})(?: an)?`, (m) => ({ action: 'open', text: m[1] })],
+  // Only one app can be in front: the first one said.
+  [`(?:öffne|starte?) (${APPS}|kamera|fotos|kalender|notizen|mail) und (?:dann )?(?:${APPS}|kamera|fotos|kalender|notizen|mail)`, (m) => ({ action: 'open', text: m[1] })],
+  ['schreibe? (?:mir )?(?:mal )?in (?:die |meine )?notizen,? (.{2,200})', (m) => ({ action: 'todo', text: m[1] })],
+  ['weck(?:e)? mich(?: bitte)?(?: morgen(?: früh)?| früh| heute)?|(?:stelle?|mache?) (?:mir )?(?:einen |meinen |den )?wecker(?: für morgen(?: früh)?)?', hint('Um wie viel Uhr? Sag zum Beispiel: Weck mich morgen um 7.')],
   [`(?:schreibe?|schicke?|sende?) ${NAME} (?:mal )?(?:meine|unsere) (?:adresse|anschrift)`, myAddress],
   [`(?:schreibe?|schicke?|sende?) ${NAME} (?:mal )?(?:das wetter|den wetterbericht)(?: (?:von|für) (?:heute|morgen))?`, (m) => ({ action: 'hint', text: `Das Wetter kann ich nicht selbst einsetzen. Frag mich danach und sag dann: Schreib ${m[1]}, und was drinstehen soll.` })],
   ['(?:wann (?:geht|fährt|kommt) (?:der|die|ein|mein) (?:nächste[rn]? )?)?(?:nächste[rn]? )?(?:zug|bahn|ice|bus) nach (\\p{L}[\\p{L} .-]{2,40})', (m) => ({ action: 'route', kind: 'transit', text: m[1] })],
