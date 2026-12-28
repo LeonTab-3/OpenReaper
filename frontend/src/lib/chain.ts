@@ -25,6 +25,9 @@ const TO_OTHERS = new Set(['message', 'letterat', 'dictate', 'sendplace', 'copy'
 /** "Reaper, mach …": the name with its comma is no order of its own. */
 const NAME = /^\s*(?:(?:hey|hi|hallo|ok|okay)[\s,]+)?(?:reaper|jarvis)[\s,.!]+/iu;
 
+/** "Mach das Licht an und die Musik lauter": the verb counts for both. */
+const SHARES_VERB = /^(?:bitte )?(?:mach|stell|schalt)/i;
+
 function apart(said: string): string[] {
   const shared = said.trim().match(SHARED);
   return shared ? shared[2].split(/, | und | and /i).map((name) => `${name} ${shared[3]}`) : said.replace(NAME, '').split(NEXT).filter(Boolean);
@@ -35,6 +38,9 @@ const WRITE_TWICE = /^((?:schreib|schick|sag|frag)e? .{6,}?),? und (?:dann |dana
 const WRITE_THEN_CALL = /^(.{8,}?),? und (?:dann |danach )?([Rr]ufe? (?:dann |danach )?(\p{Lu}[\p{L}'’.-]*(?: \p{Lu}[\p{L}'’.-]*)?) an)$/u;
 /** "Schreib Mama … und ruf sie dann an" */
 const WRITE_THEN_CALL_THEM = /^(.{8,}?),? und (?:dann |danach )?rufe? (?:sie|ihn)(?: dann| danach)? an$/iu;
+/** "Schreib Mama … und stell einen Timer": what stays in Reaper is done first. Light or music could be meant for her. */
+const WRITE_THEN_ORDER = /^((?:schreib|schick|sag|frag)e? .{6,}?),? und (?:dann |danach )?((?:stell|weck|erinner|setz|mach)\p{L}* .{4,})$/iu;
+const QUIET = new Set(['timer', 'alarm', 'remindat', 'remindon', 'remindin', 'every', 'todo']);
 /** Two orders for two people. Only one can leave the app, and the other must not end up in the message. */
 function twoPeople(said: string, now: Date): Command[] | null {
   const text = said.replace(NAME, '').replace(/[\s.!?]+$/, '');
@@ -45,6 +51,10 @@ function twoPeople(said: string, now: Date): Command[] | null {
   const twice = text.match(WRITE_TWICE);
   const one = twice && (parseCommand(twice[1], false, now) ?? intent(twice[1], now));
   if (twice && one?.action === 'message' && one.who && intent(twice[2], now)?.action === 'message') return [hint(`Erst die eine Nachricht. Danach sag: ${twice[2].charAt(0).toUpperCase()}${twice[2].slice(1)}.`), one];
+  const then = text.match(WRITE_THEN_ORDER);
+  const quiet = then && (parseCommand(then[2], false, now) ?? intent(then[2], now));
+  const note = quiet && QUIET.has(quiet.action) ? (parseCommand(then[1], false, now) ?? intent(then[1], now)) : null;
+  if (quiet && note?.action === 'message') return [quiet, note];
   const both = text.match(WRITE_THEN_CALL) ?? text.match(WRITE_THEN_CALL_THEM);
   const letter = both && (parseCommand(both[1], false, now) ?? intent(both[1], now));
   return both && letter?.action === 'message' ? [hint(`Erst die Nachricht. Danach sag: Ruf ${both[3] ?? letter.who ?? 'an'} an.`), letter] : null;
@@ -66,7 +76,7 @@ export function chain(said: string, now = new Date(), linked = false): Command[]
   if (linked || !(onIos() || onAndroid()) || (whole && OWN_WORDS.has(whole.action))) return whole && [whole];
   if (!whole && OWN_WORDS.has(intent(said, now)?.action ?? '')) return null; // the whole sentence is one message
   const parts = apart(said);
-  const each = parts.length > 1 && parts.length <= MOST ? parts.map((part) => parseCommand(part, false, now) ?? intent(part, now)) : [];
+  const each = parts.length > 1 && parts.length <= MOST ? parts.map((part) => parseCommand(part, false, now) ?? intent(part, now) ?? (SHARES_VERB.test(parts[0]) && !ORDERS.test(part) ? parseCommand(`mach ${part}`, false, now) : null)) : [];
   const lost = each.length ? parts.find((part, i) => !each[i] && ORDERS.test(part)) : undefined;
   if (whole && lost && each[0]?.action === whole.action) return [each[0], { action: 'hint', text: `„${lost}“ habe ich nicht verstanden.`, lang: 'de' }];
   const ask = parts[parts.length - 1];

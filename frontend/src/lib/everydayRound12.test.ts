@@ -53,3 +53,26 @@ it('writes a joke or something nice', () => {
   expect(all('Schreib Max was Nettes')[0]?.text).not.toContain('Nettes');
 });
 it.each(['Erinner mich morgen um 8 an die Schule', 'Erinner mich in 10 Minuten an den Ofen'])('%s keeps its time', (text) => expect(all(text)[0]?.action).toMatch(/^remind/));
+it.each([
+  ['Mach das Licht an und die Musik lauter', [{ action: 'torch', number: 1 }, { action: 'louder' }]],
+  ['Schreib Mama dass ich später komme und stell einen Timer auf 20 Minuten', [{ action: 'timer', number: 1200 }, { action: 'message', who: 'Mama', text: 'Ich komme später' }]],
+  ['Schreib Max ich komme um 5 und erinner mich um 4 an die Tasche', [{ action: 'remindat', hour: 4, text: 'die Tasche' }, { action: 'message', who: 'Max', text: 'Ich komme um 5' }]],
+  ['Erinner mich um 5 ans Einkaufen', [{ action: 'remindat', text: 'Einkaufen' }]],
+  ['Erinner mich Montag und Mittwoch um 17 Uhr ans Training', [{ date: '2027-01-04T17:00', text: 'Training' }, { date: '2026-12-30T17:00', text: 'Training' }]],
+  ['Ruf Mama an und danach Papa', [{ action: 'call', who: 'Mama und Papa' }]],
+  ['Ey digga mach ma Musik an alter', [{ action: 'play' }]],
+  ['Kannst du mir bitte vielleicht mal einen Wecker für 7 stellen', [{ action: 'alarm', hour: 7 }]],
+  ['Ich hätte gern einen Timer von 5 Minuten', [{ action: 'timer', number: 300 }]],
+  ['Könntest du eventuell Max anrufen', [{ action: 'call', who: 'Max' }]],
+  ['Ähm mach mal ähm die Taschenlampe an', [{ action: 'torch', number: 1 }]],
+  ['Also ich wollte fragen ob du mir den Wecker auf 8 stellen kannst', [{ action: 'alarm', hour: 8 }]],
+  ['Warte nein mach den Wecker auf 9', [{ action: 'alarm', hour: 9 }]],
+  ['Timer 3 min 30', [{ action: 'timer', number: 210 }]],
+  ['Timer stoppen', [{ action: 'cancel', kind: 'timer' }]],
+])('%s', (text, wanted) => expect(all(text)).toMatchObject(wanted));
+it('the small words of a talk', () => {
+  expect(standard('Yo wie spät hammas')).toBe('wie spät ist es');
+  expect(instant(standard('Stoppuhr starten'), 'Boss')).not.toBeNull();
+  expect(standard('Schreib Max so ist das also')).toBe('Schreib Max so ist das also');
+  expect(standard('Also das ist ja krass')).toBe('Also das ist ja krass');
+});

@@ -78,6 +78,13 @@ const SHAPES: [RegExp, string][] = [
   [/^diktiere? (?:mir )?eine notiz([.!?]*)$/i, 'neue notiz$1'],
   [/^habe? (?=(?:die |das |den )?\p{L}+ (?:schon )?(?:gekauft|eingekauft|besorgt)[.!?]*$)/iu, 'ich habe '],
   [/^(?:wo (?:ist|sind|liegt)|finde?|suche?) meine? (?:handy|iphone|ipad|airpods|apple watch|airtag|kopfhörer|uhr|schlüssel mit airtag)([.!?]*)$/i, 'öffne Wo ist$1'],
+  [/^(rufe? .{2,40}?) an und (?:dann |danach )*(?:(?:die|den|meinen?|meine) )?(\p{L}+)(?: an)?([.!?]*)$/iu, '$1 und $2 an$3'],
+  [/^(erinner\p{L}* .{2,}?) ans (?=\p{L})/iu, '$1 an '],
+  [/^(?:ich hätte (?:gern|gerne)|ich brauche?|ich will|ich möchte) (?:einen )?timer (?:von|auf|für|über) /i, 'timer auf '],
+  [/^((?:mach |stell )?(?:mir )?(?:einen )?timer (?:auf |für |von )?\d{1,2} minuten?) (?:und )?(\d{1,2})([.!?]*)$/i, '$1 $2 Sekunden$3'],
+  [/^timer (?:stoppen|stopp|beenden|löschen|abbrechen|ausschalten|aus)([.!?]*)$/i, 'lösch den timer$1'],
+  [/^stoppuhr (?:starten|start|an|los)([.!?]*)$/i, 'starte die stoppuhr$1'],
+  [/^wie spät (?:hammas|ham wirs|haben wir es|isses|is es)([.!?]*)$/i, 'wie spät ist es$1'],
   [/^(?:mein )?bmi (?:bei|mit|von) (\d{3} ?cm|\d,\d+ ?m|\d{3}) (?:und|bei|,) (\d{2,3}) ?(?:kilo|kg)([.!?]*)$/i, 'bmi mit $2 kg und $1$3'],
   [/^(?:binär|binärzahl) (?:von|für) (\d+)([.!?]*)$/i, '$1 in binär$2'],
   [/^(?:römische zahl|römisch) (?:von |für )?(\d+)([.!?]*)$/i, '$1 in römisch$2'],
@@ -90,9 +97,18 @@ const SHAPES: [RegExp, string][] = [
 
 const tidied = (text: string, rules: [RegExp, string][]): string => rules.reduce((now, [shape, plain]) => now.replace(shape, plain), text);
 
+const VERBS = '(?:mach|stell|spiel|ruf|schreib|schick|öffne|schalt|erinner|weck|such|setz|zeig|starte?|stopp|lösch|sag|kannst|könntest|wie|was|wann|wer|wo)\\p{L}*(?!\\p{L})';
+/** What comes out before the sentence does: "Ähm, warte, nein, …". Only when an order or a question follows. */
+const START_UP = new RegExp(`^(?:(?:ja|also|so|ey|yo|warte|moment|nein|nee|ne|gut|okay|${ANY_PAL})[\\s,]+)+(?=${VERBS})`, 'iu');
+/** "Ey digga, mach Musik an, alter": with one at the start, the last word is no "old". */
+const BOTH_ENDS = new RegExp(`^((?:ey |yo |hey )?${ANY_PAL}[\\s,].+?)[\\s,]+${ANY_PAL}[.!?]*$`, 'iu');
+const HUMMED = /(?:^|(?<=\s))(?:ähm+|äh+|öhm?|hm+)[,.]?\s+/giu;
+const POLITE = /^((?:kannst|könntest|würdest) du (?:mir |uns )?)(?:(?:bitte|vielleicht|eventuell|mal|kurz|schnell|eben|ganz) )+/i;
+const ROUNDABOUT = /^(?:also )?ich wollte (?:dich |nur |mal |kurz )*fragen,? ob du (.{4,120}) (?:kannst|könntest)([.!?]*)$/i;
+
 export function standard(said: string): string {
   const name = said.match(CALLED)?.[0] ?? '';
-  const text = said.slice(name.length).trim();
+  const text = said.slice(name.length).trim().replace(HUMMED, '').replace(ROUNDABOUT, 'kannst du $1$2').replace(BOTH_ENDS, '$1').replace(START_UP, '').replace(POLITE, '$1');
   if (!text) return said;
   if (FOR_OTHERS.test(text)) return name + text.replace(DROPPED, '$1$2e');
   return name + tidied(tidied(text, WORDS), SHAPES);

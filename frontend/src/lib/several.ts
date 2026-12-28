@@ -40,7 +40,8 @@ function timers(m: RegExpMatchArray): Command[] | null {
 }
 
 function twice(m: RegExpMatchArray, now: Date): Command[] | null {
-  const found = all([m[1], m[2]].map((when) => parseCommand(`erinnere mich ${when} ${m[3]}`, false, now)));
+  const clock = / um /i.test(m[1]) ? '' : (m[2].match(/ um .+$/i)?.[0] ?? ''); // "Montag und Mittwoch um 5"
+  const found = all([m[1] + clock, m[2]].map((when) => parseCommand(`erinnere mich ${when} ${m[3]}`, false, now)));
   return found?.every((c) => /^remind(?:on|at|in)$/.test(c.action) && c.text === found[0].text) ? found : null;
 }
 
