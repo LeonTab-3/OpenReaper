@@ -38,7 +38,7 @@ describe('orders', () => {
 it('answers by himself', () => {
   expect(instant('Rechne 19 Prozent Mehrwertsteuer auf 100 Euro', '')?.text).toBe('19 Euro Mehrwertsteuer, zusammen 119 Euro.');
   expect(instant('Wie viel Mehrwertsteuer ist in 119 Euro', '')?.text).toBe('Bei 19 Prozent stecken 19 Euro Mehrwertsteuer drin, netto sind es 100 Euro.');
-  for (const text of ['Mach mir einen Witz', 'Noch einer', 'Magst du mich', 'Hast du Hunger', 'Wer ist dein Boss', 'Wer ist LeonTabasco', 'Geh weg', 'Komm zurück', 'Was denkst du']) expect(instant(text, 'Boss')?.text, text).toBeTruthy();
+  for (const text of ['Mach mir einen Witz', 'Noch einer', 'Magst du mich', 'Hast du Hunger', 'Wer ist dein Boss', 'Wer ist Leon Tabasco', 'Geh weg', 'Komm zurück', 'Was denkst du']) expect(instant(text, 'Boss')?.text, text).toBeTruthy();
 });
 it('looks holidays up, opens the last project, repeats itself', () => {
   expect(wants('Wann sind Ferien in Bayern')?.kind).toBe('web');

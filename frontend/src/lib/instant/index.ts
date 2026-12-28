@@ -18,6 +18,7 @@ import { news } from './news';
 import { notes } from './notes';
 import { digits, numbers } from './numbers';
 import { offered } from './offers';
+import { owner } from './owner';
 import { parked } from './parked';
 import { phrases } from './phrases';
 import { play } from './play';
@@ -37,6 +38,8 @@ export type { Told } from './asked';
 export function instant(said: string, boss: string): Told | null {
   const serious = emergency(said);
   if (serious) return { text: serious };
+  const whose = owner(said);
+  if (whose) return { text: whose };
   const left = notDoing(said);
   if (left) return { text: left };
   const drawn = code(said);

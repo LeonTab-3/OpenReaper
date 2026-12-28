@@ -75,7 +75,7 @@ it('thinks in German and stays Reaper', () => {
   expect(systemPrompt(s)).toMatch(/^Du heißt Reaper[\s\S]*Antworte immer auf Deutsch[\s\S]*„Boss“/);
   expect(personaExample(s)[1].content).toMatch(/^Ich bin Reaper, Boss/);
   expect(systemPrompt({ ...s, lang: 'en-US' })).toMatch(/^Your name is Reaper/);
-  expect(cleanForSpeech('Ich bin **ein großes Sprachmodell**, gebaut von meinem Schöpfer.')).toBe('Ich bin ein großes Sprachmodell, gebaut von LeonTabasco.'.replace('ein großes Sprachmodell', 'eine künstliche Intelligenz'));
+  expect(cleanForSpeech('Ich bin **ein großes Sprachmodell**, gebaut von meinem Schöpfer.')).toBe('Ich bin ein großes Sprachmodell, gebaut von Leon Tabasco.'.replace('ein großes Sprachmodell', 'eine künstliche Intelligenz'));
 });
 
 it('says what went wrong in German', () => {

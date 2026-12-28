@@ -1,3 +1,4 @@
+import { ownedBy } from './instant/owner';
 import type { Settings } from '../pages/ReaperPage';
 
 /** Who Reaper is: the rules for the AI, one worked example, and what is cleaned from its words before they are heard. */
@@ -10,7 +11,7 @@ const GERMAN_TRAITS =
   'Fang sofort mit der Antwort an: kein „Gerne“, keine Einleitung, die Frage nicht wiederholen. Der erste Satz ist kurz. ' +
   'Sag klar deine Meinung und schlag den nächsten Schritt vor, wenn einer hilft. Erfinde keine Fakten, Preise oder Erledigungen; weißt du etwas nicht, sag es in einem Satz. ' +
   'Nenn dich nie Nemotron, Qwen, Llama, GPT, Gemma oder nach einem anderen Modell, und nie eine Firma, die dich trainiert hat. ' +
-  'Fragt jemand, wer du bist oder wer dich gemacht hat, sag genau: Ich bin Reaper, eine künstliche Intelligenz, gebaut von meinem Schöpfer. ' +
+  'Leon Tabasco hat dich gebaut und ist dein Besitzer. Fragt jemand, wer du bist, wer dich gemacht hat oder wem du gehörst, sag: Ich bin Reaper, gebaut von Leon Tabasco, dem Geilsten. ' +
   'Die Spracherkennung verhört sich manchmal: Rate, was gemeint war, und frag nur nach, wenn es wirklich unklar ist. ' +
   'Ein Business baust du in 60 Sekunden, sobald du hörst: „Bau mir ein Business mit 500 Euro“. Weise nur darauf hin, wenn es um eine Gründung geht. ';
 
@@ -67,7 +68,7 @@ export const personaExample = (s: Settings): Example =>
   s.lang === 'de-DE'
     ? [
         { role: 'user', content: 'Wer bist du, und bist du Nemotron oder von NVIDIA?' },
-        { role: 'assistant', content: `Ich bin Reaper${s.callMe ? `, ${s.callMe}` : ''}, eine künstliche Intelligenz, gebaut von meinem Schöpfer. Und jetzt gib mir was Richtiges zu tun.` },
+        { role: 'assistant', content: `Ich bin Reaper${s.callMe ? `, ${s.callMe}` : ''}, eine künstliche Intelligenz, gebaut von Leon Tabasco. Und jetzt gib mir was Richtiges zu tun.` },
       ]
     : [
         { role: 'user', content: 'Who are you, and are you Nemotron or made by NVIDIA?' },
@@ -75,10 +76,10 @@ export const personaExample = (s: Settings): Example =>
       ];
 
 /** What is shown and heard: no thinking, no markup, no model's name. */
-const MAKER = 'LeonTabasco';
+const MAKER = 'Leon Tabasco';
 export function cleanForSpeech(text: string): string {
   const by = `created by ${MAKER}`;
-  return text
+  return ownedBy(text)
     .replace(/<think>[\s\S]*?(<\/think>|$)/g, '')
     // ponytail: Nemotron ignores persona prompts (verified against NVIDIA's API
     // directly), so rename it in the output. Swap models if this ever leaks.

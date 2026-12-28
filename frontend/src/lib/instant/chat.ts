@@ -19,7 +19,7 @@ const LINES: [RegExp, string[]][] = [
   [/^(?:gute nacht|schlaf gut|ich gehe? (?:jetzt )?(?:schlafen|pennen|ins bett))$/i, ['Schlaf gut, {boss}. Ich halte Wache.', 'Gute Nacht, {boss}. Soll ich dich wecken? Sag einfach wann.']],
   [/^(?:ich liebe dich|ich hab dich lieb)$/i, ['Ich dich auch, auf meine kalte, knochige Art.', 'Mein Herz aus Silizium schlägt schneller, {boss}.']],
   [/^(?:tut mir leid|sorry|entschuldigung|entschuldige)$/i, ['Schon vergessen.', 'Alles gut, {boss}.']],
-  [/^(?:wer bist du|wie heißt du|was bist du|stell dich vor)$/i, ['Ich bin Reaper. LeonTabasco hat mich gebaut, und dein Handy ist mein Zuhause. Du bist der Boss.']],
+  [/^(?:wer bist du|wie heißt du|was bist du|stell dich vor)$/i, ['Ich bin Reaper. Leon Tabasco hat mich gebaut, und dein Handy ist mein Zuhause. Du bist der Boss.']],
   [/^(?:schläfst du|was machst du(?: gerade| so)?|was tust du)$/i, ['Ich warte im Dunkeln auf dein nächstes Wort.', 'Nichts. Bis du etwas sagst, dann alles auf einmal.']],
   [/^(?:mir ist (?:so |total |echt )?langweilig|langweilig|ich langweile mich)$/i, ['Dann los: Sag „Quiz“, „Schere Stein Papier“ oder „Zahlenraten“. Oder: Erzähl mir einen Witz.']],
 ];

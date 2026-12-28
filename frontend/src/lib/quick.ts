@@ -1,3 +1,4 @@
+import { owner } from './instant/owner';
 import { facts } from './facts';
 
 /** Time, date, sums, a coin, a die: answered at once and always right. A small AI is bad at sums. */
@@ -7,7 +8,6 @@ const COIN = /^(?:wirf (?:mir )?(?:eine )?münze|münze werfen|kopf oder zahl|(?
 const DIE = /^(?:würf(?:el|le|ele)|wirf (?:einen )?würfel|roll (?:a |the )?(?:die|dice))$/i;
 const ASKS = /^(?:(?:und )?(?:wie ?viel|was) (?:ist|sind|macht|ergibt|gibt)|rechne(?: mir)?(?: aus)?|berechne|teile?|how much is|what(?:'s| is)|calculate)\s+/i;
 const QUIET = /^(?:stopp?|sei (?:still|leise|ruhig)|halt (?:die klappe|den mund|die fresse)|ruhe(?: jetzt)?|klappe|abbrechen|abbruch|vergiss es|hör(?:e)? (?:bitte )?auf(?: damit| zu reden)?|schon gut|nicht so wichtig|lass gut sein|egal|ist egal|passt schon|vergiss das|genug(?: jetzt)?|(?:das )?reicht(?: jetzt| schon)?|stop it|psst|pst)$/i;
-const MAKER = /^wer (?:hat dich (?:gebaut|gemacht|erschaffen|programmiert|entwickelt)|ist dein (?:schöpfer|entwickler|besitzer|chef))$/i;
 const CAN = /^(?:was kannst du(?: alles| so| für mich| tun| machen)*|was sind deine (?:funktionen|befehle))$/i;
 const HELP = /^(?:hilfe|ich brauche hilfe|help)$/i;
 const HELP_SAID = 'Ist etwas passiert? Sag „Ruf den Notarzt“, dann wähle ich die 112. Wenn du wissen willst, was ich kann, frag: Was kannst du?';
@@ -88,7 +88,8 @@ export function quick(said: string, german: boolean, now = new Date()): string |
       ? `Heute ist ${now.toLocaleDateString('de-DE', { weekday: 'long' })}, der ${now.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}.`
       : `Today is ${now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.`;
   if (german && QUIET.test(text)) return 'Okay.';
-  if (german && MAKER.test(text)) return 'LeonTabasco hat mich gebaut.';
+  const whose = owner(text);
+  if (whose) return whose;
   if (german && HELP.test(text)) return HELP_SAID;
   if (german && CAN.test(text)) return CAN_DO;
   if (COIN.test(text)) return german ? ['Kopf.', 'Zahl.'][pick(2)] : ['Heads.', 'Tails.'][pick(2)];

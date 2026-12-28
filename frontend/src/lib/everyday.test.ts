@@ -55,7 +55,7 @@ it('answers at once', () => {
   expect(quick('Wie spät ist es in Tokio?', true, new Date('2026-12-27T12:00:00Z'))).toBe('In Tokio ist es 21:00 Uhr.');
   expect(quick('Hilfe!', true)).toContain('112');
   expect(quick('Was kannst du?', true)).toContain('Nachrichten');
-  expect(quick('Wer hat dich gebaut?', true)).toContain('LeonTabasco');
+  expect(quick('Wer hat dich gebaut?', true)).toContain('Leon Tabasco');
   expect(quick('Sei leise', true)).toBe('Okay.');
 });
 
