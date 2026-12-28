@@ -480,7 +480,7 @@ const CSS = `
 .ps h3 small{margin:0}
 .ps form,.ps-ask{display:flex;flex-direction:column;gap:14px}.ps-ask p{margin:0;font-size:16px;line-height:1.45;color:var(--text)}
 .ps .jv-hint{margin:0}.ps .jv-reset{flex:none}
-.jv-phone .jv-drawer .pu.ps-pu{position:static;padding:0;overflow:visible;background:none}
+.jv-phone .jv-drawer .pu.ps-pu{position:static;z-index:auto;padding:0;overflow:visible;background:none}
 .jv-phone .ps-new{height:auto;max-height:86dvh;padding:28px 0 max(env(safe-area-inset-bottom),20px)}
 .ps-new h2{margin:0;padding:0 24px 8px;font:400 26px/1.2 "Geist Variable",sans-serif;letter-spacing:-.02em}
 .ps-scroll{flex:1;min-height:0;overflow-y:auto;padding:0 6px;margin-bottom:14px}.ps-scroll>*+*{border-top:1px solid var(--edge)}

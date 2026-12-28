@@ -268,6 +268,7 @@ export function ReaperPage() {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   setGerman(onPhone() && settings.lang === 'de-DE'); // before anything below is drawn
+  useEffect(() => void (document.documentElement.lang = onPhone() && settings.lang === 'de-DE' ? 'de' : 'en'), [settings.lang]); // VoiceOver reads it in that language
   const [showSettings, setShowSettings] = useState(false);
   const [settingsPage, setSettingsPage] = useState<SettingsPage>('menu'); // phone
   // First run: the setup tour (step VOICE records the owner's voice). null = closed.

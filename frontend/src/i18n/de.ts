@@ -22,7 +22,7 @@ export const DE: Record<string, string> = {
   'Waiting for Wi‑Fi ({}%)': 'Ich warte auf WLAN ({} %)',
   '{}%. You can leave Reaper, it goes on.': '{} %. Du kannst Reaper verlassen, es lädt weiter.',
   'Own AI on': 'Eigene KI an',
-  'Off: it stays on the phone but never answers and uses no memory. Then only your keys answer.': 'Aus: Sie bleibt auf dem Handy, antwortet aber nie und braucht keinen Arbeitsspeicher. Dann antworten nur deine Schlüssel.',
+  'Off: it stays on the phone but never answers and uses no memory. Then only your keys answer.': 'Schaltest du sie aus, bleibt sie auf dem Handy, antwortet aber nie und braucht keinen Arbeitsspeicher. Dann antworten nur deine Schlüssel.',
   'Switched off': 'Abgeschaltet',
   'Answers first': 'Antwortet zuerst',
   'The others step in when the first one can’t answer.': 'Die anderen springen ein, wenn die erste nicht antworten kann.',
