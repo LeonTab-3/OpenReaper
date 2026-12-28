@@ -52,6 +52,7 @@ import { onAndroid, onIos, phoneWords } from '../lib/platform';
 import { setGerman, t } from '../i18n/translate';
 import { cleanForSpeech, personaExample, systemPrompt } from '../lib/persona';
 import { nextClause } from '../lib/clauses';
+import { ownPage } from '../lib/ownPages';
 import { calledName, onlyName, toReaper } from '../lib/names';
 import { again } from '../lib/again';
 import { bySelf } from '../lib/self';
@@ -1110,7 +1111,8 @@ export function ReaperPage() {
       const inGerman = settingsRef.current.lang === 'de-DE';
       const isFree = own && inGerman && !task && !newLook && !routine;
       const faced = isFree && !visionRef.current ? wantsFace(text) : null;
-      const settled = isFree && !reply && !faced && !visionRef.current
+      const paged = isFree && !visionRef.current ? ownPage(text) : null;
+      const settled = isFree && !reply && !faced && !paged && !visionRef.current
         ? await bySelf(text, {
           boss: settingsRef.current.callMe || 'Boss',
           last: [...linesRef.current].reverse().find((l) => l.role === 'ultron' && l.text.trim())?.text ?? '',
@@ -1126,10 +1128,13 @@ export function ReaperPage() {
       if (runId !== runIdRef.current) return;
       if (switched?.link) savePhoneLinkRef.current(switched.link);
       if (switched?.link?.ownOff) void restOwn();
+      if (paged?.page) setSettingsPage(paged.page);
+      if (paged) setShowSettings(paged.page !== null);
       if (faced?.tint) update({ accent: faced.tint });
       const isBlind = !!faced?.move && settingsRef.current.orb !== 'skull';
       const did =
         (faced && (isBlind ? 'Dafür brauche ich mein Gesicht. Sag: Zeig den Totenkopf.' : faced.said)) ||
+        paged?.said ||
         switched?.said ||
         settled?.text ||
         (onPhone() && onlyName(text) && (settingsRef.current.lang === 'de-DE' ? `Ja, ${settingsRef.current.callMe || 'Boss'}?` : `Yes, ${settingsRef.current.callMe || 'sir'}?`)) ||
@@ -1299,7 +1304,7 @@ export function ReaperPage() {
       const plain = isSynced() ? '' : withoutAi(found, s.lang); // for when no AI answers
       if (!isSynced() && !alone.length && !plain) {
         historyRef.current.pop();
-        const need = (onIos() || onAndroid()) ? t('I need a brain first: get my own AI, or add a free AI key.') : 'I need a brain first: link your PC, add a free AI key, or use Gemma on this phone.';
+        const need = loadLink().ownOff && onIos() ? t('My own AI is off. Say: turn your own AI on.') : (onIos() || onAndroid()) ? t('I need a brain first: get my own AI, or add a free AI key.') : 'I need a brain first: link your PC, add a free AI key, or use Gemma on this phone.';
         say({ role: 'system', text: need });
         setSetup('start');
         go('speaking');

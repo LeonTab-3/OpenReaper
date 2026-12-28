@@ -68,6 +68,7 @@ export const MORE: Rule[] = [
   ['(?:(?:mache?|stelle?|schalte?) )?(?:auf )?(?:stumm|lautlos)', () => ({ action: 'volume', number: 0 })],
   ['(?:mache?|schalte?|stelle?) (?:den |die )?(?:ton|sound) (?:wieder )?(?:an|ein)|ton (?:an|ein)|(?:stummschaltung|stumm) aus', () => ({ action: 'volume', number: HALF })],
   ['(?:lösche?|leere?) (?:die |meine )?(?:ganze )?einkaufsliste|(?:mache?|räume?) (?:die |meine )?einkaufsliste leer|(?:streiche?|hake?) alles (?:von|auf) der einkaufsliste(?: ab)?', () => ({ action: 'todoclear', kind: 'shopping' })],
+  ['(?:öffne|zeige?)(?: mir)? (?:die )?einstellungen (?:von|für) (?!reaper|dir).{2,40}', () => ({ action: 'settings', text: 'main' })],
   [`(?:öffne|zeige?)(?: mir)? (?:die )?(?:${SETTINGS})[ -]?einstellungen`, () => ({ action: 'settings', text: 'other' })],
   ['zeige?(?: mir)? (?:ein |ein paar )?(?:bilder?|fotos?) (?:von|vom) (?!mir\\b|uns\\b|gestern|heute|letzte)(.{2,60})', (m) => ({ action: 'web', text: `${m[1].trim()} Bilder` })],
   ['(?:schreibe?|schicke?|sende?|verfasse?) (?:eine? )?(?:e-?mail|mail) an (?!.* (?:dass|ob|weil|mit|er|sie|ich|wir)\\b)([\\p{L}][\\p{L}\\p{M} -]{1,30})', (m) => ({ action: 'dictate', kind: 'mail', who: m[1], text: '' })],
