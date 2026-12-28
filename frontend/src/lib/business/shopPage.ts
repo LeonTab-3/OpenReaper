@@ -1,3 +1,4 @@
+import { KINDS } from './kinds';
 import { money, type Plan } from './plan';
 
 const safe = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -22,8 +23,8 @@ footer{padding:26px 6vw;border-top:1px solid #ffffff1a;font-size:14px;opacity:.7
 @media(max-width:640px){header{grid-template-columns:1fr}}
 </style></head><body>
 <div class="note">Entwurf, noch kein Verkauf</div>
-<nav>${safe(p.brand)}<span>Produkte &nbsp; Über uns &nbsp; Kontakt</span></nav>
-<header><div><h1>${safe(p.headline[0])}<em>${safe(p.headline[1])}</em></h1><p>${safe(p.pitch)}</p><span class="buy">Jetzt gestalten</span></div><div class="sign"><b>${safe(p.brand)}</b></div></header>
+<nav>${safe(p.brand)}<span>${p.kind === 'product' ? 'Produkte' : 'Angebote'} &nbsp; Über uns &nbsp; Kontakt</span></nav>
+<header><div><h1>${safe(p.headline[0])}<em>${safe(p.headline[1])}</em></h1><p>${safe(p.pitch)}</p><span class="buy">${safe(KINDS[p.kind].button)}</span></div><div class="sign"><b>${safe(p.brand)}</b></div></header>
 <ul>${products}</ul>
 <footer>${safe(p.brand)} · ${safe(p.slogan)}<br>Impressum · Datenschutz · Widerruf (Platzhalter, vor dem Start ausfüllen)</footer>
 </body></html>`;

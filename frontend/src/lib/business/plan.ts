@@ -1,8 +1,11 @@
+import { isKind, KINDS, type Kind } from './kinds';
+import { mended } from './mended';
 import { templateFor } from './templates';
 
 export type Product = { name: string; price: number };
 /** What the AI thinks up. Everything the screens show is worked out from this. Prices in euros, before any order. */
 export type Plan = {
+  kind: Kind;
   idea: string;
   brand: string;
   slogan: string;
@@ -38,8 +41,8 @@ export function numbers(p: Pick<Plan, 'price' | 'cost' | 'shipping' | 'adCost'>)
 }
 
 /** How the budget is split. The reserve takes what rounding leaves over. */
-export function budgetPlan(budget: number): { name: string; amount: number }[] {
-  const parts = ([['Gewerbe, Domain, Shop', 0.16], ['Muster und Versand', 0.15], ['Branding und Content', 0.08], ['Werbung zum Testen', 0.5]] as const)
+export function budgetPlan(budget: number, kind: Kind = 'product'): { name: string; amount: number }[] {
+  const parts = ([[kind === 'product' ? 'Gewerbe, Domain, Shop' : 'Gewerbe, Domain, Seite', 0.16], [KINDS[kind].tools, 0.15], ['Branding und Content', 0.08], ['Werbung zum Testen', 0.5]] as const)
     .map(([name, share]) => ({ name, amount: Math.round(budget * share) }));
   return [...parts, { name: 'Reserve', amount: budget - parts.reduce((sum, x) => sum + x.amount, 0) }];
 }
@@ -59,16 +62,13 @@ const text = (x: unknown, longest: number, otherwise: string): string => {
 };
 const amount = (x: unknown, otherwise: number): number => (typeof x === 'number' && x >= 0 && x < 100_000 ? cents(x) : otherwise);
 
-/** The first {…} in the answer, as a plan. Missing or odd parts come from the template; no usable object gives null. */
-export function parsePlan(answer: string): Plan | null {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1));
-  } catch {
-    return null;
-  }
+/** The first {…} in the answer, as a plan, also when it was cut off. Missing or odd parts come from the template for `wanted`, your idea. */
+export function parsePlan(answer: string, wanted = ''): Plan | null {
+  const raw = mended(answer);
   if (!isRecord(raw) || typeof raw.brand !== 'string' || typeof raw.idea !== 'string') return null;
-  const base = templateFor(raw.idea);
+  const kind = isKind(raw.kind) ? raw.kind : undefined;
+  const base = templateFor(wanted || raw.idea, kind);
+  const ships = base.kind === 'product';
   const list = (key: keyof typeof LISTS): string[] => {
     const given = Array.isArray(raw[key]) ? raw[key].map((x: unknown) => text(x, 90, '')).filter(Boolean) : [];
     return [...given, ...base[key]].slice(0, LISTS[key]);
@@ -78,18 +78,25 @@ export function parsePlan(answer: string): Plan | null {
   const headline = Array.isArray(raw.headline) ? raw.headline : [];
   const price = amount(raw.price, base.price) || base.price;
   return {
-    idea: text(raw.idea, 50, base.idea), brand: text(raw.brand, 18, base.brand), slogan: text(raw.slogan, 60, base.slogan),
+    kind: base.kind, idea: text(raw.idea, 50, base.idea), brand: text(raw.brand, 18, base.brand), slogan: text(raw.slogan, 60, base.slogan),
     headline: [text(headline[0], 28, base.headline[0]), text(headline[1], 28, base.headline[1])],
     pitch: text(raw.pitch, 200, base.pitch), audience: text(raw.audience, 60, base.audience),
-    price, cost: amount(raw.cost, base.cost), shipping: amount(raw.shipping, base.shipping), adCost: amount(raw.adCost, base.adCost),
+    price, cost: amount(raw.cost, base.cost), shipping: ships ? amount(raw.shipping, base.shipping) : 0, adCost: amount(raw.adCost, base.adCost),
     products: [...products, ...base.products].slice(0, 3),
     categories: list('categories'), videos: list('videos'), hooks: list('hooks'), ads: list('ads'), mails: list('mails'),
   };
 }
 
+const FIRST_STEP: Record<Kind, string> = {
+  product: '- Preise bei echten Lieferanten anfragen und ein Muster bestellen',
+  service: '- Drei erste Kunden in deiner Nähe fragen und den Preis testen',
+  digital: '- Zehn Leute die Idee zeigen, dann eine kleine erste Version bauen',
+};
+
 /** The plan as text, to share or keep. */
 export function planText(p: Plan, budget: number): string {
   const n = numbers(p);
+  const w = KINDS[p.kind];
   const rows = (items: string[]): string => items.map((x) => `- ${x}`).join('\n');
   return `${p.brand}: ${p.slogan}
 
@@ -99,12 +106,12 @@ GESCHÄFTSIDEE
 ${p.idea}. ${p.pitch}
 Zielgruppe: ${p.audience}
 
-RECHNUNG PRO STÜCK
-Verkaufspreis ${money(p.price)}, MwSt. ${money(n.vat)}, Einkauf ${money(p.cost)}, Versand ${money(p.shipping)}, Zahlungsgebühr ${money(n.fee)}
+RECHNUNG ${w.unit.toUpperCase()}
+Verkaufspreis ${money(p.price)}, MwSt. ${money(n.vat)}, ${w.cost} ${money(p.cost)}${p.shipping ? `, Versand ${money(p.shipping)}` : ''}, Zahlungsgebühr ${money(n.fee)}
 Bleibt vor Werbung: ${money(n.margin)}, nach Werbung: ${money(n.afterAds)}
 
 BUDGET (${money(budget)})
-${rows(budgetPlan(budget).map((x) => `${x.name}: ${money(x.amount)}`))}
+${rows(budgetPlan(budget, p.kind).map((x) => `${x.name}: ${money(x.amount)}`))}
 
 PRODUKTE
 ${rows(p.products.map((x) => `${x.name}, ${money(x.price)}`))}
@@ -122,7 +129,7 @@ E-MAILS
 ${rows(p.mails)}
 
 DEINE NÄCHSTEN SCHRITTE
-- Preise bei echten Lieferanten anfragen und ein Muster bestellen
+${FIRST_STEP[p.kind]}
 - Name und Domain auf Markenrechte prüfen
 - Gewerbe anmelden
 - Impressum, Datenschutz und Widerruf für den Shop erstellen lassen

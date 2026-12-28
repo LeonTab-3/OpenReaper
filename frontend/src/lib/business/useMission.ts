@@ -9,7 +9,7 @@ export type Stage = { name: 'intro' } | { name: 'count'; count: number } | { nam
 export type Say = (line: string) => Promise<void>;
 
 const INTRO_LEAST = 5_000;
-const INTRO_MOST = 22_000;
+const INTRO_MOST = 26_000; // the AI on the phone needs most of it
 const COUNT_STEP = 850;
 const TICK = 100;
 const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
@@ -42,10 +42,11 @@ export function useMission(request: MissionRequest, say: Say, prepare: (line: st
     let gone = false;
     const abort = new AbortController();
     void (async () => {
-      const limit = wait(INTRO_MOST);
-      const plan = makePlan(request, abort.signal).then((m) => !gone && setMade(m));
+      const limit = wait(INTRO_MOST).then(() => abort.abort()); // then makePlan takes what is there
+      const plan = makePlan(request, abort.signal);
       await Promise.race([limit, Promise.all([wait(INTRO_LEAST), speak(introLine(request)), plan])]);
-      abort.abort(); // whatever comes later must not change the plan mid-show
+      const m = await plan;
+      if (!gone) setMade(m);
       for (let count = 3; count >= 0 && !gone; count--) {
         setStage((s) => (s.name === 'done' ? s : { name: 'count', count }));
         await wait(COUNT_STEP);

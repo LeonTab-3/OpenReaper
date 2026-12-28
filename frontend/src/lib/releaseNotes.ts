@@ -8,6 +8,14 @@ export type Notes = { version: string; items: [title: string, text: string][] };
 
 const IPHONE_NOTES: Notes[] = [
   {
+    version: '2.13.0',
+    items: [
+      ['Ein Business für deine Idee', 'Sag „Meine Geschäftsidee ist eine App, die Hausaufgaben erklärt“. Name, Preise, Kosten, Werbung und Seite passen dann zu genau deiner Idee, auch bei Apps und Dienstleistungen.'],
+      ['Jedes Mal etwas Neues', '„Bau mir ein Business“ ohne Idee bringt nicht mehr immer dasselbe.'],
+      ['Aus der Liste bauen', 'Erst „Gib mir 5 Business-Ideen“, dann „Bau mir die zweite“.'],
+    ],
+  },
+  {
     version: '2.12.0',
     items: [
       ['Doch lieber anders', '„Doch um 11“, „mach 6 draus“ und „rückgängig“ gehen jetzt auch bei Terminen, Erinnerungen und Nachrichten, die noch nicht weg sind.'],

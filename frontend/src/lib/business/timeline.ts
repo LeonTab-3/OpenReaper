@@ -1,5 +1,7 @@
 import { budgetPlan, type Plan } from './plan';
+import { KINDS, type Kind } from './kinds';
 import type { MissionRequest } from './request';
+import { titleOf } from './templates';
 
 export type SceneId = 'market' | 'brand' | 'suppliers' | 'marketing' | 'automation' | 'finale';
 /** from: seconds left on the clock when it starts. line: what Reaper says then. */
@@ -12,16 +14,16 @@ const spoken = (brand: string): string => brand.toLowerCase();
 export const SCENES: readonly Scene[] = [
   { id: 'market', from: MISSION_SECONDS, title: 'Marktanalyse', line: (p) => `Marktanalyse gestartet. Ich schätze Nachfrage, Konkurrenz, Margen und Einstiegspreise. Geschäftsmodell gefunden. ${p.idea}.` },
   { id: 'brand', from: 52, title: 'Marke & Shop', line: (p) => `Die Marke heißt ${spoken(p.brand)}. ${p.slogan} Ich entwerfe jetzt den Shop und prüfe die Domains.` },
-  { id: 'suppliers', from: 39, title: 'Lieferanten & Produkt', line: () => 'Ich vergleiche, was Lieferanten kosten dürfen. Die Anfrage für Muster liegt als Entwurf bereit.' },
+  { id: 'suppliers', from: 39, title: 'Lieferanten & Produkt', line: (p) => KINDS[p.kind].costLine },
   { id: 'marketing', from: 30, title: 'Marketing-Explosion', line: () => 'Marketing-Explosion. Fünf Videos, drei Anzeigen und die Werbesätze sind geschrieben.' },
-  { id: 'automation', from: 19, title: 'Automationen', line: () => 'Ich plane jetzt den gesamten Verkaufsprozess. Bestellungen, Lieferant, Versand, Kundenservice und Rechnungen.' },
+  { id: 'automation', from: 19, title: 'Automationen', line: () => 'Ich plane jetzt den gesamten Verkaufsprozess. Vom ersten Klick bis zur Rechnung.' },
   { id: 'finale', from: 11, title: 'Finale', line: () => 'Letzte Prüfung. Mobile Checkout. Produktmarge. Kampagnen. Automation.' },
 ];
 
 const INTRO = 'Boss, bist du komplett verrückt geworden? Du weißt doch, was ich kann. Gib mir 60 Sekunden, du Vollidiot. Let’s go!';
-export const introLine = ({ days }: Pick<MissionRequest, 'days'>): string => (days ? `Was? ${days[0].toUpperCase()}${days.slice(1)}? ${INTRO}` : INTRO);
+export const introLine = ({ days, idea }: Pick<MissionRequest, 'days'> & Partial<MissionRequest>): string => (idea ? `${titleOf(idea)}. Deine Idee, mein Plan. ` : '') + (days ? `Was? ${days[0].toUpperCase()}${days.slice(1)}? ${INTRO}` : INTRO);
 export const doneLine = (p: Plan, budget: number): string =>
-  `Boss, dein Business steht. ${spoken(p.brand)}. Gewerbe, Domain, Shop, Lieferanten, Marketing und Automationen sind vorbereitet. ${budget} Euro sind verplant, ausgegeben ist noch nichts. Jetzt kannst du launchen. Erste Einnahmen innerhalb von 24 Stunden sind unser Ziel.`;
+  `Boss, dein Business steht. ${spoken(p.brand)}. ${KINDS[p.kind].ready}, Marketing und Automationen sind vorbereitet. ${budget} Euro sind verplant, ausgegeben ist noch nichts. Jetzt kannst du launchen. Erste Einnahmen innerhalb von 24 Stunden sind unser Ziel.`;
 
 /** How long a scene lasts. */
 export function seconds(id: SceneId): number {
@@ -38,15 +40,15 @@ export function sceneAt(left: number): Scene & { progress: number } {
 
 const SHARES: Record<SceneId, number[]> = { market: [], brand: [0, 2], suppliers: [0, 1, 2], marketing: [0, 1, 2, 3], automation: [0, 1, 2, 3], finale: [0, 1, 2, 3, 4] };
 /** How much of the budget has a job by this scene. */
-export function allocated(budget: number, scene: SceneId): number {
-  const parts = budgetPlan(budget);
+export function allocated(budget: number, scene: SceneId, kind?: Kind): number {
+  const parts = budgetPlan(budget, kind);
   return SHARES[scene].reduce((sum, i) => sum + parts[i].amount, 0);
 }
 
 /** What this scene plans money for, or null. */
-export function assigned(budget: number, scene: SceneId): { sum: number; names: string } | null {
+export function assigned(budget: number, scene: SceneId, kind?: Kind): { sum: number; names: string } | null {
   const before = SHARES[SCENES[SCENES.findIndex((s) => s.id === scene) - 1]?.id ?? 'market'];
-  const parts = budgetPlan(budget).filter((_, i) => SHARES[scene].includes(i) && !before.includes(i));
+  const parts = budgetPlan(budget, kind).filter((_, i) => SHARES[scene].includes(i) && !before.includes(i));
   return parts.length ? { sum: parts.reduce((sum, x) => sum + x.amount, 0), names: parts.map((x) => x.name).join(' · ') } : null;
 }
 

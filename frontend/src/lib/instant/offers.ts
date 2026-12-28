@@ -1,4 +1,5 @@
 /** "Ich hab am Dienstag um 4 Training": no order, but he offers the obvious one. "Ja" does it (completed.ts). */
+import { ASK_IDEA, asksIdea } from '../business/pickup';
 import { findWhen } from '../when';
 import { asked } from './asked';
 
@@ -39,4 +40,4 @@ export const DONT_FORGET = /^ich (?:darf|sollte|will) nicht vergessen,? (.{4,120
 export const WHEN_REMIND = 'Wann soll ich dich daran erinnern? Sag zum Beispiel: um 5.';
 
 /** What he asks, or null when there is nothing to offer. */
-export const offered = (said: string): string | null => (DONT_FORGET.test(asked(said)) ? WHEN_REMIND : offer(said)?.ask ?? null);
+export const offered = (said: string): string | null => (asksIdea(asked(said)) ? ASK_IDEA : DONT_FORGET.test(asked(said)) ? WHEN_REMIND : offer(said)?.ask ?? null);

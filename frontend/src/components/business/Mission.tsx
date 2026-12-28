@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Share, X } from 'lucide-react';
+import { KINDS } from '../../lib/business/kinds';
 import { money, planText, type Plan } from '../../lib/business/plan';
 import type { MissionRequest } from '../../lib/business/request';
 import { keepAwake, shareFile } from '../../lib/business/share';
 import { shopPage } from '../../lib/business/shopPage';
 import { useHit } from '../../lib/feel';
 import { allocated, assigned, clock, MISSION_SECONDS, sceneAt, seconds, stages, type OnStage, type SceneId } from '../../lib/business/timeline';
+import { titleOf } from '../../lib/business/templates';
 import { useGlide } from '../../lib/business/useGlide';
 import { useMission, type Say } from '../../lib/business/useMission';
 import { useBack } from '../PhoneHud';
@@ -29,11 +31,11 @@ function Top({ budget, given }: { budget: number; given: number }) {
   );
 }
 
-function Intro({ budget, count }: { budget: number; count: number | null }) {
+function Intro({ budget, count, idea }: { budget: number; count: number | null; idea: string }) {
   return (
     <div className="bm-intro">
       <h1>Business Creation Protocol<em>Activated</em></h1>
-      <dl><dt>Mission</dt><dd>Accepted</dd><dt>Startkapital</dt><dd>{money(budget)}</dd><dt>Zeitlimit</dt><dd>{clock(MISSION_SECONDS)}</dd><dt>Ziel</dt><dd>Launch Business</dd></dl>
+      <dl><dt>Mission</dt><dd>Accepted</dd><dt>Startkapital</dt><dd>{money(budget)}</dd><dt>Zeitlimit</dt><dd>{clock(MISSION_SECONDS)}</dd><dt>{idea ? 'Deine Idee' : 'Ziel'}</dt><dd>{idea ? titleOf(idea) : 'Launch Business'}</dd></dl>
       {count !== null && <strong key={count} className={count ? '' : 'go'}>{count || 'GO'}</strong>}
     </div>
   );
@@ -46,8 +48,8 @@ function Scene({ on, plan, budget }: { on: OnStage; plan: Plan; budget: number }
 }
 
 /** Money that just got a job, called out at the top. */
-function Toast({ budget, scene }: { budget: number; scene: SceneId }) {
-  const now = assigned(budget, scene);
+function Toast({ budget, scene, plan }: { budget: number; scene: SceneId; plan: Plan }) {
+  const now = assigned(budget, scene, plan.kind);
   return now && <p key={scene} className="bm-toast" role="status">+{money(now.sum)} zugewiesen<small>{now.names} · nur geplant</small></p>;
 }
 
@@ -75,7 +77,7 @@ export function Mission(p: { request: MissionRequest; say: Say; prepare: (line: 
       <Top budget={budget} given={intro ? 0 : done ? budget : allocated(budget, scene.id)} />
       <button className="bm-x" onClick={close} aria-label="Mission schließen"><X size={20} /></button>
       {intro ? (
-        <Intro budget={budget} count={stage.name === 'count' ? stage.count : null} />
+        <Intro budget={budget} idea={p.request.idea} count={stage.name === 'count' ? stage.count : null} />
       ) : (
         <main className="bm-stages">
           <Beams key={now} of={`.bm-${now} .bm-panel`} />
@@ -87,13 +89,13 @@ export function Mission(p: { request: MissionRequest; say: Say; prepare: (line: 
         </main>
       )}
       {!intro && !done && left <= LAST_SECONDS && <strong key={Math.ceil(left)} className="bm-last" aria-hidden>{Math.ceil(left)}</strong>}
-      {!intro && !done && <Toast budget={budget} scene={scene.id} />}
+      {!intro && !done && <Toast budget={budget} scene={scene.id} plan={plan} />}
       {done && <div className="bm-complete" aria-hidden>Business Build<br />Complete</div>}
       <footer className="bm-foot">
-        <span>{intro ? 'Start' : done ? 'Dashboard' : scene.title}</span>
+        <span>{intro ? 'Start' : done ? 'Dashboard' : scene.id === 'suppliers' ? KINDS[plan.kind].costTitle : scene.title}</span>
         {done ? (
           <div className="bm-acts">
-            <small role="status">{failed ? 'Teilen hat nicht geklappt. Versuch es nochmal.' : byAi ? 'Ideen von deiner KI' : 'Vorlage, weil keine KI geantwortet hat'}</small>
+            <small role="status">{failed ? 'Teilen hat nicht geklappt. Versuch es nochmal.' : byAi ? 'Ideen von deiner KI' : 'Vorlage für diese Idee, weil keine KI geantwortet hat'}</small>
             <button onClick={() => share('Business-Plan.txt', 'text/plain', text)}><Share size={16} aria-hidden /> Plan</button>
             <button onClick={() => share('Shop.html', 'text/html', shopPage(plan))}><Share size={16} aria-hidden /> Shop-Seite</button>
           </div>

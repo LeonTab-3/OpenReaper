@@ -1,4 +1,5 @@
 /** The short answer to a question Reaper asked back: "Weck mich morgen." "Um wie viel Uhr?" "Um 7." becomes the whole order. */
+import { pickedUp } from './business/pickup';
 import { calledName } from './names';
 import { SPAN } from './commandsDe';
 import { asked, big } from './instant/asked';
@@ -45,7 +46,7 @@ export function completed(said: string, log: Line[], steps = MOST_STEPS): string
   const text = asked(said).replace(/,? bitte$/i, '').trim();
   const meant = steps ? completed(calledName(before.text), log.slice(0, -2), steps - 1) : before.text; // "Um 7" was a whole order too
   const prev = big(asked(calledName(meant)).replace(/,? bitte$/i, '').trim());
-  const other = accepted(text, prev, last.text) ?? revised(text, prev, last.text, said) ?? goesOn(said.trim().replace(/[.!?\s]+$/, ''), prev);
+  const other = pickedUp(asked(said), prev, last.text) ?? accepted(text, prev, last.text) ?? revised(text, prev, last.text, said) ?? goesOn(said.trim().replace(/[.!?\s]+$/, ''), prev);
   if (other) return other;
   if (ORDERS.test(text)) return said;
   for (const { question, answer, whole } of ASKED_BACK) {
