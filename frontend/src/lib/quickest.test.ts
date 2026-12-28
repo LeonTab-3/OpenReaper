@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { wakeAll } from './resting';
 import { quickest, type Route } from './brain';
 
 const route = (name: string): Route => ({ name, url: `https://${name}`, key: 'k', body: {} });
@@ -29,6 +30,7 @@ async function run(plans: Record<string, Plan>, signal = new AbortController().s
 
 const phone = (agent: string) => vi.stubGlobal('navigator', { userAgent: agent });
 beforeEach(() => {
+  wakeAll();
   vi.useFakeTimers();
   phone('iPhone ReaperIOS/1.2.0');
 });

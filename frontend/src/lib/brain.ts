@@ -3,6 +3,7 @@
  * the PC's, copied when you link), and on Android Google's Gemma running on the phone itself.
  * One that fails hands over to the next, which on the PC is OmniRoute's job.
  */
+import { failed, rested } from './resting';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { t } from '../i18n/translate';
 import { onAndroid, onIos } from './platform';
@@ -272,7 +273,7 @@ const alone = ({ name }: Route): boolean => /^(Gemma|Claude|OpenAI|Your )/.test(
 export async function* quickest(routes: Route[], ask: (route: Route, signal: AbortSignal) => AsyncGenerator<string>, signal: AbortSignal, onFail: (route: Route, error: unknown) => void, onStart: (route: Route) => void = () => undefined): AsyncGenerator<string> {
   type Runner = { route: Route; words: AsyncGenerator<string>; stop: AbortController; first: Promise<{ runner: Runner; step?: IteratorResult<string>; error?: unknown }> };
   let running: Runner[] = [];
-  let waiting = routes;
+  let waiting = rested(routes);
   let asked: string[] = [];
   const following = (): Route => waiting.find((r) => !asked.includes(r.name)) ?? waiting[0];
   const start = (): void => {
@@ -301,6 +302,7 @@ export async function* quickest(routes: Route[], ask: (route: Route, signal: Abo
       }
       running = running.filter((r) => r !== got.runner);
       if (!got.step || got.step.done) {
+        failed(got.runner.route, got.error);
         onFail(got.runner.route, got.step ? null : got.error);
         continue;
       }
