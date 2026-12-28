@@ -24,6 +24,8 @@ const WORDS: [RegExp, string][] = [
   [/(?<!\p{L})hab(?= ich(?!\p{L}))/giu, 'habe'],
   [/(?<!\p{L})(?:nich|net|ned)(?!\p{L})/giu, 'nicht'],
 ];
+/** What one buys: "Ich brauche noch Milch" is for the list, "Ich brauche noch Hilfe" is not. */
+const GOODS = '(?:milch|brot|eier|butter|käse|wasser|klopapier|toilettenpapier|nudeln|reis|mehl|zucker|kaffee|obst|äpfel|bananen|tomaten|kartoffeln|zahnpasta|shampoo|duschgel|waschmittel|spülmittel|cola|bier|chips|fleisch|hähnchen|joghurt|sahne|öl|salz|windeln|batterien)';
 const SHAPES: [RegExp, string][] = [
   [new RegExp(`^(ey|na|moin|hi|hey|yo|hallo|danke|was geht|alles klar|okay|ok|ja|nein|ne|gut|stark|krass|geil|nice),? ${ANY_PAL}([.!?]*)$`, 'i'), '$1$2'],
   [new RegExp(`\\s*,\\s*${MAYBE_PALS}([.!?]*)$`, 'iu'), '$1'],
@@ -79,6 +81,11 @@ const SHAPES: [RegExp, string][] = [
   [/^habe? (?=(?:die |das |den )?\p{L}+ (?:schon )?(?:gekauft|eingekauft|besorgt)[.!?]*$)/iu, 'ich habe '],
   [/^(?:wo (?:ist|sind|liegt)|finde?|suche?) meine? (?:handy|iphone|ipad|airpods|apple watch|airtag|kopfhörer|uhr|schlüssel mit airtag)([.!?]*)$/i, 'öffne Wo ist$1'],
   [/^hast du (?:den |die |einen |mir (?:den |einen )?)?(wecker|timer|erinnerung)(?: schon)? (?:gestellt|gemacht|eingestellt)([.!?]*)$/i, 'habe ich einen $1 gestellt$2'],
+  [/^(?:suche?|finde?|zeige?)(?: mir)? (?:den |die )?(?:kontakt|nummer)(?: von)? (\p{L}[\p{L} -]{1,30}?)([.!?]*)$/iu, 'was ist die Nummer von $1$2'],
+  [/^[Ss]treiche? (?:die |das |den )?(\p{Lu}\p{L}+)(?: (?:von|aus) der (?:Einkaufsl|einkaufsl|L|l)iste)([.!?]*)$/u, 'nimm $1 von der Liste$2'],
+  [/^erledigt:? (?:ist )?(\p{Lu}\p{L}+)([.!?]*)$/iu, '$1 ist erledigt$2'],
+  [new RegExp(String.raw`^ich brauche? noch (?=(?:${GOODS})(?: und \p{L}+)?[.!?]*$)`, 'iu'), 'wir brauchen '],
+  [new RegExp(String.raw`^streiche? (?:die |das |den )?(${GOODS})([.!?]*)$`, 'i'), 'nimm $1 von der Liste$2'],
   [/^in wie ?vielen tagen (?:ist|haben wir) /i, 'wie viele tage sind es noch bis '],
   [/^(rufe? .{2,40}?) an und (?:dann |danach )*(?:(?:die|den|meinen?|meine) )?(\p{L}+)(?: an)?([.!?]*)$/iu, '$1 und $2 an$3'],
   [/^(erinner\p{L}* .{2,}?) ans (?=\p{L})/iu, '$1 an '],
@@ -108,12 +115,14 @@ const HUMMED = /(?:^|(?<=\s))(?:ähm+|äh+|öhm?|hm+)[,.]?\s+/giu;
 const POLITE = /^((?:kannst|könntest|würdest) du (?:mir |uns )?)(?:(?:bitte|vielleicht|eventuell|mal|kurz|schnell|eben|ganz) )+/i;
 const ROUNDABOUT = /^(?:also )?ich wollte (?:dich |nur |mal |kurz )*fragen,? ob du (.{4,120}) (?:kannst|könntest)([.!?]*)$/i;
 
+/** "Merk dir, dass Max am 5. Mai Geburtstag hat": kept, not only rung on the day. */
+const THEIR_DAY = /^(?:merke? dir|denk dran),? dass ((?:mein(?:e)? )?\p{L}+) (?:am )?(\d{1,2}\. ?(?:\d{1,2}\.|\p{L}+)(?: \d{4})?) geburtstag hat([.!?]*)$/iu;
 /** "Schreib Mama auf WhatsApp und frag, ob …" is one message. */
 const WRITE_AND_ASK = /^(?:schreibe?|schicke?) (.{2,30}?) (?:auf|per|bei|über) (whatsapp|sms|telegram|signal) (?:und|dann) frage?,? (ob .+)$/i;
 
 export function standard(said: string): string {
   const name = said.match(CALLED)?.[0] ?? '';
-  const text = said.slice(name.length).trim().replace(HUMMED, '').replace(ROUNDABOUT, 'kannst du $1$2').replace(BOTH_ENDS, '$1').replace(START_UP, '').replace(POLITE, '$1').replace(WRITE_AND_ASK, 'frag $1 auf $2 $3');
+  const text = said.slice(name.length).trim().replace(HUMMED, '').replace(ROUNDABOUT, 'kannst du $1$2').replace(BOTH_ENDS, '$1').replace(START_UP, '').replace(POLITE, '$1').replace(WRITE_AND_ASK, 'frag $1 auf $2 $3').replace(THEIR_DAY, '$1 hat am $2 Geburtstag$3');
   if (!text) return said;
   if (FOR_OTHERS.test(text)) return name + text.replace(DROPPED, '$1$2e');
   return name + tidied(tidied(text, WORDS), SHAPES);

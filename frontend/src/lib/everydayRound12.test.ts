@@ -91,3 +91,19 @@ it.each([
   ['Schreib Mama auf WhatsApp und frag ob sie Brot hat', [{ action: 'message', who: 'Mama', text: 'Hast du Brot?' }]],
 ])('%s', (text, wanted) => expect(all(text)).toMatchObject(wanted));
 it('counts the days to a weekday', () => expect(quick(standard('In wie vielen Tagen ist Freitag'), true, new Date('2026-12-28T10:00:00'))).toBe('Noch 4 Tage.'));
+it.each([
+  ['Such den Kontakt Max', [{ action: 'contact', kind: 'number', who: 'Max' }]],
+  ['Streich Brot', [{ action: 'tododone', text: 'Brot' }]],
+  ['Streich die Milch von der Liste', [{ action: 'tododone', text: 'Milch' }]],
+  ['Ich brauche noch Milch', [{ action: 'todo', text: 'Milch', kind: 'shopping' }]],
+  ['Erledigt Müll', [{ action: 'tododone', text: 'Müll' }]],
+])('%s', (text, wanted) => expect(all(text)).toMatchObject(wanted));
+it('says it the way it was meant', () => {
+  const told = (text: string) => instant(standard(text), 'Boss')?.text;
+  expect(told('Merk dir dass Max am 5. Mai Geburtstag hat')).toContain('Gemerkt: Max');
+  expect(['Max', 'Tim'].some((name) => told('Wer soll abwaschen Max oder Tim')?.includes(name))).toBe(true);
+  expect(told('Schreib Rhythmus rückwärts')).toBe('Sumhtyhr.');
+  expect(told('Wie viele Buchstaben hat Donaudampfschiff')).toBe('16 Buchstaben.');
+  expect(all('Ich brauche noch Hilfe bei Mathe')).toEqual([null]);
+  expect(all('Ich brauche Ruhe')).toEqual([null]);
+});

@@ -63,6 +63,12 @@ export function play(said: string, random = Math.random): Told | null {
   if (down > 0 && down <= MOST_COUNTED) return only(`${Array.from({ length: down }, (_, i) => down - i).join(', ')}. Null!`);
   const two = text.match(DECIDE) ?? text.match(/^(\p{Lu}[\p{L}-]{1,30}) oder (\p{Lu}[\p{L}-]{1,30})$/u) ?? text.match(/^entscheide? zwischen (.{1,40}?) und (.{1,40})$/i);
   if (two) return only(`${big(pick([two[1], two[2]], random))}.`);
+  const who = text.match(/^[Ww]er (?:soll|muss|darf|fängt|bezahlt|zahlt|macht|geht|ist) [^,]{0,40}?[,:]? ?(\p{Lu}\p{L}+|ich) oder (\p{Lu}\p{L}+|ich)$/u);
+  if (who) return { text: `${pick([who[1], who[2]].map((name) => (name === 'ich' ? 'Du' : name)), Math.random)}.` };
+  const back = text.match(/^(?:schreibe?|sage?|was ist|lies) (?:mir )?(?:das wort )?(\p{L}{2,30}) rückwärts$/iu)?.[1];
+  if (back) return { text: `${big([...back.toLowerCase()].reverse().join(''))}.` };
+  const letters = text.match(/^(?:wie ?viele?|zähle? die) buchstaben (?:hat|von|in|sind in)(?: (?:das|dem) wort)? (\p{L}{2,60})$/iu)?.[1];
+  if (letters) return { text: `${[...letters].length} Buchstaben.` };
   const word = text.match(/^(?:buchstabier(?:e)?|wie (?:buchstabiert|schreibt) man) (?:mir )?(?:das wort )?(\p{L}{2,30})$/iu);
   return only(word ? `${[...word[1].toUpperCase()].join(', ')}.` : null);
 }
