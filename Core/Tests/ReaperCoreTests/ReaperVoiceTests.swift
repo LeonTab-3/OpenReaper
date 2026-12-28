@@ -65,7 +65,7 @@ final class ReaperVoiceTests: XCTestCase {
     func testSpeaksOneSentenceAfterTheOther() {
         XCTAssertEqual(VoiceScript.sentences("Marktanalyse gestartet. Ich prüfe die Nachfrage! Geschäftsmodell gefunden: Neonschilder."),
                        ["Marktanalyse gestartet.", "Ich prüfe die Nachfrage!", "Geschäftsmodell gefunden:", "Neonschilder."])
-        XCTAssertEqual(VoiceScript.sentences("Um 14:30 Uhr, z. B. morgen."), ["Um 14:30 Uhr, z.", "B. morgen."])
+        XCTAssertEqual(VoiceScript.sentences("Um 14:30 Uhr, z. B. morgen."), ["Um 14 Uhr 30, zum Beispiel morgen."])
         XCTAssertEqual(VoiceScript.sentences("Ja. Klar. Mach ich gleich."), ["Ja. Klar. Mach ich gleich."])
         XCTAssertEqual(VoiceScript.sentences(" 🔥 "), [])
     }

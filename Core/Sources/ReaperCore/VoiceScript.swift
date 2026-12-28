@@ -16,7 +16,7 @@ public enum VoiceScript {
 
     /// Without signs and pictures nobody says out loud.
     public static func german(_ text: String) -> String {
-        let named = spoken.reduce(text) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+        let named = spoken.reduce(SpokenGerman.said(text)) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
         let words = signs.reduce(named) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
         return String(String.UnicodeScalarView(words.unicodeScalars.filter { !unspoken.contains($0) && !isPicture($0) }))
             .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
