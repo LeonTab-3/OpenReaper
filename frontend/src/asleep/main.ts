@@ -9,7 +9,7 @@ import { respond, type Patch } from './respond';
 
 const SETTINGS = 'ultron.settings';
 const LONGEST_MS = 45_000;
-const MOST_TALK = 12;
+const [MOST_TALK, KEEPS] = [24, 12]; // half goes at once, so the own AI needn't read the talk again after every answer
 type Kept = { items?: Record<string, string>; talk?: Msg[] };
 declare const __reaperSay: (line: string) => void;
 declare const __reaperDone: (id: number, json: string) => void;
@@ -52,7 +52,10 @@ async function hear(id: number, text: string): Promise<void> {
   const mind = { settings: settings(), talk, say: (line: string) => { if (line.trim()) __reaperSay(line); }, change: (more: Patch) => { patch = { ...patch, ...more }; } };
   try {
     const reply = await respond(text, mind, AbortSignal.timeout(LONGEST_MS));
-    if (reply.said) talk = [...talk, { role: 'user', content: text } as Msg, { role: 'assistant', content: reply.said } as Msg].slice(-MOST_TALK);
+    if (reply.said) {
+      const longer = [...talk, { role: 'user', content: text } as Msg, { role: 'assistant', content: reply.said } as Msg];
+      talk = longer.length > MOST_TALK ? longer.slice(-KEEPS) : longer;
+    }
     __reaperDone(id, JSON.stringify({ ...reply, items: changes(), patch }));
   } catch {
     __reaperDone(id, '{}');

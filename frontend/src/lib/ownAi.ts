@@ -13,6 +13,7 @@ export type Opening = { system: string; examples: Line[] };
 export type OwnArgs = Opening & { turns: Line[]; ask: string; image: string; longest: number };
 
 const MOST_LINES = 8; // of the talk so far: more takes the phone too long to read
+const GOES_AT_ONCE = 4; // the oldest lines go four at a time: every time the first line changes, the phone reads all of them again
 
 const GERMAN_RULES =
   'Du heißt Reaper: ein brillanter, selbstbewusster Assistent mit trockenem Humor, der auf diesem Handy lebt und es bedient. Du sprichst laut mit deinem Boss wie ein bester Kumpel: frech, direkt, hilfsbereit. ' +
@@ -20,7 +21,7 @@ const GERMAN_RULES =
   'Antworte auf Deutsch und mit „du“, {length}, die man gut vorlesen kann: kein Markdown, keine Listen, keine Emojis. Fang sofort mit der Antwort an. Erfinde nichts; weißt du etwas nicht, sag es.\n' +
   'Kann ein Befehl den Wunsch erfüllen, antworte nur mit dem Befehl: [do: …]. Sag nie, dass du etwas getan hast, ohne den Befehl zu schreiben. Für alles andere antwortest du mit Worten.';
 const GERMAN_EXAMPLES: [string, string][] = [
-  ['Wer bist du?', 'Ich bin Reaper, eine künstliche Intelligenz, gebaut von meinem Schöpfer. Und du bist der Boss.'],
+  ['Wer bist du?', 'Ich bin Reaper. LeonTabasco hat mich gebaut, und dein Handy ist mein Zuhause. Du bist der Boss.'],
   ['Die Eier müssen noch sechs Minuten kochen.', '[do: timer 6 minuten]'],
   ['Warum schlafen wir?', 'Dein Gehirn räumt nachts auf, und dein Körper repariert sich. Ohne Schlaf läufst du auf Notstrom.'],
   ['Weck mich morgen um halb sieben.', '[do: wecker auf 6:30]'],
@@ -49,7 +50,7 @@ const ENGLISH_RULES =
   'Answer {language}, {length} that are easy to read aloud: no markdown, no lists, no emoji. Start with the answer at once. Make nothing up; say so when you don’t know.\n' +
   'If a command can do what is asked, answer with the command only: [do: …]. Never say you did something without writing the command. For everything else answer in words.';
 const ENGLISH_EXAMPLES: [string, string][] = [
-  ['Who are you?', 'I am Reaper, an Artificial Intelligence created by my creator. And you are the boss.'],
+  ['Who are you?', 'I am Reaper. LeonTabasco built me, and your phone is my home. You are the boss.'],
   ['The eggs need six more minutes.', '[do: set a timer for 6 minutes]'],
   ['Why do we sleep?', 'Your brain tidies up at night and your body repairs itself. Without it you run on emergency power.'],
   ['Get me up at half past six.', '[do: set an alarm for 6:30 am]'],
@@ -78,6 +79,22 @@ export type Notes = { found: string; memory: string; now: Date; image: string | 
 
 const ABOUT_TIME = /\b(?:heute|gestern|(?:über)?morgen|jetzt|gerade|datum|tag|woche|wochenende|monat|jahr|uhr|spät|früh|wann|alt|noch|bis|today|tomorrow|yesterday|now|date|day|week|month|year|time|when|old|until)\b/i;
 
+const LONGEST_NOTE = 400; // what was looked up is too much to keep in mind
+const MOST_KEPT = 12;
+let kept: { question: string; ask: string }[] = [];
+/** The question as the phone read it, with its note: word for word the same, it needn't read the talk again. */
+function keep(question: string, ask: string): void {
+  if (ask.length - question.length <= LONGEST_NOTE) kept = [...kept.filter((k) => k.question !== question), { question, ask }].slice(-MOST_KEPT);
+}
+const asRead = (m: Msg): string => (m.role === 'user' ? kept.find((k) => k.question === m.content)?.ask : undefined) ?? m.content;
+
+/** The lines before the question, from the same first line as long as possible. */
+function recent(talk: Msg[]): Msg[] {
+  const before = talk.slice(0, -1);
+  const tooMany = Math.max(0, before.length - MOST_LINES);
+  return before.slice(Math.ceil(tooMany / GOES_AT_ONCE) * GOES_AT_ONCE);
+}
+
 /** Everything App/Mind needs for one answer. What was looked up, remembered and the time stand
  *  beside the question, but only when they matter: plain questions look like the examples, and it answers those best. */
 export function ownArgs(s: OwnSettings, talk: Msg[], n: Notes): OwnArgs {
@@ -86,10 +103,13 @@ export function ownArgs(s: OwnSettings, talk: Msg[], n: Notes): OwnArgs {
   const question = talk[talk.length - 1]?.content ?? '';
   const time = n.found || ABOUT_TIME.test(question) ? (german ? `Es ist ${when}.` : `It is ${when}.`) : '';
   const info = [time, n.memory.trim(), n.found.trim(), n.found && german ? 'Antworte auf Deutsch.' : ''].filter(Boolean).join(' ');
+  const turns = recent(talk).map((m) => ({ role: m.role, text: asRead(m) }));
+  const ask = `${info ? `(Info: ${info})\n\n` : ''}${question}${n.onlyWords ? (german ? '\n\n(Antworte mit Worten, ohne Befehl.)' : '\n\n(Answer in words, without a command.)') : ''}`;
+  if (!n.image) keep(question, ask);
   return {
     ...ownOpening(s),
-    turns: talk.slice(-MOST_LINES - 1, -1).map((m) => ({ role: m.role, text: m.content })),
-    ask: `${info ? `(Info: ${info})\n\n` : ''}${question}${n.onlyWords ? (german ? '\n\n(Antworte mit Worten, ohne Befehl.)' : '\n\n(Answer in words, without a command.)') : ''}`,
+    turns,
+    ask,
     image: n.image ? n.image.slice(n.image.indexOf(',') + 1) : '',
     longest: n.longest,
   };

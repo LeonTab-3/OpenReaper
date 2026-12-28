@@ -70,3 +70,25 @@ describe('what the own AI is asked', () => {
     expect(ownArgs(settings, [{ role: 'user', content: 'Was ist das?' }], { found: '', memory: '', now: NOW, image: 'data:image/jpeg;base64,QUJD', longest: 300 }).image).toBe('QUJD');
   });
 });
+
+describe('what the phone has read already', () => {
+  const s = { lang: 'de-DE', callMe: 'Boss', replyStyle: 'short' as const };
+  const note = { found: '', memory: '', now: new Date(2026, 11, 28, 6, 0), image: null, longest: 100 };
+  const line = (role: string, content: string) => ({ role, content });
+  it('stays word for word the same in the next question', () => {
+    const first = ownArgs(s, [line('user', 'Was mache ich heute?')], note);
+    const next = ownArgs(s, [line('user', 'Was mache ich heute?'), line('assistant', 'Ausschlafen.'), line('user', 'Und dann?')], note);
+    expect(first.ask).toContain('Es ist');
+    expect(next.turns[0].text).toBe(first.ask);
+  });
+  it('without long texts that were looked up', () => {
+    ownArgs(s, [line('user', 'Neues aus Köln')], { ...note, found: 'x'.repeat(900) });
+    expect(ownArgs(s, [line('user', 'Neues aus Köln'), line('assistant', 'Viel.'), line('user', 'Mehr')], note).turns[0].text).toBe('Neues aus Köln');
+  });
+  it('begins at the same line for several questions', () => {
+    const talk = Array.from({ length: 21 }, (_, i) => line(i % 2 ? 'assistant' : 'user', `Zeile ${i}`));
+    const firsts = [9, 11, 13, 15, 17].map((n) => ownArgs(s, talk.slice(0, n), note).turns);
+    expect(firsts.map((turns) => turns[0].text)).toEqual(['Zeile 0', 'Zeile 4', 'Zeile 4', 'Zeile 8', 'Zeile 8']);
+    expect(Math.max(...firsts.map((turns) => turns.length))).toBeLessThanOrEqual(8);
+  });
+});
