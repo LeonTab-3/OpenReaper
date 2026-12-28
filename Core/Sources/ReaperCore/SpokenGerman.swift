@@ -13,10 +13,17 @@ enum SpokenGerman {
     private static let names: [(String, String)] = [
         ("YouTube", "Jutjub"), ("iPhone", "Eifohn"), ("iPad", "Eipäd"), ("Smartphone", "Smartfohn"), ("Snapchat", "Snäptschätt"), ("Facebook", "Fejsbuk"), ("FaceTime", "Fejstaim"),
         ("WiFi", "Weifei"), ("Gym", "Dschimm"), ("Livestream", "Leifstriem"), ("Fortnite", "Fortneit"), ("Minecraft", "Meinkraft"), ("Apple Music", "Apple Miusik"), ("Champions League", "Tschämpiens Lieg"),
-        ("Hoodie", "Huddi"), ("Game", "Gejm"), ("Games", "Gejms"), ("Gaming", "Gejming"), ("nice", "neis"), ("Meeting", "Mieting"), ("Feature", "Fietscher"), ("Deadline", "Dettlein"), ("Influencer", "Influenzer"),
+        ("Hoodie", "Huddi"), ("Game", "Gejm"), ("Gaming", "Gejming"), ("nice", "neis"), ("Meeting", "Mieting"), ("Feature", "Fietscher"), ("Deadline", "Dettlein"), ("Influencer", "Influenzer"),
         ("Shake", "Schejk"), ("Steak", "Stejk"), ("Smoothie", "Smufi"), ("PayPal", "Pejpäl"), ("eBay", "Ibej"), ("Startup", "Startapp"), ("chatten", "tschätten"), ("Bitcoin", "Bitkeun"), ("Spotify", "Spottifei"), ("Groq", "Grock"), ("Croissant", "Kroassang"),
         ("USA", "U S A"), ("EU", "E U"), ("USB", "U S B"), ("UFC", "U F C"), ("ADAC", "A D A C"), ("ICE", "I C E"), ("DAX", "Dachs"), ("PIN", "Pinn"),
+        ("Feedback", "Fiedbäck"), ("Hit", "Hitt"), ("Rap", "Räpp"), ("HipHop", "Hipp Hopp"), ("Hip-Hop", "Hipp Hopp"), ("Lounge", "Laundsch"), ("Chillout", "Tschillaut"), ("1LIVE", "Eins Laif"),
+        ("Energy", "Ennerdschi"), ("BigFM", "Bigg F M"), ("Sunshine", "Sannschein"), ("Backup", "Bäckapp"), ("Cloud", "Klaud"), ("Hotspot", "Hottspott"), ("PlayStation", "Plejstejschen"), ("Steam", "Stiem"),
+        ("Snap", "Snäpp"), ("Story", "Storri"), ("Reel", "Riel"), ("Meme", "Miem"), ("Challenge", "Tschällentsch"), ("Bye", "Bai"), ("Hey", "Hej"), ("Check", "Tscheck"),
+        ("checken", "tschecken"), ("Checkliste", "Tscheckliste"), ("Reset", "Rissett"), ("Cashflow", "Käschfloh"), ("Reselling", "Riesselling"), ("E-Book", "Iebuck"), ("Clip", "Klipp"), ("Location", "Lohkejschen"),
+        ("Catering", "Kejtering"), ("Foodtruck", "Fudtrack"), ("Sneaker", "Snieker"), ("Second-Hand", "Sekkend-Händ"), ("Secondhand", "Sekkendhänd"), ("Trading", "Trejding"), ("Trader", "Trejder"), ("ETF", "E T F"),
+        ("Outlook", "Autluck"), ("Gmail", "Dschimejl"), ("CapCut", "Käppkatt"), ("Notion", "Nohschen"), ("Dropshipping", "Droppschipping"),
     ]
+    private static let nameSounds = Dictionary(names, uniquingKeysWith: { first, _ in first })
     private static let units: [(String, String)] = [
         ("km/h", "Kilometer pro Stunde"), ("m/s", "Meter pro Sekunde"), ("km", "Kilometer"), ("cm", "Zentimeter"), ("mm", "Millimeter"), ("m²", "Quadratmeter"), ("m", "Meter"), ("kg", "Kilo"), ("g", "Gramm"), ("ml", "Milliliter"), ("l", "Liter"),
         ("kWh", "Kilowattstunden"), ("GB", "Gigabyte"), ("MB", "Megabyte"), ("TB", "Terabyte"), ("Mio\\.", "Millionen"), ("Mrd\\.", "Milliarden"), ("Min\\.", "Minuten"), ("Std\\.", "Stunden"), ("°C", "Grad"), ("°", "Grad"), ("\\$", "Dollar"),
@@ -43,7 +50,7 @@ enum SpokenGerman {
         shortForms.map { form in Rule(edge + form.0) { _ in form.1 } }
         + dates + numbers
         + units.map { unit in Rule("(?<=\\d) ?\(unit.0)\(end)") { _ in " \(unit.1)" } }
-        + names.map { name in Rule("\(edge)\(name.0)\(end)") { _ in name.1 } }
+        + [Rule("\(edge)(\(names.map(\.0).joined(separator: "|")))(s?)\(end)") { m in nameSounds[m[1]].map { $0 + m[2] } }]
 
     private static let dates: [Rule] = [
         Rule("\(edge)(\\d{1,2})\\. ?(\\d{1,2})\\.(?: ?(\\d{4})\(end))?") { m in

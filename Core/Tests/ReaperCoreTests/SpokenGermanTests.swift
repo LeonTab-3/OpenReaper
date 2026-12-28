@@ -45,6 +45,13 @@ final class SpokenGermanTests: XCTestCase {
     }
 
     func testForeignNames() {
-        check([("Öffne YouTube auf dem iPhone.", "Öffne Jutjub auf dem Eifohn."), ("Ab ins Gym!", "Ab ins Dschimm!"), ("Die USA und die EU", "Die U S A und die E U"), ("Gymnasium", "Gymnasium"), ("Am Eis", "Am Eis"), ("YouTube-Video", "Jutjub-Video")])
+        check([("Öffne YouTube auf dem iPhone.", "Öffne Jutjub auf dem Eifohn."), ("Ab ins Gym!", "Ab ins Dschimm!"), ("Die USA und die EU", "Die U S A und die E U"), ("Gymnasium", "Gymnasium"), ("Am Eis", "Am Eis"), ("Zwei iPhones, drei Clips", "Zwei Eifohns, drei Klipps"), ("Hey, deine Checkliste", "Hej, deine Tscheckliste"), ("Hits", "Hitts"), ("Hitze", "Hitze"), ("YouTube-Video", "Jutjub-Video")])
+    }
+
+    func testIsQuickEnoughToTalk() {
+        _ = VoiceScript.german("Los")
+        let start = Date()
+        for _ in 0..<50 { _ = VoiceScript.german("Am 3. März um 9:00 Uhr kostet das iPhone 12,50 Euro, z. B. bei YouTube.") }
+        XCTAssertLessThan(Date().timeIntervalSince(start), 1) // under 20 ms each, on this slow machine
     }
 }
