@@ -47,6 +47,8 @@ function wantsGerman(text: string): Want | null {
     return { kind: 'weather', query: place ? place[1].trim() : '' };
   }
   if (/^was (?:gibt(?:['’]?s| es) (?:heute )?neues|ist (?:(?:heute |gerade )?(?:in der welt |in deutschland )(?:los|passiert)|heute (?:los|passiert)))(?: in der welt| heute)*$/i.test(text)) return { kind: 'news', query: '' };
+  const about = text.match(/^was gibt(?:['’]?s| es) (?:heute |gerade )?neues (?:in|aus|von|über|zu|bei) (?:der |dem |den )?(?!(?:welt|nachrichten|news|stadt)$)(.{2,60})$/i);
+  if (about) return { kind: 'news', query: about[1] };
   if (/\b(?:nachrichten|schlagzeilen)\b/i.test(text)) return { kind: 'news', query: text.match(/\b(?:nachrichten|schlagzeilen) (?:über|zu|von|aus) (.{2,80})$/i)?.[1] ?? '' };
   const search = text.match(/^(?:such(?:e)?(?: (?:(?:im|bei|auf|mit) (?:internet|netz|web|google)))?(?: nach)?|google) (.{2,150})$/i);
   if (search) return { kind: 'web', query: search[1] };

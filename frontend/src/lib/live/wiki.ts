@@ -1,11 +1,12 @@
 /** "Wer war Goethe?", "Was ist ein Vulkan?": the first sentences of the German Wikipedia. */
 const WHO = /^[Ww]er (?:ist|war|sind|waren) (?:eigentlich )?(\p{Lu}[\p{L}.'’-]*(?: (?:von|van|der|de|zu|\p{Lu}[\p{L}.'’-]*)){0,4})$/u;
 const WHAT = /^[Ww]as (?:ist|sind|war|bedeutet) (?:(?:ein|eine|einen|der|die|das) )?(\p{Lu}[\p{L}-]{2,40}(?: \p{Lu}[\p{L}-]{1,30}){0,2})$/u;
-const MINE = /^(?:Los|Liebe|Deine?|Dein|Meine?|Ihr|Sie|Du|Unterschied|Sinn|Tabellenführer|Erster|Heute|Morgen|Neues|Uhrzeit|Wetter|Datum)\b/;
+const TELL = /^(?:[Ee]rzähle?|[Ss]ag)(?: mir)? (?:etwas |was |mehr |alles )?über (?:(?:den|die|das|einen?|eine) )?(\p{Lu}[\p{L}.'’-]*(?: (?:von|van|der|de|\p{Lu}[\p{L}.'’-]*)){0,4})$/u;
+const MINE = /^(?:Los|Liebe|Deine?|Dein|Meine?|Ihr|Sie|Du|Unterschied|Sinn|Tabellenführer|Erster|Heute|Morgen|Neues|Uhrzeit|Nachrichten|Schlagzeilen|Dich|Mich|Uns|Wetter|Datum)\b/;
 const MOST = 330;
 
 export function wikiAsked(text: string): string | null {
-  const topic = text.match(WHO)?.[1] ?? text.match(WHAT)?.[1];
+  const topic = text.match(WHO)?.[1] ?? text.match(WHAT)?.[1] ?? text.match(TELL)?.[1];
   return topic && !MINE.test(topic) ? topic : null;
 }
 

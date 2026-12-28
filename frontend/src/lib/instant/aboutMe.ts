@@ -64,12 +64,18 @@ function ownAge(now: Date): string {
   return told ? `Du bist ${told[1]}.` : unknown('Ich bin am 3. Mai 2005 geboren');
 }
 
+function nextAge(now: Date): string {
+  const own = ownBirthday(now);
+  return own?.born ? `Am ${own.text} wirst du ${own.date.getFullYear() - own.born.getFullYear()}.` : unknown('Ich bin am 3. Mai 2005 geboren');
+}
+
 const ASKS: [RegExp, (m: RegExpMatchArray, now: Date) => string | null][] = [
   [/^(?:wie heiße ich|wer bin ich|was ist mein name|kennst du meinen namen|weißt du,? wie ich heiße)$/i, () => { const m = find(/^Mein Name ist (.+)$/); return m ? `Du heißt ${m[1]}.` : unknown('Ich heiße Max'); }],
   [/^(?:wo wohne ich|in welcher stadt (?:wohne|lebe) ich|woher komme ich)$/i, () => { const m = find(/^Ich wohne in (.+)$/); return m ? `Du wohnst in ${m[1]}.` : unknown('Ich wohne in Köln'); }],
-  [/^(?:wann habe ich geburtstag|wann ist mein geburtstag|wie (?:lange|viele tage)(?: ist es| sind es)?(?: noch)? bis (?:zu )?meine[mn] geburtstag)$/i, (_, now) => whenBirthday(now)],
+  [/^(?:wann habe ich geburtstag|wann ist mein geburtstag|in wie ?vielen tagen (?:ist mein|habe ich) geburtstag|wie (?:lange|viele tage)(?: ist es| sind es)?(?: noch)? bis (?:zu )?meine[mn] geburtstag)$/i, (_, now) => whenBirthday(now)],
   [/^(?:wann hat ((?:mein(?:e)? )?[\p{L}-]{2,30}) geburtstag|wann ist der geburtstag von ([\p{L}-]{2,30}))$/iu, (m) => { const who = m[1] ?? m[2]; const f = find(new RegExp(`^${escaped(who)} hat am (.+) Geburtstag$`, 'i')); return f ? `${theirs(who)} hat am ${f[1]} Geburtstag.` : null; }],
   [/^(?:was|wie) (?:ist|lautet) mein (?:auto)?kennzeichen$/i, () => { const f = find(/^Mein Kennzeichen ist (.+)$/); return f ? `${f[1]}.` : unknown('Mein Kennzeichen ist B AB 123'); }],
+  [/^wie alt werde ich(?: dieses jahr| bald| als nächstes)?$/i, (_, now) => nextAge(now)],
   [/^wie alt bin ich$/i, (_, now) => ownAge(now)],
   [/^(?:gegen was|wogegen|worauf) bin ich allergisch$/i, () => { const m = find(/^(?:dass )?ich (?:bin )?allergisch (?:gegen|auf) (.+?)(?: bin)?$/i); return m ? `Gegen ${m[1]}.` : unknown('Ich bin allergisch gegen Nüsse'); }],
   [/^wie heißt mein(e?) ([\p{L}-]{2,30})$/iu, (m) => { const f = find(new RegExp(`^Meine? ${escaped(m[2])} heißt (.+)$`, 'i')); return f ? `Dein${m[1]} ${big(m[2])} heißt ${f[1]}.` : null; }],

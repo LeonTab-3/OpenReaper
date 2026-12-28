@@ -7,7 +7,7 @@ export type Show = { say: string; windows: Win[] };
 const WHO = '(?:(?:hey|ok|okay) )?(?:reaper|jarvis)\\W+';
 const SHOW = new RegExp(`^\\W*(?:${WHO})?(?:bitte |please )?(?:zeige?|präsentiere?|show) (?:mir |uns |me )?(?:bitte |mal )*(.{3,200}?)[\\s.!?]*$`, 'i');
 const COMPARE = new RegExp(`^\\W*(?:${WHO})?(?:bitte |please )?(?:vergleiche?|compare) (?:mir |mal |bitte )*(.{3,200}?)[\\s.!?]*$`, 'i');
-const PLAN = new RegExp(`^\\W*(?:${WHO})?(?:bitte |please )?(?:mach|mache|erstell|erstelle|bau|baue|make|create) (?:mir |me )?(?:mal |bitte )*(?:eine?n? |nen |a |an )((?:[a-zäöüß-]*plan|übersicht|analyse|overview|analysis) .{3,200}?)[\\s.!?]*$`, 'i');
+const PLAN = new RegExp(`^\\W*(?:${WHO})?(?:bitte |please )?(?:mach|mache|erstell|erstelle|bau|baue|schreib|schreibe|gib|make|create|give) (?:mir |me )?(?:mal |bitte )*(?:eine?n? |nen |a |an )((?:[a-zäöüß-]*plan|übersicht|analyse|tabelle|checkliste|packliste|overview|analysis|table|checklist)(?: .{3,200}?)?)[\\s.!?]*$`, 'i');
 // Those have their own place on the phone, or need something Reaper can't draw.
 const ELSEWHERE = /(?:^|\s)(?:dich|dein gesicht|kamera|camera|bild|bilder|foto|fotos|picture|pictures|photos?|videos?|karte|map|weg|route|chat|einstellungen|settings|totenkopf|skull|orb|humanoid)(?:$|\s)/i;
 /** Until the first window. After that the answer comes in words. */
