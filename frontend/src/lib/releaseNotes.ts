@@ -8,6 +8,19 @@ export type Notes = { version: string; items: [title: string, text: string][] };
 
 const IPHONE_NOTES: Notes[] = [
   {
+    version: '2.11.0',
+    items: [
+      ['Mehrere Aufträge in einem Satz', '„Schreib Mama, dass ich später komme, und stell einen Timer auf 20 Minuten“ macht jetzt beides. Ein „ähm“ oder „warte, nein“ stört mich nicht mehr.'],
+      ['Schule', 'Flächen, Pythagoras, Brüche, Zinsen, Ableitungen und römische Zahlen rechne ich selbst, ohne Internet. Dazu „Frag mich das Einmaleins ab“ und Hauptstädte.'],
+      ['Tic Tac Toe', 'Sag „Spiel Tic Tac Toe mit mir“ und dann nur die Zahl vom Feld.'],
+      ['Notfall zuerst', 'Bei einem Notfall kommt die richtige Nummer sofort, vor allem anderen und ohne Internet.'],
+      ['Kopierter Text', '„Lies vor, was ich kopiert habe“ oder „Fass das Kopierte zusammen“.'],
+      ['Pollen und Luft', '„Wie ist der Pollenflug in Köln?“ und „Wie ist die Luftqualität?“'],
+      ['Nachschauen statt raten', 'Aktien, Goldpreis, Lottozahlen und Unwetterwarnungen suche ich im Internet, statt mich zu erinnern.'],
+      ['Termine finden', '„Wann habe ich Zahnarzt?“ sucht in deinem Kalender.'],
+    ],
+  },
+  {
     version: '2.10.0',
     items: [
       ['Du bestimmst, wer antwortet', '„Wechsel auf Groq“ oder Einstellungen, KI und Schlüssel, „Antwortet zuerst“. Ein neuer Schlüssel ist gleich an der Reihe. Meine eigene KI kannst du dort auch ganz ausschalten.'],

@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
+import { quick } from './quick';
 import { chain } from './chain';
 import { instant } from './instant';
 import { intent } from './intent';
@@ -76,3 +77,17 @@ it('the small words of a talk', () => {
   expect(standard('Schreib Max so ist das also')).toBe('Schreib Max so ist das also');
   expect(standard('Also das ist ja krass')).toBe('Also das ist ja krass');
 });
+it.each([
+  ['Lösch alle Wecker außer den um 7', [{ action: 'cancel', kind: 'alarm', number: 2, hour: 7, minute: 0 }]],
+  ['Mach die Taschenlampe auf halbe Helligkeit', [{ action: 'torch', number: 1, kind: '50' }]],
+  ['Taschenlampe auf 20 Prozent', [{ action: 'torch', number: 1, kind: '20' }]],
+  ['Taschenlampe heller', [{ action: 'torch', number: 1, kind: '100' }]],
+  ['Mach die Taschenlampe aus', [{ action: 'torch', number: 0 }]],
+  ['Starte einen Gruppenanruf', [{ action: 'hint' }]],
+  ['Ruf zurück', [{ action: 'hint' }]],
+  ['Ruf den letzten an', [{ action: 'hint' }]],
+  ['Mach ein Screenshot', [{ action: 'hint' }]],
+  ['Lösch das letzte Foto', [{ action: 'hint' }]],
+  ['Schreib Mama auf WhatsApp und frag ob sie Brot hat', [{ action: 'message', who: 'Mama', text: 'Hast du Brot?' }]],
+])('%s', (text, wanted) => expect(all(text)).toMatchObject(wanted));
+it('counts the days to a weekday', () => expect(quick(standard('In wie vielen Tagen ist Freitag'), true, new Date('2026-12-28T10:00:00'))).toBe('Noch 4 Tage.'));

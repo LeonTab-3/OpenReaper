@@ -78,6 +78,7 @@ const SHAPES: [RegExp, string][] = [
   [/^diktiere? (?:mir )?eine notiz([.!?]*)$/i, 'neue notiz$1'],
   [/^habe? (?=(?:die |das |den )?\p{L}+ (?:schon )?(?:gekauft|eingekauft|besorgt)[.!?]*$)/iu, 'ich habe '],
   [/^(?:wo (?:ist|sind|liegt)|finde?|suche?) meine? (?:handy|iphone|ipad|airpods|apple watch|airtag|kopfhörer|uhr|schlüssel mit airtag)([.!?]*)$/i, 'öffne Wo ist$1'],
+  [/^in wie ?vielen tagen (?:ist|haben wir) /i, 'wie viele tage sind es noch bis '],
   [/^(rufe? .{2,40}?) an und (?:dann |danach )*(?:(?:die|den|meinen?|meine) )?(\p{L}+)(?: an)?([.!?]*)$/iu, '$1 und $2 an$3'],
   [/^(erinner\p{L}* .{2,}?) ans (?=\p{L})/iu, '$1 an '],
   [/^(?:ich hätte (?:gern|gerne)|ich brauche?|ich will|ich möchte) (?:einen )?timer (?:von|auf|für|über) /i, 'timer auf '],
@@ -106,9 +107,12 @@ const HUMMED = /(?:^|(?<=\s))(?:ähm+|äh+|öhm?|hm+)[,.]?\s+/giu;
 const POLITE = /^((?:kannst|könntest|würdest) du (?:mir |uns )?)(?:(?:bitte|vielleicht|eventuell|mal|kurz|schnell|eben|ganz) )+/i;
 const ROUNDABOUT = /^(?:also )?ich wollte (?:dich |nur |mal |kurz )*fragen,? ob du (.{4,120}) (?:kannst|könntest)([.!?]*)$/i;
 
+/** "Schreib Mama auf WhatsApp und frag, ob …" is one message. */
+const WRITE_AND_ASK = /^(?:schreibe?|schicke?) (.{2,30}?) (?:auf|per|bei|über) (whatsapp|sms|telegram|signal) (?:und|dann) frage?,? (ob .+)$/i;
+
 export function standard(said: string): string {
   const name = said.match(CALLED)?.[0] ?? '';
-  const text = said.slice(name.length).trim().replace(HUMMED, '').replace(ROUNDABOUT, 'kannst du $1$2').replace(BOTH_ENDS, '$1').replace(START_UP, '').replace(POLITE, '$1');
+  const text = said.slice(name.length).trim().replace(HUMMED, '').replace(ROUNDABOUT, 'kannst du $1$2').replace(BOTH_ENDS, '$1').replace(START_UP, '').replace(POLITE, '$1').replace(WRITE_AND_ASK, 'frag $1 auf $2 $3');
   if (!text) return said;
   if (FOR_OTHERS.test(text)) return name + text.replace(DROPPED, '$1$2e');
   return name + tidied(tidied(text, WORDS), SHAPES);

@@ -16,6 +16,7 @@ final class PendingTests: XCTestCase {
         XCTAssertEqual(choose([six, seven, timer], .timer), .these([timer]))
         XCTAssertEqual(choose([seven, six], .alarm), .which([six, seven]))
         XCTAssertEqual(choose([six, seven], .alarm, hour: 7), .these([seven]))
+        XCTAssertEqual(PendingRules.choose([six, seven, timer], .alarm, everything: false, except: true, hour: 7, minute: 0, text: "", now: now, calendar: calendar), .these([six]))
         XCTAssertEqual(choose([six, seven], .alarm, everything: true), .these([six, seven]))
         XCTAssertEqual(choose([six], .alarm, hour: 9), .nothing)
         XCTAssertEqual(choose([], .reminder), .nothing)

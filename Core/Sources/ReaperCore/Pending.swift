@@ -35,11 +35,11 @@ public enum PendingRules {
     }
 
     /// Which ones "delete the alarm (at seven)" means.
-    public static func choose(_ all: [Pending], _ kind: Pending.Kind, everything: Bool, hour: Int?, minute: Int?, text: String, now: Date = Date(), calendar: Calendar = .current) -> Choice {
+    public static func choose(_ all: [Pending], _ kind: Pending.Kind, everything: Bool, except: Bool = false, hour: Int?, minute: Int?, text: String, now: Date = Date(), calendar: Calendar = .current) -> Choice {
         let fitting = due(all, kind, now: now).filter { one in
             let clock = calendar.dateComponents([.hour, .minute], from: one.at)
             let isThen = hour == nil || (clock.hour == hour && clock.minute == minute ?? 0)
-            return isThen && (text.isEmpty || one.text.localizedCaseInsensitiveContains(text))
+            return isThen != except && (text.isEmpty || one.text.localizedCaseInsensitiveContains(text))
         }
         if fitting.isEmpty { return .nothing }
         return everything || hour != nil || fitting.count == 1 ? .these(fitting) : .which(fitting)

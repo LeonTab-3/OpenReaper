@@ -37,6 +37,12 @@ const moved = (m: RegExpMatchArray): Command | null => {
   const [hour, minute] = [Number(m[1]), Number(m[2] ?? m[3] ?? 0)];
   return hour < 24 && minute < 60 ? { action: 'shift', kind: 'alarm', hour, minute } : null;
 };
+/** How bright, in percent. */
+function glow(percent: string | undefined, word: string | undefined): Command | null {
+  const level = percent ? Number(percent) : /^(?:voll|ganz|höchst|maximal|heller|stärker)/i.test(word ?? '') ? 100 : /^halb/i.test(word ?? '') ? 50 : 10;
+  if (level > 100) return null;
+  return level ? { action: 'torch', number: 1, kind: String(level) } : { action: 'torch', number: 0 };
+}
 const LONGEST_LIGHT = 600;
 /** The flashlight goes out by itself: App/InstantCommands.swift reads the seconds from the text. */
 const lit = (span: string): Command | null => {
@@ -60,6 +66,9 @@ export const MORE: Rule[] = [
   ['snooze|schlummern?|noch (?:fünf|5) minuten(?: schlafen)?', () => ({ action: 'timer', number: 300 })],
   [`(?:noch ?mal|nochmal|weitere) ${SPAN}`, (m) => timer(m[1], '')],
   ['wie lange (?:dauert es |ist es )?noch|wie viel zeit (?:ist |habe ich )?noch(?: übrig)?', () => ({ action: 'pending', kind: 'timer' })],
+  ['(?:(?:mache?|stelle?|schalte?) )?(?:die )?taschenlampe (?:auf |mit )?(?:(\\d{1,3}) ?(?:%|prozent)|(halbe[r]?|volle[r]?|ganze[r]?|niedrigste[r]?|höchste[r]?|minimale[r]?|maximale[r]?) (?:helligkeit|kraft|stufe)|(heller|dunkler|schwächer|stärker))(?: an)?', (m) => glow(m[1], m[2] ?? m[3])],
+  ['(?:starte?|mache?|öffne) (?:einen )?gruppen(?:anruf|call)', hint('Eine Gruppe anrufen geht nur in WhatsApp selbst: Gruppe öffnen, oben auf den Hörer. Einzelne rufe ich an.')],
+  ['(?:lösche?|entferne?) (?:das |die |mein(?:e)? )?(?:letzte[sn]? )?(?:fotos?|bild(?:er)?|videos?)', hint('Fotos lösche ich nicht, weg wäre weg. In der App Fotos: Bild öffnen, Papierkorb unten rechts.')],
   ['pausiere? (?:den |meinen )?timer|timer pausieren', hint('Pausieren kann ein Timer auf dem iPhone nicht. Sag „Lösch den Timer“, oder „Verlänger den Timer um 5 Minuten“.')],
   ['(?:füge?|ergänze?|pack|tu) (.{2,60}?) (?:zu[rm]?|auf|in)(?: (?:meine[rn]?|unsere[rn]?|die|der))? (?:einkaufsliste|liste)(?: hinzu| dazu| ein)?', (m) => ({ action: 'todo', text: m[1].trim(), kind: 'shopping' })],
   ['(?:(?:setze?|pack|schreibe?|tu) )?(?!was\\b|wie\\b)(.{2,60}) auf (?:die|meine|unsere) (?:einkaufs)?liste', (m) => ({ action: 'todo', text: m[1].trim(), kind: 'shopping' })],
@@ -84,7 +93,7 @@ export const MORE: Rule[] = [
   ['(?:dunkel ?modus|dark ?mode|flugmodus|nicht stören|stromsparmodus)(?: bis .{1,20})?', (m) => ({ action: 'shortcut', kind: 'switch', text: `${/flug/i.test(m[0]) ? 'Flugmodus' : /stör/i.test(m[0]) ? 'Nicht stören' : /strom/i.test(m[0]) ? 'Stromsparmodus' : 'Dunkelmodus'} an` })],
   ['(?:spiele? das(?: lied)?(?: nochmal| noch mal| von vorne)+|(?:wiederhole?|spiele?) (?:das |dieses )lied(?: noch ?mal| von vorne)?|(?:lied |nochmal )?von vorne|(?:das )?(?:lied|song) nochmal|nochmal (?:das |den |dieses )?(?:lied|song))', () => ({ action: 'restart' })],
   ['nimm (?:meine stimme|das|ein (?:memo|gespräch)|eine sprachmemo) auf|(?:neue |starte eine )?(?:sprachmemo|sprachaufnahme)', () => ({ action: 'open', text: 'Sprachmemos' })],
-  ['rufe? (?:den|die) letzten? (?:anrufer|nummer|verpassten anruf)(?: zurück)?(?: an)?|wer hat (?:mich )?(?:zuletzt )?angerufen', hint('Deine Anrufliste zeigt Apple keiner App. Sag mir den Namen, dann rufe ich an.')],
+  ['rufe? (?:den|die) letzten?(?: (?:anrufer|nummer|verpassten anruf))?(?: zurück)?(?: an)?|rufe? (?:bitte )?zurück|wer hat (?:mich )?(?:zuletzt )?angerufen', hint('Deine Anrufliste zeigt Apple keiner App. Sag mir den Namen, dann rufe ich an.')],
   ['wie (?:ist|hoch ist) mein(?:e)? (?:puls|herzfrequenz|herzschlag)|miss (?:meinen )?puls', hint('Den Puls misst nur eine Uhr. Mit Apple Watch steht er in der App Health.')],
   ['spiele? (?:mir )?(?:einen |meine[nr]? |ein paar )?podcasts?(?: ab)?', () => ({ action: 'open', text: 'Podcasts' })],
   ['spiele? (?:mir )?mein(?:en)? lieblings(?:lied|song)(?: ab)?', hint('Dein Lieblingslied kenne ich noch nicht. Sag den Titel dazu, zum Beispiel: Spiel Thunderstruck.')],

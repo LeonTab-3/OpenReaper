@@ -99,7 +99,14 @@ function cancel(all: string | undefined, thing: string, rest: string, now: Date)
   return about ? { ...command, text: about } : null;
 }
 
+/** "Alle außer den um 7": number 2 keeps the one named and deletes the rest. */
+function sparing(thing: string, rest: string, now: Date): Command | null {
+  const command = cancel(undefined, thing, rest, now);
+  return command?.hour === undefined ? null : { ...command, number: 2 };
+}
+
 export const ALARMS: Rule[] = [
+  [new RegExp(`^(?:lösche?|stoppe?|beende|entferne?|streiche?|deaktiviere|mache?|schalte?|stelle?) alle(?: meine)? ${THING} (?:außer|bis auf) (?:den |die |der )?(?:wecker )?(um .+?)(?: aus| ab)?$`, 'iu'), (m, now) => sparing(m[1], m[2], now)],
   [new RegExp(`^(?:lösche?|stoppe?|beende|entferne?|vergiss|streiche?|brich|deaktiviere) (?:(alle)(?: meine)? |(?:den|die|das|meinen?|meine) )?${THING}(?: (.+?))??(?: ab)?$`, 'iu'), (m, now) => cancel(m[1], m[2], m[3] ?? '', now)],
   [new RegExp(`^(?:mache?|schalte?|stelle?) (?:(alle) |(?:den|die|meinen?|meine) )?${THING}(?: (um .+?))? (?:aus|weg|ab)$`, 'iu'), (m, now) => cancel(m[1], m[2], m[3] ?? '', now)],
   [new RegExp(`^(?:wie lange (?:läuft|geht|dauert|hat|braucht)|wie ?viel zeit (?:hat|ist auf)|wann (?:klingelt|läuft|geht|ist)|auf wann (?:steht|ist)|welche|was für|habe ich(?: noch)?(?: einen?)?|zeige?(?: mir)?|(?:ist|sind|läuft)(?: noch)?(?: ein)?)(?: (?:der|die|den|dem|mein|meinen?|meine|alle))* ${THING}(?: (?:noch|gestellt|eingestellt|sind|ist|an|aktiv|habe|ich|gibt|es|offen|läuft|laufen|klingelt|klingeln|gerade|heute|morgen|jetzt|auf))*$`, 'iu'), (m) => ({ action: 'pending', kind: kindOf(m[1]) })],

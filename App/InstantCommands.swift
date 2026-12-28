@@ -107,7 +107,7 @@ final class InstantCommands {
         case "later": return await later(r, text, p)
         case "pause", "play", "next", "previous", "restart": return await music(r.action, p)
         case "louder", "quieter", "volume": return await volume(r, p)
-        case "torch": return torch(on: r.number == 1, for: Int(text), p)
+        case "torch": return torch(on: r.number == 1, percent: r.kind.flatMap(Int.init), for: Int(text), p)
         case "battery": return battery(p)
         case "todo": return await lists.add(text, shopping: r.kind == "shopping", p)
         case "todoclear": return await lists.clear(p)
@@ -226,7 +226,7 @@ final class InstantCommands {
     }
 
     private func cancel(_ kind: Pending.Kind, _ r: Request, text: String, _ p: Phrases) async -> String {
-        switch PendingRules.choose(await reminders.pending(), kind, everything: r.number == 1, hour: r.hour, minute: r.minute, text: text) {
+        switch PendingRules.choose(await reminders.pending(), kind, everything: r.number == 1, except: r.number == 2, hour: r.hour, minute: r.minute, text: text) {
         case .nothing: return Self.nothing(kind, p)
         case .which(let some): return p.say("There are several: \(Self.list(some, p)). Tell me which one, or say all.", "Da sind mehrere: \(Self.list(some, p)). Sag mir welchen, oder sag alle.")
         case .these(let gone):
@@ -332,9 +332,9 @@ final class InstantCommands {
     private static let longestLight = 600
 
     /// `seconds`: after that it goes out by itself.
-    private func torch(on: Bool, for seconds: Int?, _ p: Phrases) -> String {
+    private func torch(on: Bool, percent: Int?, for seconds: Int?, _ p: Phrases) -> String {
         lightOut?.cancel()
-        let said = torch(on: on, p)
+        let said = torch(on: on, percent: percent, p)
         guard on, let seconds, (1...Self.longestLight).contains(seconds) else { return said }
         lightOut = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
@@ -343,12 +343,16 @@ final class InstantCommands {
         return said
     }
 
-    private func torch(on: Bool, _ p: Phrases) -> String {
+    private func torch(on: Bool, percent: Int? = nil, _ p: Phrases) -> String {
         guard let camera = AVCaptureDevice.default(for: .video), camera.hasTorch else { return p.say("This phone has no flashlight.", "Dieses Gerät hat keine Taschenlampe.") }
         do {
             try camera.lockForConfiguration()
             defer { camera.unlockForConfiguration() }
             guard camera.isTorchModeSupported(on ? .on : .off), !on || camera.isTorchAvailable else { throw Refusal("busy") }
+            if on, let percent, (1..<100).contains(percent) {
+                try camera.setTorchModeOn(level: Float(percent) / 100)
+                return p.say("Flashlight at \(percent) percent.", "Taschenlampe auf \(percent) Prozent.")
+            }
             camera.torchMode = on ? .on : .off
         } catch {
             return p.say("The camera is busy, so I can't switch the flashlight.", "Die Kamera ist belegt, darum geht die Taschenlampe gerade nicht.")
