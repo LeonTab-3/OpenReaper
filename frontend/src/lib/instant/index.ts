@@ -2,6 +2,7 @@
 import { aboutMe } from './aboutMe';
 import type { Told } from './asked';
 import { bedtime } from './bedtime';
+import { capitals } from './capitals';
 import { chat } from './chat';
 import { code } from './code';
 import { dates } from './dates';
@@ -27,7 +28,7 @@ export function instant(said: string, boss: string): Told | null {
   if (drawn) return drawn;
   const hanged = hangman(said);
   if (hanged) return hanged;
-  const line = quiz(said) ?? riddle(said) ?? news(said) ?? parked(said) ?? aboutMe(said) ?? phrases(said) ?? bedtime(said) ?? dates(said) ?? moon(said) ?? solve(said) ?? maths(said) ?? kitchen(said) ?? numbers(said) ?? stopwatch(said) ?? notes(said);
+  const line = quiz(said) ?? riddle(said) ?? news(said) ?? parked(said) ?? aboutMe(said) ?? phrases(said) ?? bedtime(said) ?? dates(said) ?? moon(said) ?? solve(said) ?? maths(said) ?? capitals(said) ?? kitchen(said) ?? numbers(said) ?? stopwatch(said) ?? notes(said);
   if (line) return { text: line };
   const game = play(/\bzähle? /i.test(said) ? digits(said) : said);
   if (game) return game;

@@ -40,6 +40,11 @@ describe('the way people talk', () => {
   it('leaves the words of a message alone', () => {
     for (const said of ['Schreib Max hast du nen Moment', 'Sag Mama ich hab ne Idee, bruder']) expect(standard(said)).toBe(said);
   });
+  it('asks again and turns up', () => {
+    expect([standard('was?'), standard('Hä')]).toEqual(['wie bitte?', 'wie bitte']);
+    expect(first('ich hör dich nicht')).toMatchObject({ action: 'louder' });
+    expect([quick('genug', true), quick('das reicht', true)]).toEqual(['Okay.', 'Okay.']);
+  });
   it('keeps a no and ordinary words', () => {
     for (const said of ['Ne', 'ne danke', 'Wer ist der Mann', 'Wie geht es meinem Bruder', 'Wie hoch ist das Alter', 'Hallo Max', 'Wie schnell sind 100 km/h']) expect(standard(said)).toBe(said);
     expect(standard('Reaper, mach mal ne Pause, bruder')).toBe('Reaper, mach eine Pause');

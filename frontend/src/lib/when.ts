@@ -41,6 +41,7 @@ function clock(text: string, part: string): Found<Clock> {
     cut(text, new RegExp(`\\b(?:um |auf )?(\\d{1,2}|fünf|zehn|zwanzig) (?:minuten )?(nach|vor) (halb )?(${HOUR})\\b(?: uhr\\b)?`, 'i'), (m) => (Number(m[1]) > 29 ? null : near(m[1], m[2], m[3], m[4]))) ??
     cut(text, new RegExp(`\\b(?:um |auf )?halb (${HOUR})\\b`, 'i'), (m) => of((number(m[1]) + 23) % 24, 30, false)) ??
     cut(text, new RegExp(`\\b(?:um |auf )?viertel (nach|vor) (${HOUR})\\b`, 'i'), (m) => (/nach/i.test(m[1]) ? of(number(m[2]), 15, false) : of((number(m[2]) + 23) % 24, 45, false))) ??
+    cut(text, new RegExp(`\\b(?:um |auf )?(drei ?)?viertel (${HOUR})\\b(?! ?stunde)`, 'i'), (m) => of((number(m[2]) + 23) % 24, m[1] ? 45 : 15, false)) ?? // "viertel sieben" is 6:15
     cut(text, /(?:\b(?:um|auf|at) )?\b(\d{1,2}):(\d{2})\b(?: uhr\b)?/i, (m) => of(Number(m[1]), Number(m[2]), true)) ??
     cut(text, new RegExp(`(?:\\b(?:um|auf) )?\\b(${HOUR}) uhr\\b(?: (\\d{1,2})\\b)?`, 'i'), (m) => of(number(m[1]), Number(m[2] ?? 0), /^\d/.test(m[1]))) ??
     cut(text, new RegExp(`\\b(?:um|at) (${HOUR})(?![\\w.:])`, 'i'), (m) => of(number(m[1]), 0, false))
@@ -74,7 +75,7 @@ function date(now: Date, day: number, month: number, year?: number): Date | null
 function day(text: string, now: Date): Found<Date> {
   return (
     cut(text, /\b(?:am |den )?(\d{1,2})\.\s?(\d{1,2})\.(?:\s?(20\d{2}))?/i, (m) => (Number(m[2]) < 13 ? date(now, Number(m[1]), Number(m[2]) - 1, m[3] ? Number(m[3]) : undefined) : null)) ??
-    cut(text, new RegExp(`\\b(?:am |den )?(\\d{1,2})\\. ?(${MONTHS.join('|')})(?: (20\\d{2}))?\\b`, 'i'), (m) => date(now, Number(m[1]), MONTHS.indexOf(m[2].toLowerCase()), m[3] ? Number(m[3]) : undefined)) ??
+    cut(text, new RegExp(`\\b(?:am |den )?(\\d{1,2})(?:\\. ?| )(${MONTHS.join('|')})(?: (20\\d{2}))?\\b`, 'i'), (m) => date(now, Number(m[1]), MONTHS.indexOf(m[2].toLowerCase()), m[3] ? Number(m[3]) : undefined)) ??
     cut(text, /\b(?:am|zum) (\d{1,2})\.(?!\s?\d)(?= |$)/i, (m) => monthDay(now, Number(m[1]))) ??
     cut(text, new RegExp(`(?<![\\p{L}])in (\\d{1,3}|eine[rm]?|${Object.keys(HOURS).join('|')}) (tag|woche|monat)(?:en|e|n)?(?![\\p{L}])`, 'iu'), (m) => ahead(now, /^ein/i.test(m[1]) ? 1 : number(m[1]), m[2])) ??
     cut(text, /(?<![\p{L}])übermorgen\b/iu, () => plus(now, 2)) ??

@@ -22,7 +22,7 @@ export const SAID: Rule[] = [
   ['wo kann (?:ich|man|wir) (?:hier )?(?:gut |günstig |in der nähe )*(?:eine? |einen )?(.{2,30}?) (?:essen|trinken|kaufen|bekommen|tanken)(?: gehen)?', (m) => ({ action: 'route', text: m[1] })],
   ['gibt(?:s| es) hier (?:in der nähe |irgendwo )?(?:ein |eine |einen )(\\p{Lu}[\\p{L} -]{2,30})', (m) => ({ action: 'route', text: m[1] })],
   ['(?:zeige?|such|suche)(?: mir)?(?: mal)? (?:ein )?(?:bild|bilder|foto|fotos) (?:von|vom) (?:(?:ein|eine|einem|einer|dem|der) )?(?!mir|uns|gestern|heute|dir)(.{2,50})', (m) => ({ action: 'web', text: `${m[1]} Bilder` })],
-  ['(?:mache?|spiele?)(?: mir)? (?:was|etwas|musik zum) (?:ruhiges|entspanntes|runterkommen)(?: an)?', () => ({ action: 'radio', text: 'chillout' })],
+  ['(?:mache?|spiele?)(?: mir)? (?:was|etwas|musik zum|was zum|musik) (?:ruhiges|entspanntes|runterkommen|zum einschlafen|einschlafen|schlafen|entspannen|zum entspannen)(?: an)?', () => ({ action: 'radio', text: 'chillout' })],
   ['mache? (lauter|leiser)(?: die musik| den ton)?', (m) => ({ action: /lauter/i.test(m[1]) ? 'louder' : 'quieter' })],
   ['(?:erkenne?|finde? (?:mal )?heraus,? (?:was|welches)|shazam)(?: das| dieses)? ?(?:lied|song|läuft|musik)?(?: da| hier)?', hint('Fremde Musik im Raum erkennt Apples Musikerkennung: Kontrollzentrum auf, dann das Shazam-Zeichen. Was auf dem Handy läuft, sage ich dir.')],
   ['(?:mache? )?(?:shuffle|zufallswiedergabe|zufall)(?: an| ein| aus)?', hint('Zufall schaltest du in der Musik-App selbst um, da darf ich nicht dran. „Nächstes Lied“ geht.')],

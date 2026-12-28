@@ -4,7 +4,7 @@ import { wake } from './alarms';
 import { seconds, SPAN } from './commandsDe';
 
 type Rule = [string, (m: RegExpMatchArray, now: Date) => Command | null];
-const WHO = String.raw`(?:(?:an |de[mnr] |meine[nmr]? |mein ))*([\p{L}\p{M}][\p{L}\p{M}'’.-]*(?: (?!eine?\b|ne\b|nen\b)\p{L}[\p{L}\p{M}'’.-]*)?)`;
+const WHO = String.raw`(?:(?:an |de[mnr] |meine[nmr]? |mein ))*([\p{L}\p{M}][\p{L}\p{M}'’.-]*(?: (?!(?:eine?|ne|nen|das|die|den|meine?|meinen)\b)\p{L}[\p{L}\p{M}'’.-]*)?)`;
 const hint = (text: string): (() => Command) => () => ({ action: 'hint', text });
 const MINUTE = 60;
 
@@ -29,7 +29,7 @@ export const EVERYDAY: Rule[] = [
   ['(?:stelle?|mache?|schalte?) (?:das |mein )?(?:handy|iphone|telefon) (?:auf )?(?:stumm|lautlos|leise|still)(?:schalten)?|(?:handy|iphone|telefon) (?:stumm|lautlos)', () => ({ action: 'shortcut', kind: 'switch', text: 'Nicht stören an' })],
   ['(?:schalte?|mache?|stelle?) (?:den |die )?(?:ton|sound|musik) (?:aus|stumm|ganz aus)', (m) => (/musik/i.test(m[0]) ? null : { action: 'volume', number: 0 })],
   ['(?:mache?|schieße?|nimm|knipse?) (?:mir |mal |bitte )*(?:ein |eine |nen? )?(?:foto|bild|selfie|video|videoaufnahme)(?: auf)?', () => ({ action: 'open', text: 'Kamera' })],
-  [`(?:schicke?|sende?) ${WHO} (?:eine? |ne |nen |das letzte |die letzten |mein letztes |ein paar )?(?:sprachnachricht|sprachmemo|fotos?|bild(?:er)?|video|sticker|gif)`, (m) => (/^(?:mir|uns|dir)$/i.test(m[1]) ? null : { action: 'call', kind: 'chat', who: m[1], text: m[1] })],
+  [`(?:schicke?|sende?) ${WHO} (?:eine? |ne |nen |das (?:letzte )?|die (?:letzten )?|mein letztes |meine letzten |ein paar )?(?:sprachnachricht|sprachmemo|fotos?|bild(?:er)?|video|sticker|gif)`, (m) => (/^(?:mir|uns|dir)$/i.test(m[1]) ? null : { action: 'call', kind: 'chat', who: m[1], text: m[1] })],
   ['(?:installiere?|lade?)(?: mir)?(?: die app)? (.{2,40}?)(?: herunter| runter| aus dem app ?store)?(?: app)?', (m) => (/\b(?:handy|akku|ki|das|den|dein|mein|meine|bild|video|datei|foto)\b/i.test(m[1]) || (/^lade?\b/i.test(m[0]) && !/runter|store|app/i.test(m[0])) ? null : { action: 'store', text: m[1].trim() })],
   ['bestelle?(?: mir| uns)?(?: mal)? (?:eine? |einen |was zu )?(.{3,60})', (m) => (/ ab$|grüße|^(?:den|die|das|mein) /i.test(m[1]) ? null : { action: 'web', text: `${m[1].trim()} bestellen` })],
   ['(?:ich (?:will|möchte|muss) (?:mal )?(?:telefonieren|jemanden anrufen)|(?:rufe? an|anrufen)|rufe? (?:mal )?(?:jemand(?:en)?|wen|einen freund|eine freundin) an)', () => ({ action: 'call', who: '', text: '' })],
