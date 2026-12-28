@@ -52,6 +52,24 @@ function hourly(m: RegExpMatchArray): Command[] | null {
   return hours.map((hour) => ({ action: 'every', hour, minute: 0, days: [1, 2, 3, 4, 5, 6, 7], text: m[4].trim() }));
 }
 
+/** iOS keeps 64 messages in wait at most, so a month's reminder is planned half a year ahead. */
+const MONTHS_AHEAD = 6;
+const MONTHLY = /^erinner(?:e)? mich (?:(?:am (\d{1,2})\.?|am (ersten|letzten)(?: tag)?) (?:jeden|eines jeden|im|des) monats?|(?:jeden monat|monatlich)(?: (?:am|zum) (?:(\d{1,2})\.?|(ersten|letzten)))?)(?: um (\d{1,2})(?::(\d\d))?(?: uhr)?)?,? (?:daran,? )?(?:(?:an|ans|dass ich) )?(?:die |das |den )?(.{2,200})$/i;
+function monthly(m: RegExpMatchArray, now: Date): Command[] | null {
+  const word = (m[2] ?? m[4])?.toLowerCase();
+  const wanted = word === 'letzten' ? 31 : Number(m[1] ?? m[3] ?? 1);
+  if (wanted < 1 || wanted > 31) return null;
+  const [hour, minute] = [Number(m[5] ?? 9), Number(m[6] ?? 0)];
+  const on = (ahead: number): Date => {
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + ahead + 1, 0).getDate();
+    return new Date(now.getFullYear(), now.getMonth() + ahead, Math.min(wanted, lastDay), hour, minute);
+  };
+  const two = (n: number): string => String(n).padStart(2, '0');
+  const dates = Array.from({ length: MONTHS_AHEAD + 1 }, (_, i) => on(i)).filter((at) => at > now).slice(0, MONTHS_AHEAD);
+  const text = /daran/i.test(m[0]) ? m[0].slice(m[0].search(/daran/i)).replace(/^daran,? (?:dass ich )?/i, '') : m[7];
+  return dates.map((at) => ({ action: 'remindon', date: `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}T${two(hour)}:${two(minute)}`, text: text.trim() }));
+}
+
 /** The commands, or null when the sentence has only one or is about something else. */
 export function several(said: string, now = new Date()): Command[] | null {
   const text = said.replace(CALLED, '').replace(/[\s.!?]+$/, '').replace(/\s+bitte$/i, '').trim();
@@ -61,7 +79,8 @@ export function several(said: string, now = new Date()): Command[] | null {
   const each = sameUnit(text).match(EACH);
   const two = text.match(TWICE);
   const often = text.match(HOURLY);
-  const found = (alarm && alarms(alarm[1], now)) || (timer && timers(timer)) || (each && all([...each[1].matchAll(SPANS)].map((x) => ({ action: 'timer', number: seconds(x[1]), text: '' })))) || (two && twice(two, now)) || (often && hourly(often));
+  const month = text.match(MONTHLY);
+  const found = (alarm && alarms(alarm[1], now)) || (timer && timers(timer)) || (each && all([...each[1].matchAll(SPANS)].map((x) => ({ action: 'timer', number: seconds(x[1]), text: '' })))) || (two && twice(two, now)) || (often && hourly(often)) || (month && monthly(month, now));
   return found ? found.map(german) : null;
 }
 
@@ -75,5 +94,6 @@ export function together(lines: string[]): string {
     const [first] = found;
     if (lines.length > 1 && first && found.every((m) => m && m[1] === first[1] && m[3] === first[3])) return `${first[1]}${listed(found.map((m) => m?.[2] ?? ''))}${first[3]}`;
   }
-  return lines.join(' ');
+  const isMonthly = lines.length === MONTHS_AHEAD && lines.every((line) => /^Ich erinnere dich am /.test(line) && line.split(': ').pop() === lines[0].split(': ').pop());
+  return isMonthly ? `${lines[0]} Und dann jeden Monat, erst mal für ${MONTHS_AHEAD} Monate.` : lines.join(' ');
 }

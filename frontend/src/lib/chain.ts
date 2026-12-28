@@ -32,6 +32,8 @@ function apart(said: string): string[] {
 const CALL_AND_TELL = /^(rufe? .{2,40}? an) und (?:sag|erzähl|frag)e? (?:ihm|ihr|ihnen) .+$/iu;
 const WRITE_TWICE = /^((?:schreib|schick|sag|frag)e? .{6,}?),? und (?:dann |danach )?((?:schreib|schick|sag|frag)e? \p{Lu}[\p{L}'’.-]+ .{2,})$/iu;
 const WRITE_THEN_CALL = /^(.{8,}?),? und (?:dann |danach )?([Rr]ufe? (?:dann |danach )?(\p{Lu}[\p{L}'’.-]*(?: \p{Lu}[\p{L}'’.-]*)?) an)$/u;
+/** "Schreib Mama … und ruf sie dann an" */
+const WRITE_THEN_CALL_THEM = /^(.{8,}?),? und (?:dann |danach )?rufe? (?:sie|ihn)(?: dann| danach)? an$/iu;
 /** Two orders for two people. Only one can leave the app, and the other must not end up in the message. */
 function twoPeople(said: string, now: Date): Command[] | null {
   const text = said.replace(NAME, '').replace(/[\s.!?]+$/, '');
@@ -42,9 +44,9 @@ function twoPeople(said: string, now: Date): Command[] | null {
   const twice = text.match(WRITE_TWICE);
   const one = twice && (parseCommand(twice[1], false, now) ?? intent(twice[1], now));
   if (twice && one?.action === 'message' && one.who && intent(twice[2], now)?.action === 'message') return [hint(`Erst die eine Nachricht. Danach sag: ${twice[2].charAt(0).toUpperCase()}${twice[2].slice(1)}.`), one];
-  const both = text.match(WRITE_THEN_CALL);
+  const both = text.match(WRITE_THEN_CALL) ?? text.match(WRITE_THEN_CALL_THEM);
   const letter = both && (parseCommand(both[1], false, now) ?? intent(both[1], now));
-  return both && letter?.action === 'message' ? [hint(`Erst die Nachricht. Danach sag: Ruf ${both[3]} an.`), letter] : null;
+  return both && letter?.action === 'message' ? [hint(`Erst die Nachricht. Danach sag: Ruf ${both[3] ?? letter.who ?? 'an'} an.`), letter] : null;
 }
 
 /** The commands in the sentence, in the order they are done. Null when it is for the AI. */

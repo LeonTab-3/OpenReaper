@@ -1,0 +1,41 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import { chain } from './chain';
+import { instant } from './instant';
+import { intent } from './intent';
+import { together } from './several';
+import { standard } from './slang';
+import { buildRequest } from './workshop/request';
+
+const NOW = new Date(2026, 11, 28, 14, 0);
+beforeEach(() => {
+  const kept = new Map([['reaper.notes', '["Milch kaufen"]']]);
+  vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
+  vi.stubGlobal('navigator', { userAgent: 'ReaperIOS/2.10.0', language: 'de-DE' });
+});
+const all = (raw: string) => {
+  const said = standard(raw);
+  return chain(said, NOW, false) ?? [intent(said, NOW)];
+};
+it.each([
+  ['Ich brauch morgen um 5 nen Wecker', [{ action: 'alarm', hour: 5 }]],
+  ['Stell mir für Montag bis Freitag einen Wecker um 6:30', [{ action: 'alarm', hour: 6, minute: 30, days: [2, 3, 4, 5, 6] }]],
+  ['Timer 1 Stunde 20', [{ action: 'timer', number: 4800 }]],
+  ['Wie viel Zeit ist noch auf dem Timer', [{ action: 'pending', kind: 'timer' }]],
+  ['Wie lange dauert es bis nach München mit dem Auto', [{ action: 'route', kind: 'car', text: 'München' }]],
+  ['Öffne Amazon und such Kopfhörer', [{ action: 'web', text: 'Kopfhörer bei Amazon kaufen' }]],
+  ['Öffne YouTube und such nach Katzen', [{ action: 'playthis', text: 'Katzen' }]],
+  ['Mach es dunkler hier', [{ action: 'darker' }]],
+  ['Mach einen Hotspot', [{ action: 'shortcut', text: 'Hotspot an' }]],
+  ['Schreib Mama ich hab dich lieb und ruf sie dann an', [{ action: 'hint', text: 'Erst die Nachricht. Danach sag: Ruf Mama an.' }, { action: 'message', who: 'Mama', text: 'Ich hab dich lieb' }]],
+])('%s', (text, wanted) => expect(all(text)).toMatchObject(wanted));
+
+it('reminds you every month', () => {
+  const six = all('Erinner mich am 1. jeden Monats an die Miete');
+  expect(six.map((c) => c?.date)).toEqual(['2027-01-01T09:00', '2027-02-01T09:00', '2027-03-01T09:00', '2027-04-01T09:00', '2027-05-01T09:00', '2027-06-01T09:00']);
+  expect(six[0]).toMatchObject({ action: 'remindon', text: 'Miete' });
+  expect(all('Erinner mich jeden Monat am 15. um 18 Uhr daran die Miete zu zahlen')[0]).toMatchObject({ date: '2027-01-15T18:00', text: 'die Miete zu zahlen' });
+  expect(all('Erinner mich am 31. jeden Monats an die Miete').map((c) => c?.date?.slice(5, 10))).toEqual(['12-31', '01-31', '02-28', '03-31', '04-30', '05-31']);
+  expect(together(Array.from({ length: 6 }, (_, i) => `Ich erinnere dich am ${i + 1}. Mai um 9 Uhr: Miete.`))).toBe('Ich erinnere dich am 1. Mai um 9 Uhr: Miete. Und dann jeden Monat, erst mal für 6 Monate.');
+});
+it('reads your notes', () => expect(instant(standard('Was hab ich notiert'), 'Boss')?.text).toContain('Milch'));
+it('builds an app as a page', () => expect(buildRequest('Bau mir eine App für Hausaufgaben')).toMatchObject({ isPage: true }));

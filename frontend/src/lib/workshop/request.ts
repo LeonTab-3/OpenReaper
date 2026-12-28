@@ -2,7 +2,7 @@
 export type BuildRequest = { wish: string; name: string; isPage: boolean };
 
 const ASK = '(?:(?:hey |ok |okay )?(?:reaper|jarvis)[\\s,.!]+)?(?:bitte )?';
-const PAGE = 'web ?seiten?|web ?sites?|home ?page|internet ?seite|landing ?page|web ?app|online ?shop|spiel|game|taschenrechner|rechner|quiz|portfolio';
+const PAGE = 'web ?seiten?|web ?sites?|home ?page|internet ?seite|landing ?page|web ?app|app|online ?shop|spiel|game|taschenrechner|rechner|quiz|portfolio';
 const CODE = 'programm|skript|script|code|bot|(?:python|java|javascript|html|css|php|swift|sql|c\\+\\+)(?:[ -](?:code|programm|skript|script))?';
 const FILL = '(?:(?:mir|uns|mal|bitte|jetzt|schnell) )*';
 const KIND = `((?:[\\p{L}-]+(?:e|en|er|es) ){0,3}?(?:[\\p{L}]+-?)?(?:(${PAGE})|${CODE}))`;
