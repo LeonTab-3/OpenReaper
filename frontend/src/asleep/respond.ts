@@ -6,7 +6,7 @@ import { nextClause } from '../lib/clauses';
 import { runCommand } from '../lib/commands';
 import { answered } from '../lib/confirm';
 import { wantsEyes } from '../lib/everydaySaid';
-import { wantsAi, wantsOwn } from '../lib/firstAi';
+import { aiNow, asksAi, wantsAi, wantsOwn } from '../lib/firstAi';
 import type { Manner } from '../lib/instant/manner';
 import { intent } from '../lib/intent';
 import { replyIn } from '../lib/language';
@@ -48,13 +48,17 @@ async function known(text: string, mind: Mind, signal: AbortSignal): Promise<Kno
   const last = [...mind.talk].reverse().find((m) => m.role === 'assistant')?.content ?? '';
   const reply = answered(text, german);
   if (!reply && onlyName(text)) return { said: german ? `Ja, ${mind.settings.callMe || 'Boss'}?` : `Yes, ${mind.settings.callMe || 'sir'}?` };
+  if (!reply && asksAi(text)) {
+    const link = loadLink();
+    return { said: aiNow(link, pcKeys(), await ownAnswers(link), german) };
+  }
   const routine = reply ? null : await routineCommand(text);
   if (routine) return { said: routine };
   const guess = reply ?? intent(text);
   const commands = reply ? [reply] : chain(text) ?? (guess && [guess]);
   const settled = german && !reply ? await bySelf(text, { boss: mind.settings.callMe || 'Boss', last, rate: mind.settings.rate, change: mind.change }) : null;
   if (settled) return { said: settled.text, aloud: settled.aloud };
-  const did = memoryCommand(text) ?? (commands && (await runAll(commands))) ?? again(text, [{ role: 'ultron', text: last }]) ?? quick(text, german);
+  const did = memoryCommand(text) ?? (commands && (await runAll(commands))) ?? again(text, mind.talk.map((m) => ({ role: m.role === 'assistant' ? 'ultron' : 'user', text: m.content }))) ?? quick(text, german);
   const told = did || (german && !commands ? (await live(text, signal))?.say : null);
   return told ? { said: told } : null;
 }

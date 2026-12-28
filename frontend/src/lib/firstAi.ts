@@ -33,12 +33,24 @@ export function wantsAi(said: string): FirstAi | null {
   return HEARD.find(([words]) => words.test(name))?.[1] ?? null;
 }
 
-const OFF = /^(?:(?:schalt(?:e)?|mach(?:e)?|stell(?:e)?) (?:deine |die |meine )?(?:eigene |lokale |interne )(?:ki|ai)(?: jetzt)? (aus|ab|an|ein)|(?:deine |die |meine )?(?:eigene |lokale |interne )(?:ki|ai) (aus|ab|an|ein|ausschalten|abschalten|anschalten|einschalten)|turn (off|on) (?:your|my|the) own ai)$/i;
+const OFF = /^(?:(?:schalt(?:e)?|mach(?:e)?|stell(?:e)?) (?:deine |die |meine )?(?:eigene |lokale |interne )(?:ki|ai)(?: jetzt| wieder)* (aus|ab|an|ein)|(?:deine |die |meine )?(?:eigene |lokale |interne )(?:ki|ai) (aus|ab|an|ein|ausschalten|abschalten|anschalten|einschalten)|turn (off|on) (?:your|my|the) own ai)$/i;
 
 /** "Schalte deine eigene KI aus": false. "… an": true. Null for anything else. */
 export function wantsOwn(said: string): boolean | null {
   const m = asked(said).match(OFF);
   return m ? !/^(?:aus|ab|off)/i.test(m[1] ?? m[2] ?? m[3]) : null;
+}
+
+const WHICH = /^(?:(?:mit )?welche[rn]? (?:ki|ai)(?: modell)? (?:benutzt|nutzt|verwendest|hast|antwortest|bist|läuft|ist)(?: du| an)?(?: gerade| jetzt)?(?: an)?|(?:wer|was) antwortet (?:mir )?(?:gerade|jetzt|da)?|(?:bist|läufst) du (?:gerade |jetzt )?(?:offline|online|lokal)|(?:benutzt|nutzt) du (?:gerade |jetzt )?(?:groq|deine eigene (?:ki|ai)))$/i;
+export const asksAi = (said: string): boolean => WHICH.test(asked(said));
+
+/** Which AI gets the next question. */
+export function aiNow(link: PhoneLink, pc: AiKeys, own: boolean, german: boolean): string {
+  const first = link.paid && !(own && link.gemmaFirst && !link.ownOff) ? link.paid : firstAi(link, pc, own);
+  if (!first) return german ? 'Gerade gar keine. Befehle kann ich trotzdem. Für freie Fragen lade meine eigene KI in den Einstellungen unter KI und Schlüssel.' : 'None right now. Commands still work. For open questions load my own AI in Settings, AI and keys.';
+  const name = first === 'other' ? (german ? 'deine eigene Adresse' : 'your own address') : first === 'own' ? '' : NAMES[first];
+  if (first === 'own') return german ? 'Meine eigene KI. Sie läuft auf deinem Gerät, auch ohne Internet.' : 'My own AI. It runs on your device, even offline.';
+  return german ? `Gerade antwortet ${name} zuerst, übers Internet. Wechseln geht mit: Nimm deine eigene KI.` : `${name} answers first, over the internet.`;
 }
 
 /** `own`: it is loaded on this phone. */

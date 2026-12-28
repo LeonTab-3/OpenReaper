@@ -10,6 +10,7 @@ const MAYBE_PALS = '(?:bruder|alter|mann|junge|kollege|dicker)';
 const ANY_PAL = `(?:${PALS}|${MAYBE_PALS})`;
 
 const WORDS: [RegExp, string][] = [
+  [/(?<!\p{L})(brauch)(?= ich(?!\p{L}))/giu, '$1e'],
   [/(?<![\p{L}\d])'?nen(?!\p{L})/giu, 'einen'],
   [/(?<![\p{L}\d])'?ner(?!\p{L})/giu, 'einer'],
   [/(?<![\p{L}\d])'?nem(?!\p{L})/giu, 'einem'],

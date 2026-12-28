@@ -17,6 +17,7 @@ export function manner(said: string, rate: number): Manner | null {
   }
   const name = text.match(/^nenn(?:e)? mich (?:ab jetzt |bitte )?(\p{L}[\p{L} -]{1,20})$/iu)?.[1];
   if (name) return { callMe: big(cleanName(name, 'Boss')), said: `Okay, ${big(cleanName(name, 'Boss'))}.` };
+  if (/^(?:vergiss (?:meinen|den) namen|nenn(?:e)? mich nicht (?:mehr )?(?:so|\p{L}+))$/iu.test(text)) return { callMe: 'Boss', said: 'Okay, dann bleibst du für mich Boss.' };
   if (DEAF.test(text)) return { autoListen: false, said: 'Okay, ich höre nicht mehr zu. Tipp mich an, wenn du mich brauchst.' };
   if (/^(?:hör(?:e)? (?:mir )?(?:immer|dauerhaft|ab jetzt) zu|immer zuhören)$/i.test(text)) return { autoListen: true, said: 'Ab jetzt höre ich immer zu. Sag einfach Reaper.' };
   if (/^(?:rede?|laber|quatsch|sprich) nicht so viel$/i.test(text)) return { replyStyle: 'short', said: 'Okay, ab jetzt kurz.' };

@@ -50,6 +50,7 @@ const TINTS: [RegExp, Tint, string][] = [
   [/^(?:pink|rosa)$/i, 'crimson', 'Mehr Rosa steckt nicht in mir.'],
 ];
 const TINTED = /^(?:mache?|färbe?|stelle?|ändere?) (?:deine |die |dich |deine augenfarbe |die farbe )(?:augen(?:farbe)? )?(?:wieder |mal |auf |zu |in )*(\p{L}+)(?: leuchten| um)?$/iu;
+const BACK = /^(?:wieder rot|(?:die )?augen wieder normal|normale augen(?:farbe)?|(?:mach )?(?:die )?farbe (?:zurück|wieder normal))$/i;
 const ASKS: [RegExp, Move, string][] = [
   [/^(?:nicke?|nicke? mit dem kopf|kannst du nicken)$/i, 'nod', 'So?'],
   [/^(?:schüttel(?:e|n)?|schüttle) (?:mal )?(?:den|deinen) kopf$|^kannst du den kopf schütteln$/i, 'shake', 'Nein, nein, nein.'],
@@ -60,16 +61,17 @@ const ASKS: [RegExp, Move, string][] = [
   [/^(?:schaue?|gucke?|blicke?) (?:mal )?(?:nach oben|hoch)$/i, 'up', 'Oben ist nur die Kapuze.'],
   [/^(?:schaue?|gucke?|blicke?) (?:mal )?(?:nach unten|runter)$/i, 'down', 'Meine Schuhe sehe ich von hier nicht.'],
   [/^(?:dreh dich(?: um)?|schau weg|guck weg)$/i, 'lookaway', 'Ich habe nichts gesehen.'],
-  [/^(?:knurre?|brüll(?:e)?|erschreck mich|mach (?:mir )?angst|sei gruselig|schrei(?:e)?|zeig (?:mir )?(?:mal )?(?:deine )?zähne)$/i, 'growl', 'Ich bin schon hinter dir.'],
+  [/^(?:knurre?|brüll(?:e)?|erschreck mich|mach (?:mir )?angst|sei gruselig|(?:schau|guck)(?:e)? (?:mal )?böse|schrei(?:e)?|zeig (?:mir )?(?:mal )?(?:deine )?zähne)$/i, 'growl', 'Ich bin schon hinter dir.'],
 ];
 
 export type Face = { said: string; move?: Move; tint?: Tint };
 /** What the face should do, or null. */
 export function wantsFace(said: string): Face | null {
   const text = said.trim().replace(/^(?:(?:hey|ok|okay)[\s,]+)?(?:(?:reaper|jarvis)[\s,.!]+)?/i, '').replace(/\s+(?:bitte|mal)(?=\s|[.!?]*$)/gi, '').replace(/[\s.!?]+$/, '');
-  const colour = text.match(TINTED)?.[1];
+  const colour = text.match(TINTED)?.[1] ?? text.match(/^(?:deine )?augen (\p{L}+)$/iu)?.[1];
   const tint = colour && TINTS.find(([shape]) => shape.test(colour));
   if (tint) return { said: tint[2], tint: tint[1] };
+  if (BACK.test(text)) return { said: TINTS[0][2], tint: TINTS[0][1] };
   const ask = ASKS.find(([shape]) => shape.test(text));
   return ask ? { said: ask[2], move: ask[1] } : null;
 }

@@ -25,6 +25,7 @@ import { riddle } from './riddle';
 import { solve } from './solve';
 import { stopwatch } from './stopwatch';
 import { talk } from './talk';
+import { ticTacToe } from './ticTacToe';
 import { toldMe } from './toldMe';
 import { translated } from './vocabulary';
 
@@ -34,7 +35,7 @@ export function instant(said: string, boss: string): Told | null {
   if (serious) return { text: serious };
   const drawn = code(said);
   if (drawn) return drawn;
-  const played = hangman(said) ?? lesson(said);
+  const played = ticTacToe(said) ?? hangman(said) ?? lesson(said);
   if (played) return played;
   const line = quiz(said) ?? riddle(said) ?? news(said) ?? parked(said) ?? aboutMe(said) ?? toldMe(said) ?? howTo(said) ?? phrases(said) ?? translated(said) ?? bedtime(said) ?? dates(said) ?? moon(said) ?? solve(said) ?? maths(said) ?? capitals(said) ?? knowledge(said) ?? kitchen(said) ?? numbers(said) ?? stopwatch(said) ?? notes(said);
   if (line) return { text: line };
